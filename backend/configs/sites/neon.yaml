@@ -1,0 +1,15 @@
+tech: neon
+name: Neon Guides
+base_url: https://neon.com/docs/
+needs_js: false
+start_urls:
+  - https://neon.com/docs/guides/astro
+discoverers:
+  - seeds
+adapter_config:
+  content_selector: "article"
+  remove_selectors:
+    - "nav"
+    - "footer"
+    - "aside"
+    - "header"

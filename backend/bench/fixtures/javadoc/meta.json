@@ -1,0 +1,9 @@
+{
+  "name": "javadoc",
+  "version": "1.0",
+  "pages": 1,
+  "expected_size_bytes": 2964,
+  "content_hash": "94e9bba548fbedc924c48c0823262d7963b6684a6203496f085353b1af49495d",
+  "notes": "javadoc fixture (Phase 15). Single module page with multiple API items.",
+  "extra": {}
+}

@@ -1,0 +1,9 @@
+{
+  "name": "sphinx",
+  "version": "1.0",
+  "pages": 1,
+  "expected_size_bytes": 2974,
+  "content_hash": "505ce419f264847a9225ed31ba73597651f9a87e9aa02ecbf06f58a522da20c3",
+  "notes": "sphinx fixture (Phase 15). Single module page with multiple API items.",
+  "extra": {}
+}

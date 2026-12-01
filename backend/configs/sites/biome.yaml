@@ -1,0 +1,16 @@
+tech: biome
+name: Biome
+base_url: https://biomejs.dev/
+start_urls:
+  - https://biomejs.dev/guides/getting-started
+  - https://biomejs.dev/
+discoverers:
+  - seeds
+adapter_config:
+  content_selector: main, article, .content-panel
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - ".table-of-contents"
+    - "[class*=banner]"

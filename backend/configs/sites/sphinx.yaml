@@ -1,0 +1,12 @@
+tech: sphinx
+name: Sphinx
+base_url: https://www.sphinx-doc.org/
+needs_js: false
+discoverers:
+  - seeds
+  - sitemap
+adapter: sphinx
+adapter_config:
+  item_selector: "dl.function, dl.class, dl.method, dl.py.function"
+  name_selector: "code.sig-name, dt code, dt .sig-name"
+  description_selector: "dd"

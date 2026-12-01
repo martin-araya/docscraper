@@ -1,0 +1,2010 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "docscraper API",
+    "version": "0.0.1",
+    "description": "docscraper control plane: discover, fetch, clean and convert technical documentation to Markdown and export it to Notion. Swagger UI is available at ``/docs``; the spec is regenerated from the live app via ``just docs``.",
+    "termsOfService": null,
+    "contact": {
+      "name": "docscraper",
+      "url": null,
+      "email": null
+    },
+    "license": {
+      "name": "MIT",
+      "url": null
+    },
+    "servers": [],
+    "externalDocs": {
+      "description": null,
+      "url": null
+    },
+    "components": {
+      "schemas": {},
+      "responses": {},
+      "parameters": {},
+      "examples": {},
+      "requestBodies": {},
+      "securitySchemes": {},
+      "links": {},
+      "callbacks": {},
+      "pathItems": {}
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "health",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "infra"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "ready",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "infra"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/service/load": {
+      "get": {
+        "summary": "service_load",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "infra"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/stream-token": {
+      "post": {
+        "summary": "issue_stream_token",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of ``POST /v1/auth/stream-token``.",
+                "properties": {
+                  "scope": {
+                    "anyOf": [
+                      {
+                        "maxLength": 256,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Scope"
+                  },
+                  "run_id": {
+                    "anyOf": [
+                      {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Run Id"
+                  }
+                },
+                "title": "StreamTokenRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs": {
+      "post": {
+        "summary": "create_run",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "runs"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of ``POST /v1/runs``.\n\nThe full set of stages runs by default; callers can pin a subset\nvia ``stages``. ``limit`` caps the number of pages each stage\ntouches; ``force`` overrides any skip-on-no-change heuristic the\nworker may add in a future phase.",
+                "properties": {
+                  "tech": {
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "title": "Tech",
+                    "type": "string"
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Version"
+                  },
+                  "stages": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/components/schemas/RunStage"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Stages"
+                  },
+                  "force": {
+                    "default": false,
+                    "title": "Force",
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "anyOf": [
+                      {
+                        "maximum": 10000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Limit"
+                  }
+                },
+                "required": [
+                  "tech"
+                ],
+                "title": "CreateRunRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "list_runs",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/log/stream": {
+      "get": {
+        "summary": "stream_run_log",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/log": {
+      "get": {
+        "summary": "get_run_log",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/diagnostics": {
+      "get": {
+        "summary": "get_run_diagnostics",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/progress": {
+      "get": {
+        "summary": "get_run_progress",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/log/structured": {
+      "get": {
+        "summary": "get_structured_run_log",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/summary": {
+      "get": {
+        "summary": "get_run_summary",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/plan": {
+      "get": {
+        "summary": "get_run_plan",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}": {
+      "get": {
+        "summary": "get_run",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/cancel": {
+      "post": {
+        "summary": "cancel_run",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sites": {
+      "get": {
+        "summary": "list_sites",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "sites"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sites/{tech}": {
+      "get": {
+        "summary": "get_site",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "tech",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "sites"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/links": {
+      "post": {
+        "summary": "create_adhoc_links_run",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "runs"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of ``POST /v1/runs/links``.",
+                "properties": {
+                  "urls": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10000,
+                    "minItems": 1,
+                    "title": "Urls",
+                    "type": "array"
+                  },
+                  "tech": {
+                    "anyOf": [
+                      {
+                        "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Tech"
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Name"
+                  },
+                  "render_js": {
+                    "default": false,
+                    "title": "Render Js",
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "anyOf": [
+                      {
+                        "maximum": 10000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Limit"
+                  }
+                },
+                "required": [
+                  "urls"
+                ],
+                "title": "CreateAdhocLinksRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/upload-links": {
+      "post": {
+        "summary": "upload_links_run",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/crawl/plan": {
+      "post": {
+        "summary": "preview_crawl_plan",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "crawl"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Request body for POST /v1/crawl/plan.",
+                "properties": {
+                  "seed_url": {
+                    "description": "Documentation seed URL (e.g. 'https://nextjs.org/docs')",
+                    "minLength": 5,
+                    "title": "Seed Url",
+                    "type": "string"
+                  },
+                  "concurrency": {
+                    "default": 2,
+                    "description": "Worker concurrency",
+                    "maximum": 16,
+                    "minimum": 1,
+                    "title": "Concurrency",
+                    "type": "integer"
+                  },
+                  "tech": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional technology slug",
+                    "title": "Tech"
+                  },
+                  "limit": {
+                    "anyOf": [
+                      {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional page count limit",
+                    "title": "Limit"
+                  }
+                },
+                "required": [
+                  "seed_url"
+                ],
+                "title": "CrawlPlanRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/crawl": {
+      "post": {
+        "summary": "create_crawl_run",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "runs"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Request body for POST /v1/runs/crawl.",
+                "properties": {
+                  "seed_url": {
+                    "description": "Documentation seed URL to crawl",
+                    "minLength": 5,
+                    "title": "Seed Url",
+                    "type": "string"
+                  },
+                  "tech": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional tech override",
+                    "title": "Tech"
+                  },
+                  "concurrency": {
+                    "default": 2,
+                    "description": "Concurrency for worker execution",
+                    "maximum": 16,
+                    "minimum": 1,
+                    "title": "Concurrency",
+                    "type": "integer"
+                  },
+                  "limit": {
+                    "anyOf": [
+                      {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Max links to scrape",
+                    "title": "Limit"
+                  },
+                  "mermaid_tables": {
+                    "default": true,
+                    "description": "Convert HTML tables to Mermaid diagrams",
+                    "title": "Mermaid Tables",
+                    "type": "boolean"
+                  },
+                  "render_js": {
+                    "default": false,
+                    "description": "Force Playwright JavaScript rendering",
+                    "title": "Render Js",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "seed_url"
+                ],
+                "title": "CreateCrawlRunRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/events": {
+      "get": {
+        "summary": "run_events_sse",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/corpus/{tech}/{version}": {
+      "get": {
+        "summary": "download_corpus",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "tech",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "corpus"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/export/notion-zip/{tech}/{version}": {
+      "get": {
+        "summary": "download_notion_zip",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "tech",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "export"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/export/notion": {
+      "post": {
+        "summary": "create_notion_export",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "export"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of ``POST /v1/export/notion``.",
+                "properties": {
+                  "tech": {
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "title": "Tech",
+                    "type": "string"
+                  },
+                  "version": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Version"
+                  },
+                  "limit": {
+                    "anyOf": [
+                      {
+                        "maximum": 10000,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Limit"
+                  },
+                  "force": {
+                    "default": false,
+                    "title": "Force",
+                    "type": "boolean"
+                  },
+                  "idempotency_key": {
+                    "anyOf": [
+                      {
+                        "maxLength": 200,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Idempotency Key"
+                  }
+                },
+                "required": [
+                  "tech"
+                ],
+                "title": "ExportNotionRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/export/notion/{run_id}/status": {
+      "get": {
+        "summary": "notion_export_status",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "export"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/export/notion/{run_id}/cancel": {
+      "post": {
+        "summary": "cancel_notion_export",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "export"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/export/notion/{run_id}/events": {
+      "get": {
+        "summary": "notion_export_events_sse",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "export"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages": {
+      "get": {
+        "summary": "list_pages",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "pages"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pages/{page_id}": {
+      "get": {
+        "summary": "get_page",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "pages"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/diff": {
+      "get": {
+        "summary": "diff_runs",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "diff"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/quality/{run_id}": {
+      "get": {
+        "summary": "quality_results",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "quality"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/errors": {
+      "get": {
+        "summary": "list_errors",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "errors"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/errors/stats": {
+      "get": {
+        "summary": "error_stats",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "errors"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/errors/export.ndjson": {
+      "get": {
+        "summary": "error_export_ndjson",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "errors"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/errors/stream": {
+      "get": {
+        "summary": "error_stream_sse",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "errors"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/errors/client": {
+      "post": {
+        "summary": "post_client_error",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "errors"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of ``POST /v1/errors/client``.\n\nUsed by the frontend to report exceptions. Field lengths are\nbounded so a malicious client can't blow up the audit log;\nthe handler also redacts Authorization/Cookie headers via\n``core.sanitize`` when a ``context`` dict is provided.",
+                "properties": {
+                  "kind": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "message": {
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "title": "Message",
+                    "type": "string"
+                  },
+                  "stack": {
+                    "anyOf": [
+                      {
+                        "maxLength": 16384,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Stack"
+                  },
+                  "severity": {
+                    "default": "warning",
+                    "enum": [
+                      "info",
+                      "warning",
+                      "error",
+                      "critical"
+                    ],
+                    "title": "Severity",
+                    "type": "string"
+                  },
+                  "context": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Context"
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2048,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Url"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "message"
+                ],
+                "title": "ClientErrorRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/errors/{error_id}": {
+      "get": {
+        "summary": "get_error",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "error_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "errors"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "patch_error",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "error_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "errors"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of ``PATCH /v1/errors/:id``.",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "open",
+                      "ack",
+                      "ignored",
+                      "resolved"
+                    ],
+                    "title": "Status",
+                    "type": "string"
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "maxLength": 1024,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Note"
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "title": "ErrorPatchRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/errors/{error_id}/sample": {
+      "get": {
+        "summary": "get_error_sample",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "error_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "errors"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/errors/{error_id}/promote-fixture": {
+      "post": {
+        "summary": "promote_error_fixture",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "error_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "errors"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of ``POST /v1/errors/:id/promote-fixture``.",
+                "properties": {
+                  "tech": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "title": "Tech",
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+                    "title": "Name",
+                    "type": "string"
+                  },
+                  "target_dir": {
+                    "default": "tests/fixtures",
+                    "maxLength": 512,
+                    "title": "Target Dir",
+                    "type": "string"
+                  },
+                  "force": {
+                    "default": false,
+                    "title": "Force",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tech",
+                  "name"
+                ],
+                "title": "PromoteFixtureRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit/sitemap/{tech}/{version}": {
+      "get": {
+        "summary": "audit_sitemap",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "tech",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit/coverage/{tech}/{version}": {
+      "get": {
+        "summary": "audit_coverage",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "tech",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit/selectors/{tech}": {
+      "get": {
+        "summary": "audit_selectors",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "tech",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit/links/{run_id}": {
+      "get": {
+        "summary": "audit_run_links",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit/scan": {
+      "post": {
+        "summary": "audit_scan",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of ``POST /v1/audit/scan``.",
+                "properties": {
+                  "tech": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "title": "Tech",
+                    "type": "string"
+                  },
+                  "version": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "title": "Version",
+                    "type": "string"
+                  },
+                  "sample_size": {
+                    "default": 50,
+                    "maximum": 1000,
+                    "minimum": 1,
+                    "title": "Sample Size",
+                    "type": "integer"
+                  },
+                  "method": {
+                    "default": "HEAD",
+                    "title": "Method",
+                    "type": "string"
+                  },
+                  "force": {
+                    "default": false,
+                    "title": "Force",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tech",
+                  "version"
+                ],
+                "title": "AuditScanRequest",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit/links-external/{run_id}": {
+      "get": {
+        "summary": "audit_links_external",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/audit/links-external/{run_id}/stream": {
+      "get": {
+        "summary": "audit_links_external_sse",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "audit"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meta/version": {
+      "get": {
+        "summary": "meta_version",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "meta"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meta/config": {
+      "get": {
+        "summary": "meta_config",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "meta"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meta/routes": {
+      "get": {
+        "summary": "meta_routes",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "meta"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meta/services": {
+      "get": {
+        "summary": "meta_services",
+        "description": "No description provided",
+        "parameters": [],
+        "tags": [
+          "meta"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RunStage": {
+        "enum": [
+          "discover",
+          "fetch",
+          "convert",
+          "validate",
+          "link_check",
+          "export"
+        ],
+        "title": "RunStage",
+        "type": "string"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque"
+      }
+    }
+  },
+  "servers": [],
+  "externalDocs": null
+}

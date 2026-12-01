@@ -1,0 +1,22 @@
+tech: micronaut
+name: Micronaut
+base_url: https://docs.micronaut.io/
+canonical_url: https://docs.micronaut.io/latest/
+needs_js: false
+include_patterns:
+  - "https://docs.micronaut.io/*"
+discoverers:
+  - seeds
+  - sitemap
+  - nav_crawl
+max_pages: 2000
+adapter_config:
+  content_selector: "main, article, #content, .content"
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - button
+    - "[class*=cookie]"
+    - "[class*=consent]"
+    - 'a[href*="edit"]'

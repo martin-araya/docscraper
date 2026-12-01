@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>API Reference — OpenRouter</title>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="/">OpenRouter Home</a>
+      <a href="/models">Models</a>
+      <a href="/docs">Docs</a>
+    </nav>
+  </header>
+  <div class="sidebar">
+    <aside>
+      <ul>
+        <li><a href="/docs/quickstart">Quickstart</a></li>
+        <li><a href="/docs/api-reference" class="active">API Reference</a></li>
+        <li><a href="/docs/parameters">Parameters</a></li>
+      </ul>
+    </aside>
+  </div>
+  <main>
+    <nav aria-label="breadcrumb">
+      <a href="/docs">Docs</a>
+      <a href="/docs/api-reference">API Reference</a>
+    </nav>
+    <article id="content">
+      <h1>API Reference</h1>
+      <p>The OpenRouter API provides a unified, OpenAI-compatible interface to hundreds of AI models.</p>
+      
+      <h2>Chat Completions</h2>
+      <p>Send chat messages to any model using the standard completions endpoint.</p>
+
+      <div class="code-block">
+        <button class="copy-button">Copy Code</button>
+        <pre><code class="language-bash">curl https://openrouter.ai/api/v1/chat/completions \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o",
+    "messages": [{"role": "user", "content": "Hello world!"}]
+  }'</code></pre>
+      </div>
+
+      <h2>Request Parameters</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Required</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>model</td>
+            <td>string</td>
+            <td>Yes</td>
+            <td>The identifier of the model to use.</td>
+          </tr>
+          <tr>
+            <td>messages</td>
+            <td>array</td>
+            <td>Yes</td>
+            <td>Array of message objects representing the conversation.</td>
+          </tr>
+          <tr>
+            <td>temperature</td>
+            <td>float</td>
+            <td>No</td>
+            <td>Sampling temperature between 0.0 and 2.0.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <a href="https://github.com/openrouter-ai/docs/edit/main/api_reference.md" class="edit-link">Edit on GitHub</a>
+    </article>
+    <div class="table-of-contents">
+      <p>On this page</p>
+      <a href="#chat-completions">Chat Completions</a>
+      <a href="#request-parameters">Request Parameters</a>
+    </div>
+  </main>
+  <footer>
+    <p>© 2026 OpenRouter, Inc. All rights reserved.</p>
+  </footer>
+</body>
+</html>
+

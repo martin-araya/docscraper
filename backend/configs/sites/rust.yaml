@@ -1,0 +1,19 @@
+tech: rust
+name: Rust
+base_url: https://doc.rust-lang.org/
+needs_js: false
+discoverers:
+  - seeds
+  - llms_txt
+  - sitemap
+  - nav_crawl
+adapter_config:
+  content_selector: main
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - "[class*=cookie]"
+    - "[class*=consent]"
+    - 'a[href*="edit"]'
+    - 'a[href*="/edit/"]'

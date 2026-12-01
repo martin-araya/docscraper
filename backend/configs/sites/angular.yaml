@@ -1,0 +1,21 @@
+tech: angular
+name: Angular
+base_url: https://angular.dev/
+needs_js: false
+discoverers:
+  - seeds
+  - llms_txt
+  - sitemap
+  - nav_crawl
+adapter_config:
+  content_selector: main
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - "[class*=cookie]"
+    - "[class*=consent]"
+    - "[class*=banner]"
+    - 'a[href*="edit"]'
+    - 'a[href*="/edit/"]'
+    - 'a[href*="/_edit/"]'

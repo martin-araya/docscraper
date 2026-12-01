@@ -1,0 +1,21 @@
+tech: notion
+name: Notion
+base_url: https://developers.notion.com/
+canonical_url: https://developers.notion.com/reference
+needs_js: false
+include_patterns:
+  - "https://developers.notion.com/*"
+discoverers:
+  - seeds
+  - sitemap
+max_pages: 2000
+adapter_config:
+  content_selector: "main, article, #content"
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - button
+    - '[class*=cookie]'
+    - '[class*=consent]'
+    - 'a[href*="edit"]'

@@ -1,0 +1,105 @@
+[fetch]
+status = 'active'
+metric = 'items_per_s'
+baseline_items_per_s = 1.3677
+baseline_mb_per_s = 0.0166
+regression_pct = 20.0
+min_samples = 3
+
+[parse]
+status = 'active'
+metric = 'mb_per_s'
+baseline_items_per_s = 214.0430
+baseline_mb_per_s = 2.6004
+regression_pct = 40.0
+min_samples = 3
+
+[write]
+status = 'active'
+metric = 'items_per_s'
+baseline_items_per_s = 106.6254
+baseline_mb_per_s = 1.2954
+regression_pct = 20.0
+min_samples = 3
+
+[e2e]
+status = 'active'
+metric = 'items_per_s'
+baseline_items_per_s = 0.0000
+baseline_mb_per_s = 0.0000
+regression_pct = 20.0
+min_samples = 3
+
+[render]
+status = 'active'
+metric = 'items_per_s'
+baseline_items_per_s = 0.6359
+baseline_mb_per_s = 0.0086
+regression_pct = 50.0
+min_samples = 3
+
+[render_long]
+status = 'gated'
+metric = 'items_per_s'
+baseline_items_per_s = 0.0000
+baseline_mb_per_s = 0.0000
+regression_pct = 50.0
+min_samples = 3
+
+[extract]
+status = 'pending'
+phase = 9
+metric = 'items_per_s'
+baseline_items_per_s = 0.0000
+baseline_mb_per_s = 0.0000
+regression_pct = 20.0
+min_samples = 3
+
+[convert_prop]
+status = 'active'
+metric = 'items_per_s'
+baseline_items_per_s = 28.3098
+baseline_mb_per_s = 0.3759
+regression_pct = 20.0
+min_samples = 3
+
+[convert_baseline_markdownify]
+status = 'active'
+metric = 'items_per_s'
+baseline_items_per_s = 3.1597
+baseline_mb_per_s = 0.0420
+regression_pct = 30.0
+min_samples = 3
+
+[convert_rust]
+status = 'active'
+metric = 'items_per_s'
+baseline_items_per_s = 72.5323
+baseline_mb_per_s = 0.8812
+regression_pct = 20.0
+min_samples = 3
+
+[link]
+status = 'active'
+metric = 'items_per_s'
+baseline_items_per_s = 83.1866
+baseline_mb_per_s = 1.1045
+regression_pct = 20.0
+min_samples = 3
+
+[notion]
+status = 'pending'
+phase = 33
+metric = 'items_per_s'
+baseline_items_per_s = 0.0000
+baseline_mb_per_s = 0.0000
+regression_pct = 20.0
+min_samples = 3
+
+[streaming]
+status = 'active'
+metric = 'mb_per_s'
+baseline_items_per_s = 0.0000
+baseline_mb_per_s = 0.0000
+regression_pct = 20.0
+min_samples = 1

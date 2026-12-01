@@ -1,0 +1,7 @@
+https://actix.rs/docs/
+https://angular.dev/overview
+https://docs.astral.sh/uv/
+https://react.dev/reference/react
+https://nextjs.org/docs
+https://ruff.rs/docs/
+https://robyn.tech/documentation/en

@@ -1,0 +1,13 @@
+tech: qux
+name: Qux
+base_url: https://qux.example.com/
+needs_js: false
+discoverers:
+  - seeds
+  - sitemap
+adapter_config:
+  content_selector: main article
+  remove_selectors:
+    - nav
+    - footer
+    - aside

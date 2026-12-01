@@ -1,0 +1,22 @@
+tech: nextjs
+name: Next.js
+base_url: https://nextjs.org/
+canonical_url: https://nextjs.org/docs
+needs_js: false
+include_patterns:
+  - "https://nextjs.org/docs*"
+discoverers:
+  - seeds
+  - sitemap
+  - nav_crawl
+adapter_config:
+  content_selector: "article, main"
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - header
+    - button
+    - "[class*=cookie]"
+    - "[class*=consent]"
+    - 'a[href*="edit"]'

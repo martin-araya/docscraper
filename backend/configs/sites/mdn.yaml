@@ -1,0 +1,25 @@
+tech: mdn
+name: MDN Web Docs
+base_url: https://developer.mozilla.org/
+needs_js: false
+discoverers:
+  - seeds
+adapter_config:
+  content_selector: main
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - button
+    - ".sidebar"
+    - ".language-toggle"
+    - ".breadcrumbs"
+    - "[class*=cookie]"
+    - "[class*=consent]"
+    - "[class*=banner]"
+    - 'a[href*="edit"]'
+    - 'a[href*="/edit/"]'
+    - 'a[href*="/_edit/"]'
+  breadcrumb_selectors:
+    - 'nav[aria-label*="readcrumb"] a'
+    - ".breadcrumbs a"

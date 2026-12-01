@@ -1,0 +1,9 @@
+{
+  "name": "angular",
+  "version": "19.0",
+  "pages": 1,
+  "expected_size_bytes": 635,
+  "content_hash": "c10aee27edd2a027bba46e341b4a4d41f8fbe51e4d312bce04059359a6121a41",
+  "notes": "angular.dev fixture (Phase 13). One page mirroring angular.dev/overview. Has nav, main, footer.",
+  "extra": {}
+}

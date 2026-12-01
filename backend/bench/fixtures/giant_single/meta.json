@@ -1,0 +1,9 @@
+{
+  "name": "giant_single",
+  "version": "1.0",
+  "pages": 1,
+  "expected_size_bytes": 675658,
+  "content_hash": "3a4c119771a2774b741097c31dbc00d84dedd0d7f277672cbf84838f153a7ce1",
+  "notes": "Single page with 10 000 anchors (~2 MB).",
+  "extra": {}
+}

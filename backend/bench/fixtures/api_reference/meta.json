@@ -1,0 +1,9 @@
+{
+  "name": "api_reference",
+  "version": "1.0",
+  "pages": 51,
+  "expected_size_bytes": 36832,
+  "content_hash": "377d04eeb62929191fcc875db969ed97a5d58610e82273a1c21b848711791925",
+  "notes": "Index + 50 function pages (rustdoc-style).",
+  "extra": {}
+}

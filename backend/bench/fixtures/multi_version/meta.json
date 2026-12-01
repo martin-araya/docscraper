@@ -1,0 +1,9 @@
+{
+  "name": "multi_version",
+  "version": "1.0",
+  "pages": 3,
+  "expected_size_bytes": 1748,
+  "content_hash": "326760d2b2c8ef10dcc43be0719d0e37c765d4229c2c154f85eb8721b4d938d4",
+  "notes": "Three versions (v1, v2, latest), each a small index.",
+  "extra": {}
+}

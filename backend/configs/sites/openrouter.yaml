@@ -1,0 +1,53 @@
+tech: openrouter
+name: OpenRouter
+base_url: https://openrouter.ai/docs
+canonical_url: https://openrouter.ai/docs/api-reference
+needs_js: true
+start_urls:
+  - https://openrouter.ai/docs/api-reference
+  - https://openrouter.ai/docs/api_reference
+  - https://openrouter.ai/docs
+include_patterns:
+  - "https://openrouter\\.ai/docs"
+exclude_patterns:
+  - "changelog"
+  - "discord"
+  # Las variantes ".md" que publica Mintlify (llms.txt / llms-full.txt) son la
+  # misma pagina que la version HTML: sin este filtro se planearian duplicados
+  # con nombre "*.md.md" dentro del scope de la semilla.
+  - "\\.md$"
+discoverers:
+  - seeds
+  # El sitemap de Mintlify (/docs/sitemap.xml) es el indice autoritativo:
+  # lista las mismas paginas que el indice _llms y que nav_crawl, pero sin el
+  # BFS secuencial de hasta 500 paginas (~700 KB cada una).
+  - sitemap
+max_pages: 2000
+adapter_config:
+  content_selector: "#content, main, article"
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - header
+    - button
+    - style
+    - script
+    - "[class*=cookie]"
+    - "[class*=consent]"
+    - "[role=banner]"
+    - "header[class*=banner]"
+    - "[class*=table-of-contents]"
+    - "[class*=toc]"
+    # Widget "Was this page helpful?" que Mintlify anade al pie de las paginas
+    # de OpenAPI Reference (no aparece en las guias de API).
+    - "[class*=feedback-toolbar]"
+    - '[aria-label="Table of contents"]'
+    - '[aria-label="Pagination"]'
+    - 'a[href*="edit"]'
+    - 'a[href*="/edit/"]'
+    - 'a[href*="github.com"]'
+  breadcrumb_selectors:
+    - 'nav[aria-label*="readcrumb"] a'
+    - ".breadcrumb a"
+    - '[itemtype*="BreadcrumbList"] a'

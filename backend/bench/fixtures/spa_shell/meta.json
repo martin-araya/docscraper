@@ -1,0 +1,9 @@
+{
+  "name": "spa_shell",
+  "version": "1.0",
+  "pages": 1,
+  "expected_size_bytes": 460,
+  "content_hash": "940650e22d84d966924013095cca58d974aba7844164ff66bde123ac4fc70754",
+  "notes": "SPA shell with inline JS that injects content into #root. HttpClient sees only the empty shell; RenderClient sees the post-JS DOM.",
+  "extra": {}
+}

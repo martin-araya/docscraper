@@ -1,0 +1,9 @@
+{
+  "name": "micronaut",
+  "version": "4.0",
+  "pages": 1,
+  "expected_size_bytes": 857,
+  "content_hash": "ab3552e24a0c7f4b2937be08ebea4df8b9f6b2d73786657afdb0eecf29bfa465",
+  "notes": "Micronaut fixture (Phase 14). One long page with 7 H2 headings; exercises the split-pages CLI.",
+  "extra": {}
+}

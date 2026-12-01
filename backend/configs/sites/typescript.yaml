@@ -1,0 +1,13 @@
+tech: typescript
+name: TypeScript
+base_url: https://www.typescriptlang.org/docs/
+start_urls:
+  - https://www.typescriptlang.org/docs/
+discoverers:
+  - seeds
+adapter_config:
+  content_selector: article, main, #handbook-content
+  remove_selectors:
+    - nav
+    - footer
+    - aside
