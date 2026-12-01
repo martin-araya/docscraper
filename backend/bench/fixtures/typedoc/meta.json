@@ -1,0 +1,9 @@
+{
+  "name": "typedoc",
+  "version": "1.0",
+  "pages": 1,
+  "expected_size_bytes": 3819,
+  "content_hash": "57f6884cfc2980fc2163eac499ffc7f69fb8872089b81d280015c7b17cdd6a71",
+  "notes": "typedoc fixture (Phase 15). Single module page with multiple API items.",
+  "extra": {}
+}

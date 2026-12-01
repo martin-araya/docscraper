@@ -1,0 +1,9 @@
+{
+  "name": "static_medium",
+  "version": "1.0",
+  "pages": 1,
+  "expected_size_bytes": 105739,
+  "content_hash": "0831641c0793d17e08e90695acf041531ccff6097e8a5b71c6d43de24b078f23",
+  "notes": "Single page with 50 sections, 5 levels of nesting, many anchors.",
+  "extra": {}
+}

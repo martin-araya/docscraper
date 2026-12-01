@@ -1,0 +1,61 @@
+# docker-compose.yml — local development stack (Fase 36).
+#
+# Brings up:
+#   * ``api``     — the Robyn API on http://127.0.0.1:8080
+#   * ``worker``  — a single worker process; scale with ``--scale worker=N``
+#
+# Both services share the same SQLite database and ``out/`` directory
+# via bind mounts. For production, replace the bind mounts with named
+# volumes and put the API behind a reverse proxy that handles TLS,
+# CORS, and rate limiting.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: docscraper:latest
+    container_name: docscraper-api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file:
+      - .env
+    environment:
+      # Override settings via env vars (see .env.example).
+      DOCSCRAPER_API_HOST: "0.0.0.0"
+      DOCSCRAPER_API_PORT: "8080"
+      DOCSCRAPER_CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
+    volumes:
+      - ./out:/app/out
+      - ./.data:/app/.data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime-worker
+    image: docscraper:latest
+    container_name: docscraper-worker
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DOCSCRAPER_API_HOST: "127.0.0.1"
+    volumes:
+      - ./out:/app/out
+      - ./.data:/app/.data
+    command: ["worker", "--concurrency", "4"]
+    # Scale up with:  docker compose up -d --scale worker=4
+    deploy:
+      replicas: 1

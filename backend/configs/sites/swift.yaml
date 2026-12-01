@@ -1,0 +1,13 @@
+tech: swift
+name: Swift
+base_url: https://docs.swift.org/
+needs_js: true
+discoverers:
+  - seeds
+adapter_config:
+  content_selector: main
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - "[class*=banner]"

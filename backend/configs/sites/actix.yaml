@@ -1,0 +1,27 @@
+tech: actix
+name: Actix
+base_url: https://actix.rs/
+needs_js: false
+discoverers:
+  - seeds
+  - llms_txt
+  - sitemap
+  - nav_crawl
+adapter_config:
+  content_selector: "article, main"
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - button
+    - "[class*=cookie]"
+    - "[class*=consent]"
+    - "[class*=tocMobile]"
+    - "[class*=tocCollapsible]"
+    - "[class*=theme-doc-footer]"
+    - ".theme-edit-this-page"
+    - "nav.pagination-nav"
+    - 'a[href*="edit"]'
+    - 'a[href*="/edit/"]'
+    - 'a[href*="/_edit/"]'
+

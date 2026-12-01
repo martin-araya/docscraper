@@ -1,0 +1,176 @@
+set shell := ["bash", "-uc"]
+
+default:
+    @just --list
+
+sync:
+    uv sync
+
+lock-check:
+    uv lock --check
+
+test:
+    uv run pytest tests/unit tests/api
+
+test-integration:
+    uv run pytest tests/integration
+
+test-all:
+    uv run pytest
+
+bench:
+    uv run python -m bench run --reps 5 --warmup 1
+
+bench-fast:
+    uv run python -m bench run --reps 1 --warmup 0
+
+bench-api:
+    @echo "Bench stage: API Robyn (Fase 27). Requires \`oha\` (brew install oha)."
+    BENCH_API_PROCESSES=1,2 BENCH_API_WORKERS=1,2 BENCH_API_FAST=0,1 \
+        BENCH_API_DURATION_S=2 BENCH_API_CONCURRENCY=8 \
+        uv run python -m bench run --stages api
+
+bench-streaming:
+    @echo "Bench stage: API download streaming (Fase 49). Seeds 256 MB synthetic corpus."
+    uv run python -m bench run --stages streaming --reps 3 --warmup 1
+
+bench-baseline:
+    uv run python -m bench baseline
+
+bench-check:
+    uv run python -m bench check
+
+bench-fixtures:
+    uv run python -m bench fixtures
+
+bench-clean:
+    rm -f bench/results/latest.json bench/results/latest.md
+
+bench-render:
+    DOCSCRAPER_BENCH_BROWSERS_OK=1 uv run python -m bench run --stages render --reps 3 --warmup 1
+
+bench-render-check:
+    DOCSCRAPER_BENCH_BROWSERS_OK=1 uv run python -m bench run --stages render --reps 3 --warmup 1
+    uv run python -m bench check
+
+fetch-smoke:
+    @echo "fetch-smoke: start the bench server in another terminal then run:"
+    @echo "  uv run docscraper fetch bench http://127.0.0.1:<PORT>/static_small/page.html --version 1.0"
+
+api:
+    @echo "Run the docscraper API: uv run docscraper serve --host 127.0.0.1 --port 8080"
+
+docker-build:
+    @echo "Build the docscraper Docker image (api + worker targets)."
+    docker build -t docscraper:latest --target runtime .
+    docker build -t docscraper-worker:latest --target runtime-worker .
+
+docker-up:
+    @echo "Bring up api + worker via docker compose."
+    docker compose up -d
+
+docker-down:
+    @echo "Tear down the docker compose stack."
+    docker compose down
+
+docker-logs:
+    @echo "Tail logs for the api + worker."
+    docker compose logs -f --tail=200
+
+docker-e2e:
+    @echo "Build, up, smoke-test, down."
+    just docker-build
+    just docker-up
+    @echo "Waiting for api to be healthy..."
+    @for i in $$(seq 1 30); do \
+        if curl -fsS http://127.0.0.1:8080/health > /dev/null 2>&1; then \
+            echo "  api is healthy"; break; \
+        fi; \
+        sleep 1; \
+    done
+    @echo "Creating a run via the API..."
+    @curl -fsS -X POST http://127.0.0.1:8080/v1/runs \
+        -H "Authorization: Bearer $${DOCSCRAPER_API_TOKEN:-change-me}" \
+        -H "Content-Type: application/json" \
+        -d '{"tech":"actix","version":"4.0","stages":["fetch"]}' | head -1
+    @echo "Tearing down..."
+    just docker-down
+
+regression:
+    @echo "Run the frozen-HTML regression suite (Fase 37)."
+    uv run pytest tests/integration/regression -q
+
+canary:
+    @echo "Run the canary (selector regression) suite (Fase 37)."
+    DOCSCRAPER_CANARY_OFFLINE=1 uv run docscraper canary --all
+
+notion-zip:
+    @echo "Build a Notion-native ZIP for a tech corpus (Fase 32)."
+    @echo "  uv run docscraper export <tech> --version V --target notion-zip --out PATH"
+
+notion-export:
+    @echo "Enqueue a Notion API export (Fase 33/34)."
+    @echo "  uv run docscraper serve --host 127.0.0.1 --port 8080 &"
+    @echo "  curl -X POST http://127.0.0.1:8080/v1/export/notion \\"
+    @echo "    -H 'Authorization: Bearer \$$DOCSCRAPER_API_TOKEN' \\"
+    @echo "    -H 'Content-Type: application/json' \\"
+    @echo "    -d '{\"tech\": \"react\", \"version\": \"1.0\"}'"
+
+docs:
+    @echo "Regenerate docs/openapi.json, docs/api-surface.md, docs/api.md, docs/cli.md (Fase 37 + 43/44)."
+    DOCSCRAPER_UPDATE_OPENAPI_SNAPSHOT=1 uv run pytest tests/unit/api/test_openapi_snapshot.py -q
+    uv run python tests/scripts/render_api_surface.py
+    uv run python tests/scripts/render_api_md.py
+    uv run python tests/scripts/render_cli_md.py
+    @echo "Regenerate docs/api-tuning.md from bench results (Fase 27)."
+    @echo "  just bench-api && uv run python tests/scripts/render_api_tuning.py"
+
+docs-check: docs
+    @echo "Verify generated docs are in sync with the codebase (Fase 44)."
+    uv run python tests/scripts/render_cli_md.py --check
+    @git diff --exit-code docs/openapi.json docs/api-surface.md docs/api.md docs/cli.md || (echo "docs are out of date; re-run 'just docs' and commit the diff" && exit 1)
+
+contract:
+    @echo "Regenerate docs/frontend-contract.md and docs/openapi.json from the live app (Fase 45)."
+    uv run python tests/scripts/render_frontend_contract.py
+
+contract-check: contract
+    @echo "Validate every curl example in docs/frontend-contract.md against a real API (Fase 45)."
+    uv run python -m pytest tests/integration/contract -q
+
+docs-check-full: docs
+    @echo "Verify generated docs are in sync with the codebase (Fase 44 + 45)."
+    @git diff --exit-code docs/openapi.json docs/api-surface.md docs/api.md docs/frontend-contract.md || (echo "docs are out of date; re-run 'just docs' and commit the diff" && exit 1)
+
+block-k-check:
+    @echo "Run the Bloque K verification suite (Fase 46)."
+    DOCSCRAPER_BLOCK_K_SEED=1 uv run python -m pytest tests/integration/block_k -q \
+        --junitxml=docs/.block-k-report.xml
+    @uv run python tests/scripts/render_block_k_report.py --from-junit docs/.block-k-report.xml
+    @echo "Block K report written to docs/block-k-report.md"
+
+bench-profile:
+    uv run python -m bench profile --stages parse,write,convert_prop,link --reps 3
+
+bench-profile-report:
+    uv run python -m bench profile-report
+
+lint:
+    uv run ruff check src tests bench
+    uv run ruff format --check src tests bench
+
+format:
+    uv run ruff format src tests bench
+
+typecheck:
+    uv run mypy src
+
+pre-commit:
+    uv run pre-commit run --all-files
+
+cli-help:
+    uv run docscraper --help
+
+clean:
+    rm -rf .pytest_cache .ruff_cache .mypy_cache .venv
+    find . -type d -name __pycache__ -prune -exec rm -rf {} +

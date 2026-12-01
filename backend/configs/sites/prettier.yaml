@@ -1,0 +1,14 @@
+tech: prettier
+name: Prettier
+base_url: https://prettier.io/docs/
+start_urls:
+  - https://prettier.io/docs/
+discoverers:
+  - seeds
+adapter_config:
+  content_selector: article, main, .main-wrapper
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - ".table-of-contents"

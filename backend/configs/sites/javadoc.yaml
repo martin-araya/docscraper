@@ -1,0 +1,12 @@
+tech: javadoc
+name: Javadoc
+base_url: https://docs.oracle.com/javase/
+needs_js: false
+discoverers:
+  - seeds
+  - sitemap
+adapter: javadoc
+adapter_config:
+  item_selector: "dl.method-summary"
+  name_selector: "dt .member-name"
+  description_selector: "dd"

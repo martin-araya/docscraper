@@ -1,0 +1,16 @@
+tech: tanstack-reference
+name: TanStack Table React Reference
+base_url: https://tanstack.com/table/latest/docs/framework/react/reference
+needs_js: false
+start_urls:
+  - https://tanstack.com/table/latest/docs/framework/react/reference
+discoverers:
+  - seeds
+adapter_config:
+  content_selector: "div.w-full.flex.mx-auto.max-w-full, .prose"
+  remove_selectors:
+    - "nav"
+    - "footer"
+    - "aside"
+    - "header"
+    - "[class*='xl:hidden']"

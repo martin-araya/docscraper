@@ -1,0 +1,9 @@
+{
+  "name": "react",
+  "version": "19.0",
+  "pages": 1,
+  "expected_size_bytes": 1031,
+  "content_hash": "f563c52f542b0e5645b0effcf13b77149cd36454737923d5c1c0e96c0d869fbb",
+  "notes": "react.dev fixture (Phase 13). One page mirroring react.dev/learn. Has nav, sidebar, main, footer, cookie banner and an 'Edit this page' link.",
+  "extra": {}
+}

@@ -1,0 +1,15 @@
+tech: emdash
+name: EmDash Guides
+base_url: https://docs.emdashcms.com/
+needs_js: false
+start_urls:
+  - https://docs.emdashcms.com/guides/ai-tools/
+discoverers:
+  - seeds
+adapter_config:
+  content_selector: "main"
+  remove_selectors:
+    - "nav"
+    - "footer"
+    - "aside"
+    - "header"

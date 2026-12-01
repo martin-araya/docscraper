@@ -1,0 +1,21 @@
+[project]
+name = "docscraper-html2md"
+version = "0.0.1"
+description = "HTML to Markdown converter (Rust binding) for docscraper"
+requires-python = ">=3.12"
+readme = "README.md"
+
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[tool.maturin]
+bindings = "pyo3"
+module-name = "docscraper_html2md"
+strip = true
+features = ["extension"]
+# abi3 keeps a single wheel per platform covering all Python >= 3.12.
+python-versions = ["3.12", "3.13"]
+
+[tool.maturin.target.x86_64-unknown-linux-gnu]
+manylinux = "2_28"

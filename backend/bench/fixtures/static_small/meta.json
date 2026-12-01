@@ -1,0 +1,9 @@
+{
+  "name": "static_small",
+  "version": "1.0",
+  "pages": 1,
+  "expected_size_bytes": 795,
+  "content_hash": "7e9db394d1a8032e58b4f2ece46cd4b3bcc1858c16f1b47eb354fe6142b3919a",
+  "notes": "Single static page with navbar, article, table, code block.",
+  "extra": {}
+}

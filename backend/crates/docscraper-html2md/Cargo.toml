@@ -1,0 +1,35 @@
+[package]
+name = "docscraper-html2md"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+description = "HTML to Markdown converter (Rust binding) for docscraper"
+publish = false
+
+[lib]
+name = "docscraper_html2md"
+# `rlib` lets us run `cargo test` and `cargo check` without the
+# Python linker; `cdylib` is what maturin needs to produce the
+# Python extension module. The `pyo3` feature `extension-module`
+# toggles the linker behaviour — keep it off for `cargo build` /
+# `cargo test` and let maturin turn it on.
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+extension = ["pyo3/extension-module"]
+
+[dependencies]
+pyo3 = { version = "0.27", optional = true, features = ["abi3"] }
+html5ever = "0.27"
+markup5ever = "0.12"
+markup5ever_rcdom = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+once_cell = "1"
+regex = "1"
+
+[dev-dependencies]
+# Reserved for future integration tests; the Python differential suite
+# lives in tests/integration/convert/test_differential.py and is driven
+# by uv run pytest.

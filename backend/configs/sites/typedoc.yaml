@@ -1,0 +1,12 @@
+tech: typedoc
+name: TypeDoc
+base_url: https://typedoc.org/
+needs_js: false
+discoverers:
+  - seeds
+  - sitemap
+adapter: typedoc
+adapter_config:
+  item_selector: "section.tsd-member"
+  name_selector: "h3.tsd-member-title"
+  description_selector: "div.tsd-comment"

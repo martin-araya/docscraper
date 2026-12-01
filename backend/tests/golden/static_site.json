@@ -1,0 +1,20 @@
+{
+  "tech": "static_site",
+  "urls": [
+    {"url": "http://golden-host/", "source": "seeds"},
+    {"url": "http://golden-host/", "source": "llms_txt"},
+    {"url": "http://golden-host/about.html", "source": "llms_txt"},
+    {"url": "http://golden-host/docs/intro.html", "source": "llms_txt"},
+    {"url": "http://golden-host/", "source": "sitemap"},
+    {"url": "http://golden-host/about.html", "source": "sitemap"},
+    {"url": "http://golden-host/docs/intro.html", "source": "sitemap"},
+    {"url": "http://golden-host/", "source": "nav_crawl"},
+    {"url": "http://golden-host/about.html", "source": "nav_crawl"},
+    {"url": "http://golden-host/docs/intro.html", "source": "nav_crawl"}
+  ],
+  "expected_set": [
+    "http://golden-host/",
+    "http://golden-host/about.html",
+    "http://golden-host/docs/intro.html"
+  ]
+}

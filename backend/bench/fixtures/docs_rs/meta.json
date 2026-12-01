@@ -1,0 +1,9 @@
+{
+  "name": "docs_rs",
+  "version": "1.0",
+  "pages": 1,
+  "expected_size_bytes": 7128,
+  "content_hash": "26e2f2fdde87c467aace7e264e45a5684c870966dd5c52beb2ee3334f75a22ec",
+  "notes": "docs_rs fixture (Phase 15). Single module page with multiple API items.",
+  "extra": {}
+}

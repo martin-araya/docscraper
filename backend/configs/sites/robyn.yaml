@@ -1,0 +1,19 @@
+tech: robyn
+name: Robyn
+base_url: https://robyn.tech/
+needs_js: false
+discoverers:
+  - seeds
+  - llms_txt
+  - sitemap
+  - nav_crawl
+adapter_config:
+  content_selector: main
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - "[class*=cookie]"
+    - "[class*=consent]"
+    - 'a[href*="edit"]'
+    - 'a[href*="/edit/"]'
