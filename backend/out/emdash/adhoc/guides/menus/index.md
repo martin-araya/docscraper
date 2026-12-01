@@ -1,0 +1,86 @@
+---
+title: Navigation Menus | EmDash
+source_url: https://docs.emdashcms.com/guides/menus
+tech: emdash
+version: adhoc
+scraped_at: '2026-12-01T01:53:21.324777Z'
+content_hash: 6296e5e4da1fb22853d3a3255ed8531405433759e2be3908b34335875218ae19
+breadcrumbs: []
+parent: null
+order: 38
+license: null
+---
+
+# Navigation Menus <a id="_top"></a>
+
+Menus let editors manage ordered links without changing a site template. A menu has a stable name, such as `primary` or `footer`, and a separate set of items for each translated menu.
+## Create a menu <a id="create-a-menu"></a>
+[Section titled “Create a menu”](#create-a-menu)
+
+Create and arrange menus in **Menus** in the EmDash admin.
+1. Click **Create Menu** and enter a name and label. Templates query the name. The label identifies the menu in the admin, and some templates also show it on the site. To change the label later, open the menu and click the pencil button next to its title.
+2. Click **Add Content** to link an entry, or **Add Custom Link** to enter an external URL or a root-relative site path.
+3. Use **Move up** and **Move down** to set the order. Edit an item and choose a **Parent** to nest it.
+4. To style an item differently, edit it and enter its **CSS classes**, separated by spaces. The template decides what each class does. For example, the marketing template shows a `primary` menu item with the `button` class as a button in the header.
+
+Use the same menu name in every locale. On a multilingual site, open a menu and use its **Translations** panel to create and edit the other locale versions. Each locale version has its own label, so renaming a menu changes only the version you are editing. EmDash keeps the translations of the same content or taxonomy term connected, so `getMenu()` can use the label and slug for the requested locale.
+## How menu links resolve <a id="how-menu-links-resolve"></a>
+[Section titled “How menu links resolve”](#how-menu-links-resolve)
+
+Content and taxonomy menu items store a reference rather than a finished URL. When a template calls `getMenu()`, EmDash resolves that reference using the current collection and locale data.
+```mermaid
+block-beta
+columns 2
+  h_0["<b>Menu item kind</b>"]
+  h_1["<b>URL returned to the template</b>"]
+  c_0_0["Content entry"]
+  c_0_1["The collection’s `urlPattern`, or `/(collection)/(slug)` when the collection has no pattern"]
+  c_1_0["Taxonomy term"]
+  c_1_1["`/(taxonomy)/(slug)` using the resolved term translation"]
+  c_2_0["Collection archive"]
+  c_2_1["`/(collection)/`"]
+  c_3_0["Custom link"]
+  c_3_1["The external URL or root-relative path entered by the editor"]
+```
+
+| Menu item kind | URL returned to the template |
+|---|---|
+| Content entry | The collection’s `urlPattern`, or `/{collection}/{slug}` when the collection has no pattern |
+| Taxonomy term | `/{taxonomy}/{slug}` using the resolved term translation |
+| Collection archive | `/{collection}/` |
+| Custom link | The external URL or root-relative path entered by the editor |
+
+
+`getMenu()` leaves out a content item when none of its entry’s translations is published, for example because the entry is deleted, in the trash, or still a draft. A translation in the trash or not yet published counts as missing, so the item falls back to another translation. When an item is left out, its child items are left out with it. In edit mode, items that link to unpublished entries stay in the menu.
+Each returned item also contains its label, optional target, title attribute, CSS classes, and nested `children`. The rendering example below uses those values directly.
+## Render a menu <a id="render-a-menu"></a>
+[Section titled “Render a menu”](#render-a-menu)
+
+Call `getMenu()` in a server-rendered Astro component. It returns `null` when the name does not exist.
+The following layout renders a primary menu and one level of nested items:
+*src/layouts/Base.astro*
+
+```text
+---import { getMenu } from "emdash";import { getRelativeLocaleUrl } from "astro:i18n";
+const locale = Astro.currentLocale;const menu = await getMenu("primary", { locale });
+function menuHref(url: string) {  return locale && url.startsWith("/")    ? getRelativeLocaleUrl(locale, url)    : url;}---
+{menu && menu.items.length > 0 && (  <nav aria-label="Primary navigation">    <ul>      {menu.items.map((item) => {        const href = menuHref(item.url);
+        return (          <li class:list={item.cssClasses}>            <a              href={href}              target={item.target}              rel={item.target === "_blank" ? "noopener noreferrer" : undefined}              title={item.titleAttr}              aria-current={Astro.url.pathname === href ? "page" : undefined}            >              {item.label}            </a>
+            {item.children.length > 0 && (              <ul>                {item.children.map((child) => {                  const childHref = menuHref(child.url);
+                  return (                    <li class:list={child.cssClasses}>                      <a                        href={childHref}                        target={child.target}                        rel={child.target === "_blank" ? "noopener noreferrer" : undefined}                        title={child.titleAttr}                        aria-current={Astro.url.pathname === childHref ? "page" : undefined}                      >                        {child.label}                      </a>                    </li>                  );                })}              </ul>            )}          </li>        );      })}    </ul>  </nav>)}
+```
+
+`getMenu()` chooses the explicit `locale` first, then the current request locale (set for preview and visual editing), then the configured default locale. If a menu or referenced entry is missing in that locale, lookup follows the configured fallback chain.
+On anonymous multilingual pages, implicit menu and taxonomy-term calls use the default locale. When layout prefetching is enabled for an HTML navigation on a concurrent, request-scoped remote backend, it targets `Astro.currentLocale`. Pass `` { locale: Astro.currentLocale } `` to `getMenu()` and `getTaxonomyTerms()` when rendering translated navigation to reuse that prefetched data. Default-locale reads on another locale’s page load separately. This also affects menu widgets rendered by EmDash’s built-in `WidgetRenderer`, which currently calls `getMenu()` without a locale.
+Menu item URLs contain the collection URL pattern or taxonomy path, but they do not contain Astro’s locale prefix. The `menuHref()` helper adds that prefix to root-relative links and leaves external links unchanged.
+The example renders one child level, which covers a typical dropdown. If editors can create deeper navigation, move the item markup into a recursive component that renders each item’s `children` with the same rules.
+## Use menus in widget areas <a id="use-menus-in-widget-areas"></a>
+[Section titled “Use menus in widget areas”](#use-menus-in-widget-areas)
+
+A menu widget places an existing menu inside a [widget area](/guides/widgets/). The widget reads the menu for the current request locale. Use the direct rendering pattern above when the site needs custom nested markup or explicit locale URL handling.
+## Query menu data directly <a id="query-menu-data-directly"></a>
+[Section titled “Query menu data directly”](#query-menu-data-directly)
+
+Use `getMenus()` when a template needs the available menu definitions rather than one menu’s items. The [runtime API reference](/reference/api/#menus) documents the query signatures and return values.
+For programmatic menu changes, authenticate with a Bearer token and add `` X-EmDash-Request: 1 `` to every state-changing request. See the [menu endpoints](/reference/rest-api/#menus) for the available operations.
+See [Internationalization](/guides/internationalization/) for locale routing and fallback configuration.

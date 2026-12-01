@@ -1,0 +1,325 @@
+---
+title: Internationalization (i18n) | EmDash
+source_url: https://docs.emdashcms.com/guides/internationalization
+tech: emdash
+version: adhoc
+scraped_at: '2026-12-01T01:53:22.371471Z'
+content_hash: f5a2c494c71dced00a020d3e6dc3737865eb32dc8d19dfc84c04e0e033c7fe6a
+breadcrumbs: []
+parent: null
+order: 36
+license: null
+---
+
+# Internationalization (i18n) <a id="_top"></a>
+
+EmDash integrates with [Astro’s built-in i18n routing](https://docs.astro.build/en/guides/internationalization/) to provide multilingual content management. Astro handles URL routing and locale detection; EmDash handles translated content storage and retrieval.
+Each translation is a full, independent content entry with its own slug, status, and revision history. The French version of a post can be in draft while the English version is published.
+## Configure locales <a id="configure-locales"></a>
+[Section titled “Configure locales”](#configure-locales)
+
+Enable i18n by adding an `i18n` block to your Astro config. EmDash reads this same configuration for its locale list, default locale, and fallback chain.
+*astro.config.mjs*
+
+```js
+import { defineConfig } from "astro/config";import emdash, { local } from "emdash/astro";import { sqlite } from "emdash/db";
+export default defineConfig({  i18n: {    defaultLocale: "en",    locales: ["en", "fr", "es"],    fallback: { fr: "en", es: "en" },  },  integrations: [    emdash({      database: sqlite({ url: "file:./data.db" }),      storage: local({        directory: "./uploads",        baseUrl: "/_emdash/api/media/file",      }),    }),  ],});
+```
+
+When `i18n` is not present in the Astro config, all i18n features are disabled and EmDash behaves as a single-language CMS.
+## How translations work <a id="how-translations-work"></a>
+[Section titled “How translations work”](#how-translations-work)
+
+EmDash uses a **row-per-locale** model. Each translation is its own row in the database with its own ID, slug, and status, linked to other translations via a shared `translation_group` identifier. A posts table with three translations looks like this:
+```plaintext
+ec_posts:id       | slug        | locale | translation_group | status---------|-------------|--------|-------------------|----------01ABC... | my-post     | en     | 01ABC...          | published01DEF... | mon-article | fr     | 01ABC...          | draft01GHI... | mi-entrada  | es     | 01ABC...          | published
+```
+
+This design means:
+- **Per-locale slugs** — `/blog/my-post` and `/fr/blog/mon-article` work naturally
+- **Per-locale publishing** — publish the English version while keeping French in draft
+- **Per-locale revisions** — each translation has its own revision history
+- **Single-locale queries** — list queries return entries for one locale only
+
+### Slugs, entry IDs, and database IDs <a id="slugs-entry-ids-and-database-ids"></a>
+[Section titled “Slugs, entry IDs, and database IDs”](#slugs-entry-ids-and-database-ids)
+
+An entry has two identifiers with different purposes:
+- `entry.id` is the slug, prefixed with the locale whenever the locale’s URLs are prefixed (`en/my-post` for a non-default locale, `my-post` for the default locale unless `prefixDefaultLocale` is set). Use it as is when entries are routed at the site root, such as `/${entry.id}`.
+- `entry.data.slug` is the slug without a locale. Use it when the route already adds the locale segment, and when you pass a slug to `getEmDashEntry()`.
+- `entry.data.id` is the database ID. Use it for API operations and helpers that refer to a stored content row, including `getTranslations()` and `getEntryTerms()`.
+
+Translations have different database IDs because each locale is a separate row. Their shared `translation_group` records that the rows are translations of the same content. EmDash manages that group when you create a translation; templates normally only need the database ID of any row in the group.
+## Query translated content <a id="query-translated-content"></a>
+[Section titled “Query translated content”](#query-translated-content)
+
+### Single entry <a id="single-entry"></a>
+[Section titled “Single entry”](#single-entry)
+
+Pass `Astro.currentLocale` to `getEmDashEntry` on a multilingual route. Astro knows the locale selected by its router, while EmDash needs the explicit value to disambiguate slugs that can exist in more than one locale. Do the same for collection queries.
+Without a locale, a slug that exists in more than one locale resolves to the default locale’s published entry. When the default locale has no published entry with that slug, the lowest locale code wins.
+*src/pages/\[...slug\].astro*
+
+```text
+---import { decodeSlug, getEmDashEntry } from "emdash";
+const slug = decodeSlug(Astro.params.slug);if (!slug) return Astro.rewrite("/404");
+const { entry: post, error } = await getEmDashEntry("posts", slug, {  locale: Astro.currentLocale,});
+if (error) throw error;if (!post) return Astro.rewrite("/404");---
+<article>  <h1>{post.data.title}</h1></article>
+```
+
+### Fallback chain <a id="fallback-chain"></a>
+[Section titled “Fallback chain”](#fallback-chain)
+
+When a matching published entry does not exist in the requested locale, `getEmDashEntry` follows the fallback chain from the Astro config. In preview or visual-editing mode, the same lookup can return a draft. Given `` fallback: { fr: "en" } ``:
+1. Try the requested locale (`fr`)
+2. Try the fallback locale (`en`)
+3. Try the default locale if it is not already in the chain
+
+Fallback only applies to single-entry queries. List queries return entries for the requested locale only.
+Each fallback lookup uses the same `id` argument. For example, a request for the slug `about` can fall back from French to an English entry whose slug is also `about`. A request for `a-propos` cannot discover an English entry whose slug is `about`; the two rows use different public identifiers. Use `getTranslations()` to find and link locale variants with different slugs.
+### Menus <a id="menus"></a>
+[Section titled “Menus”](#menus)
+
+Menus are per-locale — the same `name` (e.g. `"primary"`) can exist in several
+locales, all linked via a shared `translation_group`. Menu items resolve their
+content references against the active locale’s version of the referenced
+content.
+The following component fetches the primary menu for the active locale:
+*src/components/PrimaryNav.astro*
+
+```text
+---import { getMenu } from "emdash";
+const menu = await getMenu("primary", { locale: Astro.currentLocale });---
+<nav aria-label="Primary">  <ul>    {menu?.items.map((item) => (      <li><a href={item.url}>{item.label}</a></li>    ))}  </ul></nav>
+```
+
+Create translations of an existing menu from the admin’s **Menus** list — the
+items are cloned with `reference_id` intact (it stores the referenced content’s
+`translation_group`), so the new menu’s links point at the right per-locale
+content automatically.
+### Taxonomies (categories, tags) <a id="taxonomies-categories-tags"></a>
+[Section titled “Taxonomies (categories, tags)”](#taxonomies-categories-tags)
+
+Terms are per-locale. Each locale can have its own definition, so `label` and
+`labelSingular` can be translated too, while `hierarchical` and `collections`
+are shared by every locale (see
+[Translate taxonomies and terms](/guides/taxonomies/#translate-taxonomies-and-terms)). The pivot
+`content_taxonomies.taxonomy_id` stores the term’s `translation_group`, so a
+single assignment spans every locale of the content.
+The following example fetches categories and a post’s terms for the active locale:
+```text
+---import { getTaxonomyTerms, getEntryTerms } from "emdash";
+const categories = await getTaxonomyTerms("category", {  locale: Astro.currentLocale,});const terms = await getEntryTerms("posts", post.data.id, undefined, {  locale: Astro.currentLocale,});---
+```
+
+Translating a piece of content automatically inherits the source’s term
+assignments — you only need to translate the *terms themselves* once, and every
+post that uses them resolves to the right locale at read time.
+#### Repairing taxonomy locale mismatches <a id="repairing-taxonomy-locale-mismatches"></a>
+[Section titled “Repairing taxonomy locale mismatches”](#repairing-taxonomy-locale-mismatches)
+
+When the admin loads its site manifest, EmDash warns in the server logs when
+taxonomy definitions or terms use a locale that is not in the site’s configured
+`i18n.locales`. Without an `i18n` configuration, `en` is the effective locale.
+These rows are left unchanged because EmDash cannot infer which configured
+locale the existing content was meant to use.
+Back up the database, then inspect the affected rows named in the warning:
+```sql
+SELECT id, name, locale FROM _emdash_taxonomy_defs ORDER BY name, locale;SELECT id, name, slug, locale FROM taxonomies ORDER BY name, slug, locale;
+```
+
+After confirming the intended locale for each row, update it by `id`:
+```sql
+UPDATE _emdash_taxonomy_defs SET locale = 'ja' WHERE id = '<definition-id>';UPDATE taxonomies SET locale = 'ja' WHERE id = '<term-id>';
+```
+
+Use the exact casing from `i18n.locales`. Before updating, check for a row with
+the same taxonomy name and target locale, or the same term name, slug, and target
+locale. Those combinations are unique; if a target row already exists, reconcile
+the translations instead of applying a bulk locale update. Restart EmDash and
+confirm that the warning no longer appears.
+### Collection listing <a id="collection-listing"></a>
+[Section titled “Collection listing”](#collection-listing)
+
+Filter a collection by locale:
+*src/pages/posts.astro*
+
+```text
+---import { getEmDashCollection } from "emdash";
+const { entries: posts } = await getEmDashCollection("posts", {  locale: Astro.currentLocale,  status: "published",});---
+<ul>  {posts.map((post) => (    <li><a href={`/${post.id}`}>{post.data.title}</a></li>  ))}</ul>
+```
+
+## Build a language switcher <a id="build-a-language-switcher"></a>
+[Section titled “Build a language switcher”](#build-a-language-switcher)
+
+Use `getTranslations` to build a language switcher that links to existing translations of the current entry:
+*src/components/LanguageSwitcher.astro*
+
+```text
+---import { getTranslations } from "emdash";import { getRelativeLocaleUrl } from "astro:i18n";
+interface Props {  collection: string;  entryId: string;}
+const { collection, entryId } = Astro.props;const { translations } = await getTranslations(collection, entryId);const publishedTranslations = translations.filter(  (translation): translation is typeof translation & { slug: string } =>    translation.status === "published" && translation.slug !== null);---
+<nav aria-label="Language">  <ul>    {publishedTranslations.map((translation) => (      <li>        <a          href={getRelativeLocaleUrl(translation.locale, `/blog/${translation.slug}`)}          aria-current={translation.locale === Astro.currentLocale ? "page" : undefined}        >          {translation.locale.toUpperCase()}        </a>      </li>    ))}  </ul></nav>
+```
+
+The `getTranslations` function returns all locale variants in the same translation group:
+```ts
+const { translationGroup, translations } = await getTranslations("posts", post.data.id);// translations: [//   { locale: "en", id: "01ABC...", slug: "my-post", status: "published" },//   { locale: "fr", id: "01DEF...", slug: "mon-article", status: "draft" },// ]
+```
+
+## Manage translations in the admin <a id="manage-translations-in-the-admin"></a>
+[Section titled “Manage translations in the admin”](#manage-translations-in-the-admin)
+
+### Content list <a id="content-list"></a>
+[Section titled “Content list”](#content-list)
+
+When i18n is enabled, the content list shows:
+- A **locale column** displaying each entry’s locale
+- A **locale filter** in the toolbar to switch between locales
+
+### Creating translations <a id="creating-translations"></a>
+[Section titled “Creating translations”](#creating-translations)
+
+Open any content entry in the editor. The sidebar displays a **Translations** panel listing all configured locales. For each locale:
+- **“Translate”** appears for locales without a translation — click to create one
+- **“Edit”** appears for locales with an existing translation — click to navigate to it
+- The current locale is marked with a checkmark
+
+Selecting **Translate** creates the translation as a draft and opens it. The draft starts with the source entry’s data and the same slug, which is allowed because slugs are unique within each locale. If the translation needs a localized slug, such as `mon-article` for `my-post`, edit the slug. Adjust the content, then save.
+### Per-locale publishing <a id="per-locale-publishing"></a>
+[Section titled “Per-locale publishing”](#per-locale-publishing)
+
+Each translation has its own status. Publish, unpublish, or schedule translations independently. The French version can be in draft while the English version is live.
+## Use the content API <a id="use-the-content-api"></a>
+[Section titled “Use the content API”](#use-the-content-api)
+
+### Locale parameter <a id="locale-parameter"></a>
+[Section titled “Locale parameter”](#locale-parameter)
+
+Content API routes require an authenticated session or bearer token. List routes accept an optional `locale` query parameter. A single-entry route also accepts it when the path uses a slug; database IDs are globally unique and do not need locale disambiguation.
+```text
+GET /_emdash/api/content/posts?locale=frGET /_emdash/api/content/posts/my-post?locale=fr
+```
+
+When a list request omits `locale`, it uses the configured default locale.
+### Creating translations via API <a id="creating-translations-via-api"></a>
+[Section titled “Creating translations via API”](#creating-translations-via-api)
+
+Create a translation by passing `locale` and `translationOf` to the content create endpoint:
+```text
+POST /_emdash/api/content/postsContent-Type: application/jsonX-EmDash-Request: 1
+{  "locale": "fr",  "translationOf": "01ABC...",  "slug": "mon-article",  "data": {    "title": "Mon Article"  }}
+```
+
+`translationOf` is the source row’s database ID, such as `entry.data.id`. The new entry shares the source entry’s `translation_group` and starts as a draft.
+### Listing translations <a id="listing-translations"></a>
+[Section titled “Listing translations”](#listing-translations)
+
+Retrieve all translations for a given entry:
+```text
+GET /_emdash/api/content/posts/01ABC.../translations
+```
+
+Returns the translation group ID and an array of locale variants with their IDs, slugs, and statuses.
+## Use the CLI <a id="use-the-cli"></a>
+[Section titled “Use the CLI”](#use-the-cli)
+
+After authenticating the CLI, use its `--locale` flags on content commands:
+*Terminal window*
+
+```bash
+# List French postsemdash content list posts --locale fr
+# Get a specific entry in Frenchemdash content get posts my-post --locale fr
+# Create a French translation as a draftemdash content create posts \  --locale fr \  --translation-of 01ABC... \  --slug mon-article \  --data '{"title":"Mon article"}' \  --draft
+```
+
+`` content create `` requires input from `--data`, `--file`, or `--stdin`. It publishes after creation unless you pass `--draft`.
+## Seed multilingual content <a id="seed-multilingual-content"></a>
+[Section titled “Seed multilingual content”](#seed-multilingual-content)
+
+Seed files express translations using `locale` and `translationOf`:
+*.emdash/seed.json*
+
+```json
+{  "content": {    "posts": [      {        "id": "welcome",        "slug": "welcome",        "locale": "en",        "status": "published",        "data": { "title": "Welcome" }      },      {        "id": "welcome-fr",        "slug": "bienvenue",        "locale": "fr",        "translationOf": "welcome",        "status": "draft",        "data": { "title": "Bienvenue" }      }    ]  }}
+```
+
+The source locale entry must appear before its translations in the seed file so that `translationOf` references resolve correctly.
+## Choose which fields are translatable <a id="choose-which-fields-are-translatable"></a>
+[Section titled “Choose which fields are translatable”](#choose-which-fields-are-translatable)
+
+Each field has a `translatable` setting (default: `true`). When creating a translation:
+- **Translatable fields** are pre-filled from the source locale for editing
+- **Non-translatable fields** are copied and kept in sync across all translations in the group
+
+On a collection with revisions, publishing an entry copies the non-translatable values it changed to the other translations, and saving a draft changes only that entry. If another translation has a pending draft that changed one of those values, the draft keeps its own value, and publishing that translation copies it to the rest of the group.
+System fields like `status`, `published_at`, and `author_id` are always per-locale and never synced.
+A [reference field](/guides/relations/) is shared rather than synced: EmDash keys its links by the translation group, so every translation of an entry has one selection, and editing it from any locale changes it for all of them.
+## Build locale URLs <a id="build-locale-urls"></a>
+[Section titled “Build locale URLs”](#build-locale-urls)
+
+EmDash stores the locale; Astro handles public routing. The supported EmDash configuration leaves the default locale unprefixed:
+```plaintext
+# prefix-other-locales (Astro default)/blog/my-post          → en (default locale, no prefix)/fr/blog/mon-article   → fr
+```
+
+Use `getRelativeLocaleUrl` from `astro:i18n` to add the correct prefix and any custom locale path mapping. Do not enable a default-locale prefix; as described in [Configure locales](#configure-locales), that routing strategy prevents the injected admin pages from loading.
+## Sitemaps <a id="sitemaps"></a>
+[Section titled “Sitemaps”](#sitemaps)
+
+The per-collection sitemap at `/sitemap-{collection}.xml` is locale-aware. It includes published entries from routable, SEO-enabled collections. Deleted entries, entries without a slug, and entries marked `noindex` are excluded. Each included translation becomes its own `<url>` entry. EmDash builds its path from the collection’s `urlPattern`, then applies Astro’s locale prefix and any custom locale `path` mapping.
+Translation siblings are cross-linked with `xhtml:link` alternates so search engines can serve the correct language to each user:
+*/sitemap-post.xml*
+
+```xml
+<url>  <loc>https://example.com/blog/hello</loc>  <lastmod>2026-05-28T16:33:15.461Z</lastmod>  <xhtml:link rel="alternate" hreflang="en" href="https://example.com/blog/hello" />  <xhtml:link rel="alternate" hreflang="fr" href="https://example.com/fr/blog/bonjour" />  <xhtml:link rel="alternate" hreflang="x-default" href="https://example.com/blog/hello" /></url>
+```
+
+Siblings are grouped by `translation_group`, so a published locale variant appears as an alternate on every other published, indexable variant. Locales missing from `i18n.locales` are omitted because Astro has no route for them. Sites with a single locale produce a plain sitemap with no `xhtml` namespace.
+## Add `hreflang` links to the page head <a id="add-hreflang-links-to-the-page-head"></a>
+[Section titled “Add hreflang links to the page head”](#add-hreflang-links-to-the-page-head)
+
+The same alternates belong in the `<head>` of every content page. If your layout uses [`<EmDashHead>`](/plugins/creating-plugins/hooks/#pagemetadata), this is automatic: when i18n is enabled and the page context includes `content`, it emits one `` <link rel="alternate"> `` per published translation sibling — including a self-referencing link, as Google recommends — plus `x-default`:
+```html
+<link rel="alternate" hreflang="en" href="https://example.com/blog/hello" /><link rel="alternate" hreflang="fr" href="https://example.com/fr/blog/bonjour" /><link rel="alternate" hreflang="x-default" href="https://example.com/blog/hello" />
+```
+
+For hand-rolled heads, resolve the alternates with `getHreflangAlternates`:
+*src/pages/blog/\[slug\].astro*
+
+```text
+---import { getEmDashEntry, getHreflangAlternates } from "emdash";
+const { entry, error } = await getEmDashEntry("posts", Astro.params.slug, {  locale: Astro.currentLocale,});if (error) throw error;if (!entry) return Astro.rewrite("/404");
+const alternates = await getHreflangAlternates("posts", entry.data.id, {  siteUrl: Astro.url.origin,});---
+<head>  {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}</head>
+```
+
+Behaviour matches the sitemap:
+- **`x-default`** points at the default-locale variant. When the default locale has no published translation, it falls back to the first routable variant, so the set never lacks an `x-default`.
+- **Unpublished siblings are excluded** — draft translations never leak into alternates.
+- **`noindex` siblings are excluded.** If the current entry is `noindex`, no alternates are returned.
+- **Unroutable locales are dropped.** A row whose locale isn’t in your configured `i18n.locales` can’t be served, and linking search engines to a 404 is worse than no link.
+- **Untranslated entries** still get a self-referencing alternate and `x-default` when i18n is enabled, mirroring the sitemap.
+- With **i18n disabled**, the result is empty and no queries run.
+
+URLs are built from the collection’s `urlPattern` and localized through the Astro i18n configuration. `getHreflangAlternates()` needs an absolute site URL. It uses `siteUrl` from the call or the site settings URL; without either, it returns an empty array because `hreflang` links must be absolute. When Astro’s `base` is set, it is appended to the site URL unless that URL already ends with it.
+## Import multilingual content <a id="import-multilingual-content"></a>
+[Section titled “Import multilingual content”](#import-multilingual-content)
+
+Import WordPress content through the admin migration tool — see [Content Import](/migration/content-import/) and [Migrate from WordPress](/migration/from-wordpress/). A WXR export does not carry the locale and translation-group structure that WPML or Polylang add, so imported content lands in your default locale.
+To build translations from imported content, create the translated entry as a draft and link it to the original database ID:
+*Terminal window*
+
+```bash
+emdash content create posts \  --locale fr \  --translation-of 01ABC... \  --slug mon-article \  --data '{"title":"Mon article"}' \  --draft
+```
+
+This is the same `--locale` and `--translation-of` relationship used by [seed files](#seed-multilingual-content), applied after the import completes.
+## Next steps <a id="next-steps"></a>
+[Section titled “Next steps”](#next-steps)
+
+- [Querying Content](/guides/querying-content/) — Full query API reference
+- [Working with Content](/guides/working-with-content/) — Admin content management
+- [Astro i18n routing](https://docs.astro.build/en/guides/internationalization/) — Astro’s routing configuration

@@ -1,0 +1,252 @@
+---
+title: Migrate from WordPress | EmDash
+source_url: https://docs.emdashcms.com/migration/from-wordpress
+tech: emdash
+version: adhoc
+scraped_at: '2026-12-01T01:53:21.544876Z'
+content_hash: 66bada6cdf43c5b92a7f835f49ebc12b1c612c53c0f909932c193dc9503637e3
+breadcrumbs: []
+parent: null
+order: 52
+license: null
+---
+
+# Migrate from WordPress <a id="_top"></a>
+
+Use the EmDash admin to analyze a WordPress site, prepare compatible collections, import content, copy media, and rewrite URLs. Keep the WordPress site available until the imported site has passed verification.
+## Before you begin <a id="before-you-begin"></a>
+[Section titled “Before you begin”](#before-you-begin)
+
+Prepare the following items:
+- A backup of the WordPress database and `wp-content/uploads`.
+- An EmDash site with storage configured if you plan to copy media.
+- An EmDash administrator account. WordPress import requires the `import:execute` permission.
+- Either a complete WordPress eXtended RSS (WXR) export or the [EmDash Exporter](https://github.com/emdash-cms/wp-emdash) plugin installed on the WordPress site.
+
+Record the current permalink structure, canonical origin, redirects, menus, active post types, taxonomies, and any plugin-owned fields that the new site must preserve.
+## Choose an import method <a id="choose-an-import-method"></a>
+[Section titled “Choose an import method”](#choose-an-import-method)
+
+```mermaid
+block-beta
+columns 3
+  h_0["<b>Method</b>"]
+  h_1["<b>Use it when</b>"]
+  h_2["<b>Included data</b>"]
+  c_0_0["WXR upload"]
+  c_0_1["You can export from **Tools → Export**"]
+  c_0_2["Data represented in the export, including posts, pages, custom post types, taxonomy terms, menus, reusable blocks, au..."]
+  c_1_0["EmDash Exporter"]
+  c_1_1["You control the WordPress site and can install the exporter"]
+  c_1_2["Authenticated content plus supported site settings, SEO fields, taxonomies, and media metadata; comments, menus, the ..."]
+```
+
+| Method | Use it when | Included data |
+|---|---|---|
+| WXR upload | You can export from **Tools → Export** | Data represented in the export, including posts, pages, custom post types, taxonomy terms, menus, reusable blocks, authors, and attachment URLs |
+| EmDash Exporter | You control the WordPress site and can install the exporter | Authenticated content plus supported site settings, SEO fields, taxonomies, and media metadata; comments, menus, the logo, and the favicon with exporter 1.2.0 or later |
+
+
+Entering a site URL without the exporter only probes the public WordPress REST API. The probe can detect WordPress and count public posts, pages, and media, but it cannot perform a direct REST import.
+### Export a WXR file <a id="export-a-wxr-file"></a>
+[Section titled “Export a WXR file”](#export-a-wxr-file)
+
+In WordPress, open **Tools → Export**, select **All content**, and download the XML export file. A WXR file points to media on the WordPress origin; it does not contain the attachment bytes.
+### Connect the EmDash Exporter <a id="connect-the-emdash-exporter"></a>
+[Section titled “Connect the EmDash Exporter”](#connect-the-emdash-exporter)
+
+Check the exporter version on the WordPress **Plugins** screen. Comments, menus, the logo, and the favicon need exporter 1.2.0 or later. With an earlier version, the import completes without them and does not report them as missing.
+With exporter 1.2.0 or later, open **Tools → EmDash Migration** in WordPress and generate a migration key. Paste the key into the EmDash import page.
+With any exporter version, you can enter the WordPress site URL. When the exporter is detected, authorize EmDash through the WordPress application-password screen. When you open the EmDash admin on `localhost` or `127.0.0.1`, enter the WordPress username and application password manually because the authorization callback requires HTTPS.
+### Import from a local WordPress site <a id="import-from-a-local-wordpress-site"></a>
+[Section titled “Import from a local WordPress site”](#import-from-a-local-wordpress-site)
+
+EmDash connects to WordPress from its server and only to public addresses. It rejects `localhost` and private IP addresses, and it looks up hostnames in public DNS, so a name that exists only on your computer, such as `mysite.local` or `mysite.test`, does not resolve. This applies to the site URL, the exporter import, and the attachment downloads in the media step. For a site at such an address, the import page shows “Couldn’t detect WordPress”, and the media step can’t download the attachments of a WXR file exported from it.
+To import from a WordPress site that runs on your computer, give it a public address for the duration of the import:
+1. Start a tunnel to the port that your site’s own web server listens on. The following command starts a [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) to a site on port 8080 and prints a public `trycloudflare.com` address:
+
+Point the tunnel at the site’s port, not at its local hostname. In its default Site Domains mode, [Local](https://localwp.com/) serves all its sites on port 80 and picks one by hostname, so a tunnel to `http://mysite.local` gets Local’s “Site Not Found” page. Local also gives each site its own port, and a tunnel to that port reaches the site. Local lists that port in its `sites.json` file (`` ~/Library/Application Support/Local/sites.json `` on macOS), as `services.nginx.ports.HTTP` in the site’s entry.
+Laravel Valet serves all its sites through one web server and picks one by hostname, with no port for each site, so these steps don’t work for Valet as written. Laravel Herd’s documentation describes reaching its sites only by hostname, so the same likely applies to Herd.
+
+*Terminal window*
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:8080
+```
+2. Make WordPress use the tunnel’s address and HTTPS. The tunnel forwards requests to WordPress over plain HTTP, and WordPress accepts application passwords only over HTTPS unless `WP_ENVIRONMENT_TYPE` is `local`. Add the following lines to `wp-config.php`, above the “That’s all, stop editing!” comment, so that WordPress treats tunnel requests as HTTPS and puts the tunnel address in API responses and attachment URLs:
+
+*wp-config.php*
+
+```php
+if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {    $_SERVER['HTTPS'] = 'on';}if (isset($_SERVER['HTTP_HOST'])) {    $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';    define('WP_HOME', $protocol . '://' . $_SERVER['HTTP_HOST']);    define('WP_SITEURL', $protocol . '://' . $_SERVER['HTTP_HOST']);}
+```
+3. Replace the site’s local address with the tunnel address in the WordPress database. Post content keeps each image at the address the site had when the image was inserted, and the media step rewrites only the image URLs that match an attachment’s address. The following [`` wp search-replace ``](https://developer.wordpress.org/cli/commands/search-replace/) command replaces `http://mysite.local` with a tunnel address. Replace `http://mysite.local` with your site’s own address, which can differ from the address the tunnel points at, and the example tunnel address with the one the tunnel printed:
+
+A quick tunnel gets a new address each time it starts, and an import keeps the addresses it read when it started. Keep the tunnel running until step 5. If it restarts before step 4, run the command again from the old tunnel address to the new one.
+
+*Terminal window*
+
+```sh
+wp search-replace 'http://mysite.local' 'https://example.trycloudflare.com' --skip-columns=guid
+```
+4. Use the tunnel address for the import: enter it as the site URL, generate the migration key from WordPress opened at that address, or download the WXR file from there so its attachment URLs point at the tunnel.
+5. After the media step finishes, run `` wp search-replace `` again with the two addresses swapped, remove the lines from `wp-config.php`, and stop the tunnel. While the tunnel runs, anyone with the address can reach the site, including its login page.
+
+## Import through the admin <a id="import-through-the-admin"></a>
+[Section titled “Import through the admin”](#import-through-the-admin)
+
+1. In the admin sidebar, select **Import** to open the **Import from WordPress** page, or visit `/_emdash/admin/import/wordpress`.
+2. Upload the WXR file, paste the exporter migration key, or enter the WordPress URL.
+3. Review the analysis. For each WordPress post type, confirm the target collection, required fields, and compatibility with any existing fields.
+4. Map WordPress authors to EmDash users. An unmapped source author can be represented by a guest byline, so presentation credit does not depend on granting an EmDash login.
+5. Choose whether to import menus. For an exporter import, also choose whether to import the site title and tagline, logo and favicon, and supported SEO values. These switches are not part of the WXR path.
+6. Start the import. EmDash creates missing compatible collections and fields before it creates entries.
+7. If attachments were found, run the media step. EmDash downloads the source bytes, stores them through the configured storage adapter, and rewrites matching content URLs.
+
+## Conversion behavior <a id="conversion-behavior"></a>
+[Section titled “Conversion behavior”](#conversion-behavior)
+
+### Statuses <a id="statuses"></a>
+[Section titled “Statuses”](#statuses)
+
+The importer maps WordPress statuses as follows:
+```mermaid
+block-beta
+columns 2
+  h_0["<b>WordPress</b>"]
+  h_1["<b>EmDash</b>"]
+  c_0_0["`publish`"]
+  c_0_1["`published`"]
+  c_1_0["`draft`"]
+  c_1_1["`draft`"]
+  c_2_0["`pending`"]
+  c_2_1["`draft`"]
+  c_3_0["`private`"]
+  c_3_1["`draft`"]
+  c_4_0["`future` with a date later than the import"]
+  c_4_1["`scheduled`"]
+  c_5_0["`future` with a past or missing date, `trash`, or an unknown status"]
+  c_5_1["`draft`"]
+  c_6_0["Any status on a password-protected post (WXR import)"]
+  c_6_1["`draft`"]
+```
+
+| WordPress | EmDash |
+|---|---|
+| `publish` | `published` |
+| `draft` | `draft` |
+| `pending` | `draft` |
+| `private` | `draft` |
+| `future` with a date later than the import | `scheduled` |
+| `future` with a past or missing date, `trash`, or an unknown status | `draft` |
+| Any status on a password-protected post (WXR import) | `draft` |
+
+
+EmDash has no per-entry passwords. A WXR import brings in a password-protected post as a draft whatever its WordPress status, and the **Import Complete** screen lists each one. A password-protected `future` post with a date later than the import is not scheduled and has no publication date, so publishing it sets the current time. The EmDash Exporter does not send post passwords, so an exporter import maps a password-protected post by its status alone, and a published one arrives published.
+WordPress visibility rules are not reconstructed from these statuses. Review every imported draft before publication.
+### Publication dates <a id="publication-dates"></a>
+[Section titled “Publication dates”](#publication-dates)
+
+The admin importer preserves the source date for entries imported as drafts as well as published entries. Publishing an imported draft keeps that date, including when the draft came from a WordPress `pending`, `private`, or unrecognized status. This also applies to genuine WordPress drafts: if the source date is an old save date, first publishing the draft in EmDash backdates its publication date and any date-based permalink. Check the date before publishing.
+The date source depends on the import method:
+- **WXR:** `wp:post_date_gmt` (UTC), then `pubDate` (with its timezone), then `wp:post_date` (site-local time).
+- **EmDash Exporter:** `date_gmt` (UTC), then `date` (site-local time).
+
+The WordPress zero-date sentinel (`` 0000-00-00 00:00:00 ``) is skipped for GMT dates. A local date has no timezone information, so that fallback is approximate. If no usable source date exists, the draft has no publication date; publishing it sets the current time.
+A WordPress `future` post with a date later than the import is scheduled rather than given a publication date immediately. Its publication date comes from its final schedule, so you can reschedule it or unschedule it and publish immediately. A `future` post with a date already in the past (a missed schedule) remains a draft and keeps that source date when published.
+If an imported draft already has a publication date, scheduling it for later also keeps that date and its dated permalink. The schedule controls when it becomes visible, not its stored publication date. Edit the publication date separately if you want it to match the new schedule. This applies to genuine drafts and missed schedules.
+These rules apply when creating entries during an import. They do not repair dates on previously imported entries; skipping existing entries on a retry leaves their dates unchanged.
+### Rich text and reusable blocks <a id="rich-text-and-reusable-blocks"></a>
+[Section titled “Rich text and reusable blocks”](#rich-text-and-reusable-blocks)
+
+Gutenberg markup is converted to Portable Text. Classic HTML is processed by the same converter. Inspect complex blocks, embeds, shortcodes, page-builder markup, and plugin-defined blocks in the rendered EmDash site.
+Blocks that WordPress renders on the server, such as Latest Posts or blocks from plugins, have no saved markup. They are imported as HTML blocks that contain the original block comment, for example `` <!-- wp:latest-posts {"postsToShow":3} /--> ``. These blocks show no content on the site. Open the block’s HTML tab in the editor to see what it was, then rebuild it or remove it.
+WXR `wp_block` entries are imported as sections. They are not imported into an ordinary content collection.
+### Collections and fields <a id="collections-and-fields"></a>
+[Section titled “Collections and fields”](#collections-and-fields)
+
+The default post-type mappings include `post` to `posts` and `page` to `pages`. Custom post types use a sanitized collection slug. The prepare step adds the standard title, Portable Text content, excerpt, and featured-image fields that the analysis requires.
+Existing fields with compatible types are reused. A type mismatch blocks that collection mapping; the importer does not coerce an existing field to another type.
+### Custom fields and SEO data <a id="custom-fields-and-seo-data"></a>
+[Section titled “Custom fields and SEO data”](#custom-fields-and-seo-data)
+
+WXR analysis reports non-internal post-meta keys and suggests field names and types, but the WXR database import writes the standard imported fields rather than copying every arbitrary meta key. Treat the analysis as a checklist for fields that may need a separate conversion.
+The EmDash Exporter path can copy custom meta and Advanced Custom Fields (ACF) values when the target collection has matching fields. For an ACF field group with a “Post Type is equal to” location rule, the analysis suggests a field for every ACF field in the group: text, number, and true/false fields get matching types, and select, checkbox, repeater, group, relationship, and other fields that can hold a list or an object become JSON fields. Fields of groups assigned by other location rules are suggested only from the meta keys that the exporter reports. A collection whose fields an earlier import created from the meta keys keeps them, so its repeaters arrive as one field per row and sub-field. JSON values keep their WordPress shape: relationship, post object, user, and taxonomy fields point to WordPress posts, users, and terms by their WordPress IDs rather than to EmDash entries, and image, file, and gallery fields point to the WordPress media files rather than imported EmDash media. ACF group sub-fields stored on more than one post can also appear as separate fields next to the group’s JSON field; keep the copy your templates use. Review these values before using them in templates.
+The exporter path can also create and populate the supported featured-image and Yoast or Rank Math SEO fields when their import switches are enabled.
+### Authors and bylines <a id="authors-and-bylines"></a>
+[Section titled “Authors and bylines”](#authors-and-bylines)
+
+A mapped WordPress author becomes the entry owner. Presentation credits use bylines. If no user mapping exists, EmDash creates or reuses a guest byline based on the WordPress author identity.
+### Taxonomies <a id="taxonomies"></a>
+[Section titled “Taxonomies”](#taxonomies)
+
+Categories and tags are imported into the matching EmDash taxonomy definitions. The exporter path can create definitions for custom taxonomies. A WXR custom taxonomy without a matching EmDash definition is reported as missing and its assignments are skipped.
+### Media <a id="media"></a>
+[Section titled “Media”](#media)
+
+Media deduplication compares a SHA-1 hash of the downloaded bytes. An existing media row with the same hash is reused. Filenames and WordPress IDs are not the deduplication key.
+The source site must remain reachable at a public address while EmDash downloads attachments. For a site on your computer, see [Import from a local WordPress site](#import-from-a-local-wordpress-site). Redirects from an attachment URL are validated before they are followed.
+## Retry a partial import <a id="retry-a-partial-import"></a>
+[Section titled “Retry a partial import”](#retry-a-partial-import)
+
+The admin import is designed to skip existing entries, but its matching boundary matters:
+- Existing content is matched by collection, slug, and locale, not by WordPress ID.
+- If a source slug changed between attempts, inspect both entries and resolve the duplicate manually.
+- Rerunning the media step reuses already stored byte-identical files by content hash.
+- The exporter flow sends bounded chunks. Restarting the browser flow reruns content pages and rebuilds relationship maps from skipped entries.
+
+The admin does not persist a WXR resume file. The `--resume` flag on [`` emdash import wordpress ``](/reference/cli/#import-wordpress-file) belongs to a separate CLI workflow that writes converted JSON files to disk; it does not resume an admin database import.
+## Verify before cutover <a id="verify-before-cutover"></a>
+[Section titled “Verify before cutover”](#verify-before-cutover)
+
+Check the imported site against the source:
+- Count entries by post type and status.
+- Open representative Gutenberg, Classic Editor, shortcode, and page-builder content.
+- Confirm featured images and inline media resolve from EmDash URLs.
+- Check authors, bylines, categories, tags, custom taxonomies, and translations.
+- Test menus. After an exporter import, also test comments, site identity, and SEO fields.
+- Crawl old public URLs and prepare redirects for every changed route.
+- Verify drafts remain inaccessible to logged-out visitors.
+
+Keep the backup and WordPress deployment until the new site has run successfully in production and rollback is no longer required.
+## Troubleshooting <a id="troubleshooting"></a>
+[Section titled “Troubleshooting”](#troubleshooting)
+
+### The XML file cannot be parsed <a id="the-xml-file-cannot-be-parsed"></a>
+[Section titled “The XML file cannot be parsed”](#the-xml-file-cannot-be-parsed)
+
+Export the file again from **Tools → Export** and confirm the download completed. Do not edit the XML with a tool that changes its encoding.
+### A collection is marked incompatible <a id="a-collection-is-marked-incompatible"></a>
+[Section titled “A collection is marked incompatible”](#a-collection-is-marked-incompatible)
+
+An existing field has the same slug but a different type. Change the post-type mapping or reconcile the field under **Content Types** before retrying. The prepare step adds missing fields but does not change existing field types.
+### Bot protection blocks the exporter <a id="bot-protection-blocks-the-exporter"></a>
+[Section titled “Bot protection blocks the exporter”](#bot-protection-blocks-the-exporter)
+
+Cloudflare’s bot protection can answer EmDash’s requests with a challenge page instead of the exporter API. EmDash then reports that bot protection blocked the connection. Let the exporter requests through for the duration of the migration:
+- With Super Bot Fight Mode or other Cloudflare WAF features, add a custom rule with the *Skip* action and place it above any rule that issues challenges. Select **All Super Bot Fight Mode rules**, and **Security Level** if the zone uses *I’m Under Attack* mode. This expression matches the exporter API with and without pretty permalinks, including WordPress installs in a subdirectory, and the media files EmDash downloads:
+
+```text
+(http.request.uri.path contains "/wp-json/emdash/v1/")or (http.request.uri.query contains "rest_route=%2Femdash%2Fv1%2F")or (http.request.uri.path contains "/wp-content/uploads/")
+```
+- Bot Fight Mode on the Cloudflare Free plan can’t be skipped by rules. Turn it off during the migration and turn it back on afterwards.
+
+### Media URLs fail to download <a id="media-urls-fail-to-download"></a>
+[Section titled “Media URLs fail to download”](#media-urls-fail-to-download)
+
+Check that the source attachment is reachable without a WordPress session. Media behind authentication, removed files, and redirects to private network addresses fail individually and remain in the media error list.
+## Adapt the theme <a id="adapt-the-theme"></a>
+[Section titled “Adapt the theme”](#adapt-the-theme)
+
+Use `getEmDashCollection()` for archive routes and `getEmDashEntry()` for a slug route. `entry.id` is the route identifier and is normally the slug; `entry.data.id` is the stored content ID used by relationship helpers.
+The following route renders an imported post:
+*src/pages/posts/\[slug\].astro*
+
+```text
+---import { decodeSlug, getEmDashEntry } from "emdash";import { PortableText } from "emdash/ui";
+const slug = decodeSlug(Astro.params.slug);if (!slug) return Astro.rewrite("/404");
+const { entry: post, error } = await getEmDashEntry("posts", slug);if (error) throw error;if (!post) return Astro.rewrite("/404");---
+<article>  <h1>{post.data.title}</h1>  <PortableText value={post.data.content} /></article>
+```
+
+Read [Porting WordPress themes](/themes/porting-wp-themes/) for route and component mapping. Read [Content import](/migration/content-import/) for the endpoint contracts and exact retry boundaries.
