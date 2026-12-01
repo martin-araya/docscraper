@@ -1,0 +1,541 @@
+---
+title: Authentication | EmDash
+source_url: https://docs.emdashcms.com/guides/authentication
+tech: emdash
+version: adhoc
+scraped_at: '2026-12-01T01:53:19.641768Z'
+content_hash: 87392d4543febce5a5796f5fb33d333761a2ce088d6c9f5490bd9562ab74c9e2
+breadcrumbs: []
+parent: null
+order: 28
+license: null
+---
+
+# Authentication <a id="_top"></a>
+
+EmDash uses passkey authentication as its primary login method. Passkeys are phishing-resistant, don’t require passwords, and work across devices through your browser or password manager.
+Beyond passkeys, you can add **pluggable login providers**. GitHub, Google, and Microsoft are included with EmDash. The separately installed [Atmosphere provider](/guides/atmosphere-auth/) adds AT Protocol accounts, and the same provider interface is open to other packages. The documented GitHub, Google, Microsoft, and Atmosphere providers can create the first admin account or sign in a linked EmDash user.
+For Cloudflare deployments, [Cloudflare Access](#cloudflare-access) is a separate, exclusive authentication mode in production. It validates Access credentials on protected EmDash routes rather than showing the EmDash login methods.
+## Choose an authentication mode <a id="choose-an-authentication-mode"></a>
+[Section titled “Choose an authentication mode”](#choose-an-authentication-mode)
+
+Passkeys use WebAuthn, a web standard that creates public-key credentials stored on your device or synced through your password manager. When you log in, your device proves possession of the credential without ever sending a password over the network.
+Passkeys are the default. GitHub, Google, Microsoft, and Atmosphere providers are additional login methods: each one authenticates the user, links or creates an EmDash account, and establishes the same EmDash session used by a passkey login.
+Passkey authentication provides:
+- **No passwords to remember or leak**
+- **Phishing-resistant** — credentials are bound to your site’s domain
+- **Cross-device sync** — works with iCloud Keychain, Google Password Manager, 1Password, etc.
+- **Fast login** — one tap with biometrics or PIN
+
+Cloudflare Access uses the `auth` option instead of `authProviders`. In production it becomes the authority for protected `/_emdash` routes. EmDash still stores a local user so roles, ownership, and disabled-user checks continue to work.
+## Set up the first user <a id="set-up-the-first-user"></a>
+[Section titled “Set up the first user”](#set-up-the-first-user)
+
+The first time you access the admin panel, the Setup Wizard guides you through creating your admin account.
+1. Navigate to `http://localhost:4321/_emdash/admin`
+2. On **Set up your site**, enter the site title and optional tagline. A template can also offer sample content. Select **Continue**.
+3. On **Create your account**, enter your email address and optional name. Select **Continue**.
+4. On **Secure your account**, create a passkey or choose one of the configured login providers. If you choose a passkey, your browser asks where to save it:
+
+  - On macOS: Touch ID, device password, or security key
+  - On Windows: Windows Hello or security key
+  - On mobile: Face ID, fingerprint, or PIN
+5. Complete the browser or provider flow. EmDash creates the first user as Admin and opens the dashboard.
+
+## Log in with a passkey <a id="log-in-with-a-passkey"></a>
+[Section titled “Log in with a passkey”](#log-in-with-a-passkey)
+
+After setup, returning to the admin panel triggers passkey authentication:
+1. Visit `/_emdash/admin`
+2. If not logged in, you’ll see the login page
+3. Click **Sign in** to authenticate
+4. Your browser prompts for your passkey (biometrics, PIN, or security key)
+5. After verification, you’re redirected to the admin dashboard
+
+## Log in with a magic link <a id="log-in-with-a-magic-link"></a>
+[Section titled “Log in with a magic link”](#log-in-with-a-magic-link)
+
+If you cannot use your passkey, a magic link provides an alternative. The site must have an email provider configured before EmDash can send the link — see [Email Setup](/guides/email/).
+1. On the login page, click **Sign in with email**
+2. Enter your email address
+3. Check your inbox for a login link
+4. Click the link (valid for 15 minutes), then select **Continue** on the confirmation page
+The link is only used when you select **Continue**, so email security scanners that open links in advance don’t use it up.
+
+## Configure login providers <a id="configure-login-providers"></a>
+[Section titled “Configure login providers”](#configure-login-providers)
+
+In addition to passkeys, EmDash supports pluggable login providers that appear on the login page and in the setup wizard. GitHub, Google, and Microsoft are included with EmDash. Atmosphere and third-party providers are separate packages that register through the same interface.
+Providers are additive — passkeys keep working when providers are enabled. GitHub, Google, and Microsoft automatically link an existing EmDash user only when the provider supplies the same verified email address. Atmosphere accounts are linked by their decentralized identifier (DID), because EmDash’s Atmosphere flow does not receive an email address. Each included provider can create the first user, so a fresh install can skip passkeys entirely.
+### Add providers to Astro <a id="add-providers-to-astro"></a>
+[Section titled “Add providers to Astro”](#add-providers-to-astro)
+
+Pass providers to the `authProviders` array on the EmDash integration. The following example enables GitHub, Google, and Atmosphere:
+*astro.config.mjs*
+
+```js
+import { defineConfig } from "astro/config";import emdash from "emdash/astro";import { github } from "emdash/auth/providers/github";import { google } from "emdash/auth/providers/google";import { atproto } from "@emdash-cms/auth-atproto";
+export default defineConfig({  integrations: [    emdash({      authProviders: [github(), google(), atproto()],    }),  ],});
+```
+
+Order matters for the login page: providers render in the order you list them, with compact button-only providers first and providers that need a custom form (like Atmosphere, which asks for a handle) shown after.
+If you set a site URL (`siteUrl`, `EMDASH_SITE_URL`, or `SITE_URL`), start GitHub, Google, and Microsoft sign-in from that host name. The provider returns the browser to the site URL, and a sign-in started on another host name, such as `www.` instead of the bare domain or a `workers.dev` address instead of your custom domain, fails with “OAuth session expired or invalid”.
+### GitHub <a id="github"></a>
+[Section titled “GitHub”](#github)
+
+The following example enables the GitHub provider:
+```js
+import { github } from "emdash/auth/providers/github";
+emdash({ authProviders: [github()] });
+```
+
+Set credentials via environment variables. EmDash checks the prefixed names first and falls back to the unprefixed ones:
+```mermaid
+block-beta
+columns 2
+  h_0["<b>Variable</b>"]
+  h_1["<b>Purpose</b>"]
+  c_0_0["`EMDASH_OAUTH_GITHUB_CLIENT_ID` / `GITHUB_CLIENT_ID`"]
+  c_0_1["OAuth app client ID"]
+  c_1_0["`EMDASH_OAUTH_GITHUB_CLIENT_SECRET` / `GITHUB_CLIENT_SECRET`"]
+  c_1_1["OAuth app secret"]
+```
+
+| Variable | Purpose |
+|---|---|
+| `EMDASH_OAUTH_GITHUB_CLIENT_ID` / `GITHUB_CLIENT_ID` | OAuth app client ID |
+| `EMDASH_OAUTH_GITHUB_CLIENT_SECRET` / `GITHUB_CLIENT_SECRET` | OAuth app secret |
+
+
+Configure your GitHub OAuth app’s callback URL as `https://your-site.example.com/_emdash/api/auth/oauth/github/callback`.
+### Google <a id="google"></a>
+[Section titled “Google”](#google)
+
+The following example enables the Google provider:
+```js
+import { google } from "emdash/auth/providers/google";
+emdash({ authProviders: [google()] });
+```
+
+Set credentials via environment variables. EmDash checks the prefixed names first and falls back to the unprefixed ones:
+```mermaid
+block-beta
+columns 2
+  h_0["<b>Variable</b>"]
+  h_1["<b>Purpose</b>"]
+  c_0_0["`EMDASH_OAUTH_GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_ID`"]
+  c_0_1["OAuth app client ID"]
+  c_1_0["`EMDASH_OAUTH_GOOGLE_CLIENT_SECRET` / `GOOGLE_CLIENT_SECRET`"]
+  c_1_1["OAuth app secret"]
+```
+
+| Variable | Purpose |
+|---|---|
+| `EMDASH_OAUTH_GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_ID` | OAuth app client ID |
+| `EMDASH_OAUTH_GOOGLE_CLIENT_SECRET` / `GOOGLE_CLIENT_SECRET` | OAuth app secret |
+
+
+Configure your Google OAuth client’s redirect URI as `https://your-site.example.com/_emdash/api/auth/oauth/google/callback`.
+### Microsoft <a id="microsoft"></a>
+[Section titled “Microsoft”](#microsoft)
+
+The following example enables the Microsoft provider:
+```js
+import { microsoft } from "emdash/auth/providers/microsoft";
+emdash({ authProviders: [microsoft()] });
+```
+
+Register an app in the Microsoft Entra admin center, add a Web redirect URI of `https://your-site.example.com/_emdash/api/auth/oauth/microsoft/callback`, and create a client secret. Then set all three environment variables. EmDash checks the prefixed names first and falls back to the unprefixed ones:
+```mermaid
+block-beta
+columns 2
+  h_0["<b>Variable</b>"]
+  h_1["<b>Purpose</b>"]
+  c_0_0["`EMDASH_OAUTH_MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_ID`"]
+  c_0_1["Application (client) ID"]
+  c_1_0["`EMDASH_OAUTH_MICROSOFT_CLIENT_SECRET` / `MICROSOFT_CLIENT_SECRET`"]
+  c_1_1["Client secret value"]
+  c_2_0["`EMDASH_OAUTH_MICROSOFT_TENANT_ID` / `MICROSOFT_TENANT_ID`"]
+  c_2_1["Directory (tenant) ID, or `common`, `organizations`, or `consumers`"]
+```
+
+| Variable | Purpose |
+|---|---|
+| `EMDASH_OAUTH_MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_ID` | Application (client) ID |
+| `EMDASH_OAUTH_MICROSOFT_CLIENT_SECRET` / `MICROSOFT_CLIENT_SECRET` | Client secret value |
+| `EMDASH_OAUTH_MICROSOFT_TENANT_ID` / `MICROSOFT_TENANT_ID` | Directory (tenant) ID, or `common`, `organizations`, or `consumers` |
+
+
+Client secrets created in the Microsoft Entra admin center expire after at most 24 months, and Microsoft sign-in stops working when the secret expires. Create a new secret and update `EMDASH_OAUTH_MICROSOFT_CLIENT_SECRET` before then.
+Use the directory ID from the app’s overview page. A domain name such as `contoso.onmicrosoft.com` is not accepted as the tenant. To use `common`, `organizations`, or `consumers`, register the app for the matching supported account types, because Microsoft refuses a sign-in that the registration does not allow.
+EmDash takes the address from the account’s email, or from its sign-in name when the account has no email address. It links an existing user, accepts an invite, and allows self-signup, including the first admin account, only for an address it treats as verified.
+With a directory ID, the address of an account that signs in through that directory counts as verified when it is in the same domain as the account’s sign-in name (user principal name), because Microsoft allows a sign-in name only in a domain the directory has verified. Addresses of accounts that sign in through another directory or identity provider, such as guests or the personal Microsoft account that created the directory, do not count as verified, and no address counts as verified when the tenant is `common`, `organizations`, or `consumers`.
+If your users’ email addresses are in a different domain than their sign-in names, add `xms_edov` as an optional ID token claim in the app registration. EmDash then treats such an address as verified when the claim confirms that the directory has verified its domain.
+The following example treats every Microsoft address as verified:
+```js
+emdash({ authProviders: [microsoft({ emailVerified: true })] });
+```
+
+Set `` emailVerified: true `` only when you trust every directory whose accounts can sign in. Microsoft does not verify the email address it reports, and an administrator of an account’s directory can change it. Set `` emailVerified: false `` to treat every address as unverified, so that only accounts already linked to an EmDash user can sign in.
+#### Manage Microsoft access <a id="manage-microsoft-access"></a>
+[Section titled “Manage Microsoft access”](#manage-microsoft-access)
+
+To let only some accounts in the directory sign in, set **Assignment required** to **Yes** in the properties of the app’s enterprise application in Microsoft Entra, then assign the users or groups that need access. Microsoft refuses everyone else before they reach EmDash. Assigning groups requires Microsoft Entra ID P1 or P2 and covers direct members only.
+Microsoft Entra decides who can sign in with Microsoft. EmDash keeps its own users, roles, and disabled-user flag, and changes in the directory do not reach it:
+- If an EmDash user already has the address, the first Microsoft sign-in with a verified address links to that user and keeps its role. A sign-in with an unverified address is refused.
+- If the user was invited, signing in with Microsoft from the invite link gives them the invited role. A sign-in without the link falls under the allowed domains.
+- When someone leaves, disable their EmDash user as well as their Microsoft account. A disabled or deleted Microsoft account stops new Microsoft sign-ins, but not an open EmDash session or the passkeys registered in EmDash.
+- If a new Microsoft account later receives the same address, it links to the existing EmDash user and gets that user’s role. A disabled EmDash user stays disabled until an administrator enables it.
+- If a deleted Microsoft account is restored in Microsoft Entra, it signs in to the same EmDash user as before.
+
+### Atmosphere (AT Protocol) <a id="atmosphere-at-protocol"></a>
+[Section titled “Atmosphere (AT Protocol)”](#atmosphere-at-protocol)
+
+For sites where contributors already have an [Atmosphere account](/guides/atmosphere-auth/) — the user-owned identity behind Bluesky and the wider AT Protocol network — install the Atmosphere provider:
+*Terminal window*
+
+```bash
+pnpm add @emdash-cms/auth-atproto
+```
+
+The following example enables the Atmosphere provider with a handle allowlist:
+```js
+import { atproto } from "@emdash-cms/auth-atproto";
+emdash({  authProviders: [    atproto({      allowedHandles: ["*.example.com"],    }),  ],});
+```
+
+No client secret or environment variable is needed. See the [Atmosphere login guide](/guides/atmosphere-auth/) for handle/DID allowlists, role mapping, and the local-development setup that the AT Protocol OAuth profile requires.
+### Build a provider <a id="build-a-provider"></a>
+[Section titled “Build a provider”](#build-a-provider)
+
+A provider is an `AuthProviderDescriptor`: an `id`, a human label, and the admin components, route handlers, public route prefixes, and storage collections that its login flow needs. Export a `SetupStep` from `adminEntry` if the provider should appear during first-user setup. The shape is exported from `emdash`:
+```ts
+import type { AuthProviderDescriptor } from "emdash";
+export function myProvider(): AuthProviderDescriptor {  return {    id: "my-provider",    label: "My Provider",    adminEntry: "my-provider/admin", // exports LoginButton / LoginForm / SetupStep    routes: [      { pattern: "/_emdash/api/auth/my-provider/login", entrypoint: "my-provider/routes/login.ts" },      { pattern: "/_emdash/api/auth/my-provider/callback", entrypoint: "my-provider/routes/callback.ts" },    ],    publicRoutes: ["/_emdash/api/auth/my-provider/"],    storage: {      sessions: {},    },  };}
+```
+
+#### Customize login help <a id="customize-login-help"></a>
+[Section titled “Customize login help”](#customize-login-help)
+
+If your admin entry exports a `LoginForm`, it can also export `loginHelp` to show instructions beneath the login card. This optional export accepts a string or a React component with no props (`` string | React.ComponentType ``). If you omit it, the login page shows `` Continue with {label}. `` using the provider’s label. Button-only providers do not show this help.
+Strings render as supplied; EmDash does not translate them. A component can use the admin’s Lingui context. The following example uses Lingui’s runtime `Trans` component, so it does not require a macro transform in your package:
+*my-provider/admin.tsx*
+
+```tsx
+import { Trans } from "@lingui/react";
+export function loginHelp() {  return (    <Trans      id="my-provider.loginHelp"      message="Enter your email address and password to sign in."    />  );}
+```
+
+Declare `@lingui/react` as a peer dependency compatible with the version used by the admin. EmDash extracts messages for its built-in providers, but does not extract messages or bundle translations from third-party packages. The example shows the English fallback unless the active Lingui catalog contains that message ID. Third-party components must supply their own translated content; there is no configuration option to extend the bundled admin catalogs.
+The component renders inside a paragraph, so return inline content rather than another paragraph or a form.
+The Atmosphere package (`@emdash-cms/auth-atproto`) is the most complete real-world reference for a provider that needs a custom login form, OAuth route handlers, and persistent storage.
+## User roles <a id="user-roles"></a>
+[Section titled “User roles”](#user-roles)
+
+EmDash uses role-based access control with five levels:
+```mermaid
+block-beta
+columns 3
+  h_0["<b>Role</b>"]
+  h_1["<b>Level</b>"]
+  h_2["<b>Description</b>"]
+  c_0_0["Subscriber"]
+  c_0_1["10"]
+  c_0_2["Read published content (no draft access)"]
+  c_1_0["Contributor"]
+  c_1_1["20"]
+  c_1_2["Create content and edit own drafts (needs approval to publish)"]
+  c_2_0["Author"]
+  c_2_1["30"]
+  c_2_2["Create/edit/publish own content"]
+  c_3_0["Editor"]
+  c_3_1["40"]
+  c_3_2["Manage all content"]
+  c_4_0["Admin"]
+  c_4_1["50"]
+  c_4_2["Full access including settings"]
+```
+
+| Role | Level | Description |
+|---|---|---|
+| Subscriber | 10 | Read published content (no draft access) |
+| Contributor | 20 | Create content and edit own drafts (needs approval to publish) |
+| Author | 30 | Create/edit/publish own content |
+| Editor | 40 | Manage all content |
+| Admin | 50 | Full access including settings |
+
+
+Each role inherits permissions from all lower levels. The first user is always created as Admin.
+### Subscribers and draft content <a id="subscribers-and-draft-content"></a>
+[Section titled “Subscribers and draft content”](#subscribers-and-draft-content)
+
+Subscribers hold the `content:read` permission so member-only published content can be served to authenticated readers. They cannot see drafts, scheduled items, trashed items, revisions, or preview URLs — those are gated on `content:read_drafts`, granted to Contributor and above. The list and get endpoints transparently filter to `status=published` for Subscribers; editor-only views (`/compare`, `/revisions`, `/trash`, `/preview-url`) reject Subscriber requests outright.
+## Invite users <a id="invite-users"></a>
+[Section titled “Invite users”](#invite-users)
+
+Admins can invite new users via the admin panel:
+1. In the admin sidebar, select **Users**
+2. Click **Invite User**
+3. Enter the user’s email and select a role
+4. Click **Send Invite**
+5. If email is configured, EmDash sends the invite. Otherwise, copy the generated link and send it to the user yourself.
+6. They open the link and create the account with a passkey or a login provider offered on the invite page.
+
+Invite links are single-use and expire after 7 days.
+## Manage passkeys <a id="manage-passkeys"></a>
+[Section titled “Manage passkeys”](#manage-passkeys)
+
+Users can manage their passkeys from the account settings:
+- **Add passkey** — Register additional passkeys for backup or other devices
+- **Remove passkey** — Delete passkeys you no longer use
+- **Rename passkey** — Give passkeys descriptive names
+
+Each user can have up to 10 passkeys registered.
+EmDash does not let a user remove their last passkey. Add a replacement before deleting the old one.
+A passkey only works at the address where it was created. After moving the site to a new domain, see [Sign in after the move](/guides/change-domain/#sign-in-after-the-move).
+## Letting a group sign in without invites <a id="letting-a-group-sign-in-without-invites"></a>
+[Section titled “Letting a group sign in without invites”](#letting-a-group-sign-in-without-invites)
+
+To let a group sign in without inviting each user, configure a [login provider](#configure-login-providers) with an allowlist. The Atmosphere provider accepts `allowedHandles` and `allowedDIDs` (see [Atmosphere login](/guides/atmosphere-auth/)); the [Cloudflare Access](#cloudflare-access) adapter provisions users from your identity provider via `autoProvision` and `roleMapping`. The documented GitHub, Google, Microsoft, and Atmosphere providers can also create the initial admin account.
+## Sessions <a id="sessions"></a>
+[Section titled “Sessions”](#sessions)
+
+Passkey, magic-link, invite, and login-provider callbacks store the EmDash user ID in Astro’s session store. The browser receives Astro’s opaque `astro-session` identifier; user and credential records remain in the EmDash database.
+Cloudflare Access also writes the resolved EmDash user to the Astro session. That lets public pages identify a signed-in user when they read `Astro.locals.user`. The session does not replace Access authentication on protected `/_emdash` routes: EmDash validates the Access JSON Web Token (JWT) again on those requests.
+## Authentication rate limits <a id="authentication-rate-limits"></a>
+[Section titled “Authentication rate limits”](#authentication-rate-limits)
+
+EmDash limits the unauthenticated endpoints that begin login, signup, or OAuth client registration. The limits are separate for each endpoint and trusted client IP:
+```mermaid
+block-beta
+columns 2
+  h_0["<b>Endpoint</b>"]
+  h_1["<b>Limit</b>"]
+  c_0_0["`` POST /_emdash/api/auth/passkey/options ``"]
+  c_0_1["10 requests per minute"]
+  c_1_0["`` POST /_emdash/api/auth/magic-link/send ``"]
+  c_1_1["3 requests per 5 minutes"]
+  c_2_0["`` POST /_emdash/api/auth/signup/request ``"]
+  c_2_1["3 requests per 5 minutes"]
+  c_3_0["`` POST /_emdash/api/oauth/device/code ``"]
+  c_3_1["10 requests per minute"]
+  c_4_0["`` POST /_emdash/api/oauth/device/token ``"]
+  c_4_1["12 requests per minute"]
+  c_5_0["`` POST /_emdash/api/oauth/register ``"]
+  c_5_1["10 registrations per minute"]
+```
+
+| Endpoint | Limit |
+|---|---|
+| `` POST /_emdash/api/auth/passkey/options `` | 10 requests per minute |
+| `` POST /_emdash/api/auth/magic-link/send `` | 3 requests per 5 minutes |
+| `` POST /_emdash/api/auth/signup/request `` | 3 requests per 5 minutes |
+| `` POST /_emdash/api/oauth/device/code `` | 10 requests per minute |
+| `` POST /_emdash/api/oauth/device/token `` | 12 requests per minute |
+| `` POST /_emdash/api/oauth/register `` | 10 registrations per minute |
+
+
+On Cloudflare, EmDash reads the client IP from Cloudflare’s request metadata. A self-hosted site behind a reverse proxy must configure [`trustedProxyHeaders`](/reference/configuration/#trustedproxyheaders) before EmDash can use the proxy’s client-IP header. When no trusted IP is available, these per-IP checks are skipped because there is no safe key to count.
+Passkeys store public-key credentials; the private key stays with the user’s authenticator. Magic-link tokens are stored as SHA-256 hashes and deleted after use.
+## Troubleshooting <a id="troubleshooting"></a>
+[Section titled “Troubleshooting”](#troubleshooting)
+
+### “No passkeys registered” <a id="no-passkeys-registered"></a>
+[Section titled ““No passkeys registered””](#no-passkeys-registered)
+
+If you see this error on login, your passkey may have been deleted from your password manager. Ask an admin to send a recovery magic link; the site must have email configured.
+### “Passkey authentication failed” <a id="passkey-authentication-failed"></a>
+[Section titled ““Passkey authentication failed””](#passkey-authentication-failed)
+
+This usually means the passkey was created for a different domain. Passkeys are domain-bound — a passkey for `localhost:4321` won’t work on `example.com`. Register a new passkey for each domain.
+### Lost all passkeys <a id="lost-all-passkeys"></a>
+[Section titled “Lost all passkeys”](#lost-all-passkeys)
+
+If you’ve lost access to all your registered passkeys:
+1. Ask another admin to send a recovery magic link. The site must have email configured.
+2. Open the link within 15 minutes and select **Continue** to log in.
+3. Register a new passkey in account settings.
+
+If you’re the only admin and email isn’t configured, you’ll need to reset your site’s authentication through the database.
+## Cloudflare Access <a id="cloudflare-access"></a>
+[Section titled “Cloudflare Access”](#cloudflare-access)
+
+When deploying to Cloudflare, you can use [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) instead of the built-in login methods. Access authenticates the user at the edge with your identity provider. EmDash validates the signed Access JWT, loads the person’s identity and groups, and maps that identity to a local EmDash user.
+### When to use Cloudflare Access <a id="when-to-use-cloudflare-access"></a>
+[Section titled “When to use Cloudflare Access”](#when-to-use-cloudflare-access)
+
+- **Single Sign-On** — Users authenticate with your company’s IdP
+- **Centralized access control** — Manage who can access the admin in the Cloudflare dashboard
+- **No passkey management** — No need to register or manage passkeys
+- **Group-based roles** — Map IdP groups to EmDash roles automatically
+
+### Set up Access <a id="set-up-access"></a>
+[Section titled “Set up Access”](#set-up-access)
+
+1. Create a Cloudflare Access application and an Allow policy for your site’s `/_emdash/*` path. Protecting only `/_emdash/admin/*` leaves the REST API without the JWT that EmDash expects.
+2. Create a second Access application for the EmDash routes that site visitors use, with a **Bypass** policy that includes **Everyone**. Add these paths on your site’s hostname:
+
+Access uses the application with the more specific path, so these routes stay open to visitors while the rest of `/_emdash/*` requires a login. Without this application, a visitor’s request to one of these routes redirects to the Access login page, so images don’t load and comments and search fail. A path also covers the routes below it, such as the admin-only `/_emdash/api/search/stats`. EmDash still rejects requests to those admin-only routes from anyone who isn’t signed in.
+
+  - `/_emdash/api/media/file`, which serves images and other uploaded files when your storage has no `publicUrl`
+  - `/_emdash/api/comments`, which lists and accepts comments
+  - `/_emdash/api/search`, which answers the live search box
+  - each plugin route that a plugin marks as public, such as `/_emdash/api/plugins/emdash-forms/submit` for the forms plugin
+  - `/_emdash/api/health`, if an uptime monitor checks it
+3. Copy the **Application Audience (AUD) Tag** of the application from step 1.
+4. Store the tag in the `CF_ACCESS_AUDIENCE` runtime environment variable. Follow the [EmDash secrets guide](/deployment/secrets/) for local and deployed values.
+5. Configure EmDash to read that value at runtime:
+
+*astro.config.mjs*
+
+```js
+import { defineConfig } from "astro/config";import cloudflare from "@astrojs/cloudflare";import emdash from "emdash/astro";import { d1, access } from "@emdash-cms/cloudflare";
+export default defineConfig({  output: "server",  adapter: cloudflare(),  integrations: [    emdash({      database: d1({ binding: "DB" }),      auth: access({        teamDomain: "myteam.cloudflareaccess.com",        audienceEnvVar: "CF_ACCESS_AUDIENCE",      }),    }),  ],});
+```
+
+The application audience identifies which Access application issued the JWT. EmDash verifies it together with the issuer and signature; a token for another Access application is rejected.
+### Configuration options <a id="configuration-options"></a>
+[Section titled “Configuration options”](#configuration-options)
+
+```mermaid
+block-beta
+columns 4
+  h_0["<b>Option</b>"]
+  h_1["<b>Type</b>"]
+  h_2["<b>Default</b>"]
+  h_3["<b>Description</b>"]
+  c_0_0["`teamDomain`"]
+  c_0_1["`string`"]
+  c_0_2["required"]
+  c_0_3["Your Access team domain (e.g., `myteam.cloudflareaccess.com`)"]
+  c_1_0["`audience`"]
+  c_1_1["`string`"]
+  c_1_2["—"]
+  c_1_3["Application Audience (AUD) tag supplied directly. Prefer `audienceEnvVar` on Workers."]
+  c_2_0["`autoProvision`"]
+  c_2_1["`boolean`"]
+  c_2_2["`true`"]
+  c_2_3["Create EmDash users on first Access login"]
+  c_3_0["`defaultRole`"]
+  c_3_1["`number`"]
+  c_3_2["`30`"]
+  c_3_3["Role for users not matching any group (30 = Author)"]
+  c_4_0["`syncRoles`"]
+  c_4_1["`boolean`"]
+  c_4_2["`false`"]
+  c_4_3["Update role on each login based on IdP groups or GitHub teams"]
+  c_5_0["`syncName`"]
+  c_5_1["`boolean`"]
+  c_5_2["`true`"]
+  c_5_3["Update the user’s name from the IdP on every authenticated request"]
+  c_6_0["`roleMapping`"]
+  c_6_1["`object`"]
+  c_6_2["—"]
+  c_6_3["Map IdP group names or GitHub `org/team` names to role levels"]
+  c_7_0["`matchGroupsBy`"]
+  c_7_1["`'name'` \| `'id'`"]
+  c_7_2["`'name'`"]
+  c_7_3["Group field that `roleMapping` keys are compared with. See Matching groups by ID."]
+  c_8_0["`audienceEnvVar`"]
+  c_8_1["`string`"]
+  c_8_2["`'CF_ACCESS_AUDIENCE'`"]
+  c_8_3["Environment variable containing the audience tag. Used when `audience` is omitted."]
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `teamDomain` | `string` | required | Your Access team domain (e.g., `myteam.cloudflareaccess.com`) |
+| `audience` | `string` | — | Application Audience (AUD) tag supplied directly. Prefer `audienceEnvVar` on Workers. |
+| `autoProvision` | `boolean` | `true` | Create EmDash users on first Access login |
+| `defaultRole` | `number` | `30` | Role for users not matching any group (30 = Author) |
+| `syncRoles` | `boolean` | `false` | Update role on each login based on IdP groups or GitHub teams |
+| `syncName` | `boolean` | `true` | Update the user’s name from the IdP on every authenticated request |
+| `roleMapping` | `object` | — | Map IdP group names or GitHub `org/team` names to role levels |
+| `matchGroupsBy` | `"name"` \ | `"id"` | `"name"` | Group field that `roleMapping` keys are compared with. See [Matching groups by ID](#matching-groups-by-id). |
+| `audienceEnvVar` | `string` | `"CF_ACCESS_AUDIENCE"` | Environment variable containing the audience tag. Used when `audience` is omitted. |
+
+
+Provide either `audience` or an environment value under `audienceEnvVar`.
+### Role mapping <a id="role-mapping"></a>
+[Section titled “Role mapping”](#role-mapping)
+
+Map your IdP groups to EmDash roles:
+*astro.config.mjs*
+
+```js
+emdash({  auth: access({    teamDomain: "myteam.cloudflareaccess.com",    audienceEnvVar: "CF_ACCESS_AUDIENCE",    roleMapping: {      Admins: 50, // Admin      "Content Editors": 40, // Editor      Writers: 30, // Author    },    defaultRole: 20, // Contributor for users not in any group  }),});
+```
+
+For the GitHub identity provider, use `"organization-name/team-name"` as the `roleMapping` key, such as `` "my-org/Web Admins": 50 ``. Use the organization and team names returned by Access. Bare team names and organization names are not matched: users can create identically named teams in other GitHub organizations. Update mappings when a GitHub organization is renamed, because another organization can claim its old name.
+The first match wins in the order returned by Access, checking groups before GitHub teams. The **first user** to access the site always becomes Admin, regardless of groups.
+#### Matching groups by ID <a id="matching-groups-by-id"></a>
+[Section titled “Matching groups by ID”](#matching-groups-by-id)
+
+By default, `roleMapping` keys are compared with group display names. Some identity providers allow several groups with the same display name and let members create their own groups. Microsoft Entra ID, for example, lets ordinary users create groups by default and does not require display names to be unique. In that case, anyone who can create a group named like a mapped key, such as `Admins`, receives that key’s role when their account is provisioned, or on their next request with `` syncRoles: true ``.
+If members of your directory can create or rename groups, set `` matchGroupsBy: "id" `` and key `roleMapping` by group ID:
+*astro.config.mjs*
+
+```js
+emdash({  auth: access({    teamDomain: "myteam.cloudflareaccess.com",    audienceEnvVar: "CF_ACCESS_AUDIENCE",    matchGroupsBy: "id",    roleMapping: {      "0b5c8e2a-3f1d-4c7e-9a61-2d4f8b7c1e90": 50, // Admins      "7e1a4d3c-9b2f-4e8a-b5c6-1f0d2a3e4b57": 40, // Content Editors    },  }),});
+```
+
+Use the `id` values that Access reports for each group. EmDash logs them in the `` [cf-access] Identity from Access `` message on each sign-in, and you can also read them from `https://<teamDomain>/cdn-cgi/access/get-identity` while signed in through Access. GitHub team keys stay in `"organization-name/team-name"` form with either setting.
+Matching by ID only helps when the `id` that Access reports differs from the group’s name. The log line prints both for each group. Some generic SAML and OIDC providers send the group name as its `id`, so the two are the same. In that case `` matchGroupsBy: "id" `` makes no difference: restrict who can create and rename groups in your identity provider instead.
+### Role sync behavior <a id="role-sync-behavior"></a>
+[Section titled “Role sync behavior”](#role-sync-behavior)
+
+By default (`` syncRoles: false ``), a user’s role is set when they first log in and doesn’t change afterward. This allows admins to manually adjust roles in EmDash.
+Set `` syncRoles: true `` if you want IdP groups or GitHub teams to be authoritative — the user’s role will update on every login based on their current memberships.
+### Name sync behavior <a id="name-sync-behavior"></a>
+[Section titled “Name sync behavior”](#name-sync-behavior)
+
+By default (`` syncName: true ``), EmDash replaces a user’s name with the name from Access on every authenticated request. When the Access identity has no name, EmDash uses the part of the email address before the `@`. The admin user editor shows the name as read-only, with a hint to change it in Access.
+Set `` syncName: false `` to keep names editable in EmDash. The name from Access is then used only when the user is first provisioned.
+### Request and session flow <a id="request-and-session-flow"></a>
+[Section titled “Request and session flow”](#request-and-session-flow)
+
+1. The user visits a path protected by the Access application.
+2. Cloudflare Access redirects the user to your identity provider when no Access session exists.
+3. After authentication, Access sends a signed JWT to the origin in `Cf-Access-Jwt-Assertion`.
+4. EmDash validates the token’s signature, issuer, and audience, then reads the Access identity and groups.
+5. EmDash finds or provisions the local user, applies the configured role behavior, and records the user in the Astro session.
+6. Later requests to protected EmDash routes repeat Access validation. Public pages can use the EmDash session to identify the user without treating it as proof of a new Access request.
+
+### Features replaced by Access <a id="features-replaced-by-access"></a>
+[Section titled “Features replaced by Access”](#features-replaced-by-access)
+
+When Access is enabled, these features are unavailable:
+- Login page (`/_emdash/admin/login`)
+- Passkey registration and management
+- GitHub, Google, Microsoft, and Atmosphere login
+- Magic link login
+- Self-signup
+- User invites
+
+Access policies decide who reaches EmDash. EmDash still owns local roles, content ownership, and the disabled-user flag. With `` syncRoles: false ``, administrators can change a provisioned user’s role in EmDash. With `` syncRoles: true ``, the mapped Access groups replace that role on each login. User names follow the same pattern with `syncName`, except that it defaults to `true`.
+### Troubleshooting <a id="troubleshooting-1"></a>
+[Section titled “Troubleshooting”](#troubleshooting-1)
+
+#### Images, comments, or search fail for visitors <a id="images-comments-or-search-fail-for-visitors"></a>
+[Section titled “Images, comments, or search fail for visitors”](#images-comments-or-search-fail-for-visitors)
+
+Visitors see broken images, the live search box shows no results, or the comment form reports **Network error. Please try again.** In the browser’s developer tools, requests to `/_emdash/api/media/file/...`, `/_emdash/api/search`, or `/_emdash/api/comments/...` redirect to your `<team>.cloudflareaccess.com` login page, and the console shows CORS errors for the search and comment requests.
+The Access application that protects `/_emdash/*` also covers these routes. Add the second Access application with a Bypass policy from [Set up Access](#set-up-access), step 2.
+#### “No Access JWT present” <a id="no-access-jwt-present"></a>
+[Section titled ““No Access JWT present””](#no-access-jwt-present)
+
+The request reached EmDash without an Access JWT. This means:
+- Access isn’t configured to protect your application
+- The Access policy isn’t matching the admin routes
+
+Verify that the Access application covers the full `/_emdash/*` path and that its policy includes the user.
+#### “JWT audience mismatch” <a id="jwt-audience-mismatch"></a>
+[Section titled ““JWT audience mismatch””](#jwt-audience-mismatch)
+
+The `audience` in your config doesn’t match the JWT. Double-check the Application Audience Tag in your Access application settings.
+#### “User not authorized” <a id="user-not-authorized"></a>
+[Section titled ““User not authorized””](#user-not-authorized)
+
+The user authenticated via Access but `autoProvision` is `false` and they don’t exist in EmDash. Either:
+- Set `` autoProvision: true ``, or
+- Create the user manually before they log in

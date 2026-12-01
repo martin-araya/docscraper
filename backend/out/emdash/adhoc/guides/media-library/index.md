@@ -1,0 +1,339 @@
+---
+title: Media Library | EmDash
+source_url: https://docs.emdashcms.com/guides/media-library
+tech: emdash
+version: adhoc
+scraped_at: '2026-12-01T01:53:19.864330Z'
+content_hash: 10940853e9204cb1d0c4d917f5f81f8d083963aa9b0c7d1d7486bfffa9f602d1
+breadcrumbs: []
+parent: null
+order: 37
+license: null
+---
+
+# Media Library <a id="_top"></a>
+
+The Media Library stores reusable images, documents, video, and audio. Editors can upload files once,
+select them from content fields and Portable Text, and see which content entries refer to a local
+media item.
+## Open the Media Library <a id="open-the-media-library"></a>
+[Section titled “Open the Media Library”](#open-the-media-library)
+
+Select **Media** in the admin sidebar. The Main library contains folders and files that have not been
+placed in a folder. Select a folder to browse its files, or switch between grid and list views.
+If the site has external media providers, each provider appears as another source. Provider
+capabilities vary: a source may support browsing and selecting but not folders, local image editing,
+or deletion.
+Open a video to preview it in the detail panel. Cloudflare Stream videos use the hosted player;
+other providers can also supply a hosted player, or use the browser’s native video player.
+If you enable [Astro’s content security policy](https://docs.astro.build/en/reference/configuration-reference/#securitycsp),
+allow the hosted player’s origin in `frame-src`. For Cloudflare Stream, this is the
+`https://customer-<code>.cloudflarestream.com` origin from the video’s preview URL. EmDash’s default
+admin policy already allows HTTPS frames.
+## Upload files <a id="upload-files"></a>
+[Section titled “Upload files”](#upload-files)
+
+### Upload from the library <a id="upload-from-the-library"></a>
+[Section titled “Upload from the library”](#upload-from-the-library)
+
+1. Select **Media**, then **Upload Files**.
+2. Select **Browse files** and choose one or more files. You can also drag files onto the upload
+area or the Media Library.
+3. Leave the dialog open while the files upload. Each row reports **Queued**, **Uploading**,
+**Complete**, or **Upload failed**.
+4. For a failed file, select its retry action. You can cancel unfinished uploads, remove a failed
+row, or clear completed rows without affecting files that already finished.
+5. Select **Done** when the queue has no unfinished uploads.
+
+Uploads begin as soon as files are added. New local files go into the folder you are browsing, or
+into the Main library if no folder is open. Empty folders also offer **Upload Files**. Each upload
+into a folder creates a new media item, even if the same file already exists in that folder or
+elsewhere, so existing files are not moved. Failed uploads keep their original destination when you
+retry them.
+### Upload while editing content <a id="upload-while-editing-content"></a>
+[Section titled “Upload while editing content”](#upload-while-editing-content)
+
+Image, file, gallery, and Portable Text image fields use a media picker. Open the field, select
+**Upload files**, and choose or drop files. A completed upload becomes part of the current selection;
+failed uploads stay visible so you can retry or remove them. Local uploads go into the folder you
+are browsing, just as they do in the Media Library.
+For a gallery, review **Selected media** and use the move controls to set the order before selecting
+**Add images**. For a single image or file, select **Select** or **Insert image** after the upload
+finishes.
+### Accepted files and size limit <a id="accepted-files-and-size-limit"></a>
+[Section titled “Accepted files and size limit”](#accepted-files-and-size-limit)
+
+The local Media Library accepts these file groups by default:
+- PNG, JPEG, GIF, WebP, AVIF, and BMP images;
+- common video formats such as MP4, WebM, and QuickTime video;
+- common audio formats such as MP3, WAV, and Ogg audio; and
+- PDF documents.
+
+SVG is excluded from the default upload list because SVG files can contain active content. An image
+or file field can define its own list of accepted file types when the content model needs a narrower
+selection or another format. EmDash identifies each file by its media type, a label such as
+`image/png` or `application/pdf`, and checks the field’s list again when content is saved. Changing
+the browser’s file chooser does not bypass that server check.
+The default maximum is 50 MB per file. Site developers can change it with
+[`maxUploadSize`](/reference/configuration/#maxuploadsize). A provider may impose an additional
+format or size limit and will report that failure in the upload row.
+## Find and organize files <a id="find-and-organize-files"></a>
+[Section titled “Find and organize files”](#find-and-organize-files)
+
+In the local Media Library and media picker, search matches parts of filenames, storage keys, and
+media IDs case-insensitively. Short terms may match a key or ID even when the filename does not
+contain the term. The type filter limits results to images, documents, video, or audio. A search
+covers the whole local library, even while a folder is open; browsing a folder without a search
+shows only the files assigned to that folder.
+To find a file from a copied link, paste its relative or full media URL into search. For example,
+`https://example.com/_emdash/api/media/file/01M66PYKARAMWV7H63E8S28HYA.01M66PYM1K0Y37FSW9F9XXMP3F.jpg?download=1#preview`
+searches for `01M66PYKARAMWV7H63E8S28HYA.01M66PYM1K0Y37FSW9F9XXMP3F.jpg`. For any term containing `/`,
+search removes the query string and fragment and uses the last path segment. A path ending in `/`
+leaves no search term and applies no search filter.
+Editors can select **Add new folder** in the Main library. Move a local file by dragging its card or
+row onto a visible folder, or open the file, change **Location**, and select **Save**. Use **Main
+library** as the location to remove a file from its current folder.
+Authors can move local files they uploaded. Editors can move any local file. External-provider items
+cannot be assigned to Media Library folders.
+Deleting a folder moves its files back to the Main library. It does not delete the files, change
+their URLs, or remove their content references.
+## Select media for content <a id="select-media-for-content"></a>
+[Section titled “Select media for content”](#select-media-for-content)
+
+### Portable Text images <a id="portable-text-images"></a>
+[Section titled “Portable Text images”](#portable-text-images)
+
+Place the cursor in a Portable Text field, open the block menu, and select **Image**. Choose or upload
+an image, then select **Insert image**. Select the image block afterward to add alt text, a caption,
+display dimensions, and alignment.
+### Image and file fields <a id="image-and-file-fields"></a>
+[Section titled “Image and file fields”](#image-and-file-fields)
+
+Select the field action, such as **Select image** or **Select file**, then choose an item and confirm
+the selection. A field’s MIME-type rules limit which library items and media sources appear.
+The blog template’s `featured_image` field stores the selected media value with the post. Saving the
+entry saves that reference to the draft; publishing makes it available to public content queries.
+When a selected image has a caption, the image field’s media value includes it as `caption`, alongside
+`alt`. Templates should read the top-level `caption`. An empty string means this use has no caption.
+The legacy `meta.caption` alias, when present, is kept in step with `caption` when the value is selected
+or normalized on save. Normalization also promotes legacy values that only have `meta.caption`.
+Captions are saved with the content reference. **Edit asset** preserves a caption already stored for
+that use, including an empty string, when updating the image or its focal point. Explicitly changing
+**Caption** and saving applies the new caption to that use as well as the library item. Select the
+image again with **Replace** to copy its current library caption. Changing library metadata does not
+rewrite other entries.
+### Gallery fields <a id="gallery-fields"></a>
+[Section titled “Gallery fields”](#gallery-fields)
+
+Select one or more images, arrange them under **Selected media**, and confirm. A gallery keeps its
+own order and per-image alt text and caption, even when several positions refer to Media Library
+items.
+## Edit an image used in content <a id="edit-an-image-used-in-content"></a>
+[Section titled “Edit an image used in content”](#edit-an-image-used-in-content)
+
+A selected local image offers actions with different scopes:
+- **Replace** chooses a different Media Library item for this field, block, or gallery position.
+Other entries that use the original item do not change.
+- **Edit asset** opens the underlying Media Library item. Metadata changes and destructive image
+changes may affect other uses of that item.
+- **Remove** clears this content reference. The Media Library item remains available.
+
+When **Edit asset** creates a cropped copy, the picker selects the new copy for the current use.
+Portable Text and gallery images keep that use’s alt text, caption, layout, and position. When
+**Edit asset** replaces the original, the media ID stays the same, so every use of that item receives
+the changed image.
+External-provider images and file fields offer **Replace** and **Remove** but do not open the local
+asset editor.
+## Replace a local image <a id="replace-a-local-image"></a>
+[Section titled “Replace a local image”](#replace-a-local-image)
+
+**Replace image** uploads new bytes behind an existing Media Library item. Use it when every place
+that refers to the item should show a new version of the image.
+The action is available for ready JPEG, PNG, and WebP items. Authors can replace images they
+uploaded; editors can replace any local image.
+1. Open **Media** and select the local image.
+2. Stay on **Details** and select **Replace image**.
+3. Choose a non-empty image in the same format. A JPEG must be replaced by a JPEG, for example, but
+the new image may have different dimensions or a different aspect ratio.
+4. Read the confirmation, then select **Replace image**.
+
+EmDash keeps the media ID, filename, URL, alt text, caption, and folder. Existing content references
+therefore continue to work and show the replacement. The replacement clears the saved focal point
+because its coordinates may not describe the new image.
+Use **Replace** in the content editor instead when only one field or image block should change.
+## Set a focal point <a id="set-a-focal-point"></a>
+[Section titled “Set a focal point”](#set-a-focal-point)
+
+A focal point marks the part of an image that should remain visible when a layout crops the image to
+fill a square, landscape, portrait, or other fixed shape.
+1. Open a local image in **Media**, or select **Edit asset** from an image used in content.
+2. Select **Edit image**, then **Focal point**.
+3. Select or drag the marker onto the important part of the image. The Arrow keys move a focused
+marker without a pointer.
+4. Check the portrait, square, and landscape previews, then select **Save**.
+
+Select **Reset** to remove the custom point. When you choose an image for a field or gallery, EmDash
+copies the asset’s current focal point into that content value. Content that already uses the image
+keeps its stored point until you select the image again. Opening **Edit asset** from a content field
+updates that current use with the point you save.
+## Crop a local image <a id="crop-a-local-image"></a>
+[Section titled “Crop a local image”](#crop-a-local-image)
+
+Cropping is available for ready JPEG, PNG, and WebP images stored by EmDash. External-provider
+images cannot be cropped in the local asset editor.
+1. Open the image and select **Edit image**, then **Crop**.
+2. Choose **Original**, **Freeform**, **Square**, `4:3`, `3:2`, or `16:9`. A fixed ratio keeps its
+shape while you resize it. **Freeform** lets the width and height change independently.
+3. Move and resize the crop frame. You can drag with a pointer or focus the frame and its handles
+and use the Arrow keys. Hold Shift with an Arrow key for a larger step.
+4. Choose how to save the result:
+
+  - **Create cropped copy** creates a new Media Library item and leaves the source unchanged.
+  - **Replace original** keeps the media ID and changes the image everywhere it is used.
+
+**Replace original** is available only with the **Original** aspect ratio. Use **Create cropped copy**
+for Freeform and the other ratios. A cropped copy stays in the same folder as its source and receives
+a unique filename.
+Cropping an animated WebP creates a still WebP. The cropped result does not retain the animation.
+## See where a file is used <a id="see-where-a-file-is-used"></a>
+[Section titled “See where a file is used”](#see-where-a-file-is-used)
+
+Open a local file and select **Used in** to list the content entries and site settings that refer to
+it. Each content result names the collection and fields that contain the reference and can open the
+entry for editing. Trashed entries are identified in the list. A **Site Settings** result names the
+settings that select the file: **Logo**, **Favicon**, or **Default Social Image**.
+**Used in** checks these references:
+- image and file fields
+- image, string, and URL fields inside repeaters
+- image, file, string, URL, and Portable Text fields inside `blocks` fields
+- image, gallery, and video blocks in Portable Text fields, including blocks that refer to the file by
+its `/_emdash/api/media/file/` URL instead of its media ID, as Markdown images written through MCP
+or the CLI do
+- links to a local file’s `/_emdash/api/media/file/` URL in Portable Text paragraph link marks, `href` or
+`src` attributes in HTML blocks, and whole string or URL field values; query strings and fragments
+do not change which file is counted
+- the site logo, favicon, and default social image
+
+Both root-relative media URLs and full same-site URLs from **Copy URL** are tracked. Full URLs must
+match the site’s origin: `siteUrl` configuration or `EMDASH_SITE_URL`/`SITE_URL`, then the **Site URL**
+setting, then the URL recorded during setup if neither is set. A different host, port, or protocol is
+not treated as local. The **Site URL** setting is used only for HTTPS or loopback HTTP addresses
+(`localhost`, `127.0.0.1`, or `[::1]`); for other HTTP sites, set `siteUrl` instead (or `EMDASH_SITE_URL` on Node.js).
+After moving a site, update its origin and repair usage to recount its links.
+Copying from an alternate admin origin does not make that origin local: full URLs on
+`allowedOrigins` or `EMDASH_ALLOWED_ORIGINS` are not counted unless they also match the site origin.
+Use the primary site address or a root-relative media URL for those links.
+Links in other Portable Text structures, such as file or button blocks, table cells, and nested
+column or cover content, are not tracked. Check those uses separately before deleting files.
+When usage coverage is complete and the file has none of these references, the list shows **No
+tracked references found**. Until coverage is complete, an empty list shows **No usage to show yet**.
+If tracking was enabled before media URL links were supported, existing entries need a
+[`` media repair-usage `` repair](/reference/cli/#media-repair-usage) or a re-save to index those links.
+Until then, coverage can still report complete and a linked file can show **No tracked references
+found**. Follow the [media URL link upgrade instructions](/deployment/updating/#fixed-media-url-link-usage)
+before relying on the list when reviewing files for deletion.
+Media usage tracking must be active before the content results can be complete. Site settings are
+listed whether or not tracking is active. An administrator turns tracking on once for the site:
+1. Finish current content edits. Pause scripts, imports, and other tools that write to content, then
+wait for their in-progress writes to finish.
+2. Open **Settings**, then **Media usage tracking**, select **Enable tracking**, and acknowledge the
+preparation steps.
+3. Keep editing paused while the status says **Setting up**. EmDash prepares each collection so
+future saves can update its usage records. It temporarily refuses content, schema, revision,
+import, and MCP writes so no change can occur between that preparation and tracking becoming
+active.
+4. When the status changes to **Indexing existing content**, normal editing can resume. Keep the
+settings page open while EmDash scans existing entries.
+5. Wait for **Ready**. If you leave the page, return later and the scan continues from its saved
+progress.
+
+Once enabled, media usage tracking cannot be turned off. New content changes are tracked after
+capture becomes active; the background scan adds references from entries that already existed.
+If the **Used in** view reports that indexing is running, stale, partial, or failed, treat its results
+as incomplete. An administrator can return to **Media usage tracking** for the current status and
+recovery guidance.
+## Render an image in a template <a id="render-an-image-in-a-template"></a>
+[Section titled “Render an image in a template”](#render-an-image-in-a-template)
+
+Image fields return a media value rather than a plain URL. Render that value with `Image` from
+`emdash/ui` so local and provider-backed images use the appropriate URL, dimensions, focal point,
+responsive variants, and low-quality placeholder:
+*src/pages/posts/\[slug\].astro (excerpt)*
+
+```text
+---import { getEmDashEntry } from "emdash";import { Image } from "emdash/ui";
+const { entry: post, error } = await getEmDashEntry("posts", Astro.params.slug);if (error) throw error;if (!post) return Astro.rewrite("/404");---
+{post.data.featured_image && (  <Image image={post.data.featured_image} width={1200} height={675} priority />)}
+```
+
+Use `priority` only for the main image visible at the top of the page. It requests eager loading and
+gives the browser a high fetch-priority hint. Other images should retain the component’s lazy-loading
+default.
+Set `quality={70}` to control optimized image output, or use an Astro preset: `"low"`, `"mid"`,
+`"high"`, or `"max"`. The setting applies to both light and dark variants, and to every `<source>` when `formats` is set. External media providers
+must support the quality option; unoptimized images retain their original quality. The built-in
+Cloudflare Images media provider does not currently apply this option. For internally stored media
+on Cloudflare, presets map to 25, 50, 80, and 100, and finite numeric values are rounded and clamped
+to 1–100. Other preset strings are not recognized by that endpoint and fall back to the original
+upload without optimization.
+To serve a modern format with a fallback for older browsers, pass `formats` with the preferred
+formats first. With more than one format, the component renders a `<picture>` element: the last
+entry becomes the fallback `<img>` and the earlier entries become `<source>` elements in order.
+Without `fallbackFormat`, a single-entry `formats` renders one `<img>` in that format. Pass `fallbackFormat` to use a
+different format for the `<img>`; every `formats` entry then stays a `<source>`.
+```text
+<Image  image={post.data.featured_image}  width={1200}  height={675}  formats={["avif", "webp"]}/>
+```
+
+Supported formats are `avif`, `webp`, `jpeg`, and `png`. `formats` applies to images optimized by
+the site’s image service; images from external media providers keep the provider’s own URLs. Without
+`formats`, the component renders a single `<img>` in the image service’s default format.
+If the field has a dark-mode counterpart, `Image` renders both sources and selects one from the
+visitor’s color scheme. See [Dark mode images](/guides/dark-mode/#dark-image-variants) for the field and
+template setup.
+The template receives the media metadata stored with the content reference without another Media
+Library query. If a custom integration requires the provider’s latest metadata, request that item
+explicitly and avoid one provider lookup per image on a collection page. The
+[field type reference](/reference/field-types/#file) describes stored file and image values.
+## Render a file in a template <a id="render-a-file-in-a-template"></a>
+[Section titled “Render a file in a template”](#render-a-file-in-a-template)
+
+A file field value from the Media Library has no ready-made URL. Pass its `meta.storageKey` to
+`Astro.locals.emdash.getPublicMediaUrl()`, which returns the public URL and respects a configured R2
+or S3 public domain without querying the media table. Older values without a storage key keep their
+URL in `url`, and files added by URL (stored with `` provider: "external" ``) keep it in `src`.
+For a file from a registered media provider, such as Cloudflare Stream, `src` holds a preview image
+rather than the file itself, so this approach does not apply to it.
+The following page renders a video stored in a `video` file field:
+*src/pages/videos/\[slug\].astro (excerpt)*
+
+```text
+---import { getEmDashEntry } from "emdash";
+const { entry, error } = await getEmDashEntry("videos", Astro.params.slug);if (error) throw error;if (!entry) return Astro.rewrite("/404");
+const file = entry.data.video;const storageKey = typeof file?.meta?.storageKey === "string" ? file.meta.storageKey : undefined;const url = storageKey  ? Astro.locals.emdash?.getPublicMediaUrl?.(storageKey)  : file?.provider === "external"    ? file.src    : file?.url;---
+{url && <video src={url} controls preload="metadata" />}
+```
+
+The same URL works for a download link or any other element that needs the file’s address. The
+filename, MIME type, and size in the value are the ones stored when the file was selected.
+## Configure storage and providers <a id="configure-storage-and-providers"></a>
+[Section titled “Configure storage and providers”](#configure-storage-and-providers)
+
+The local library stores files through the site’s configured storage adapter. Node.js sites can use
+local disk or S3-compatible storage; Cloudflare sites commonly use an R2 binding. The adapter decides
+where bytes are stored, while the Media Library keeps the same authoring workflow. See
+[Media storage](/deployment/storage/) for configuration and production persistence requirements.
+Cloudflare Images and Cloudflare Stream can be registered as external media providers. They appear
+as sources in the picker, and `Image` understands provider-backed image values. Provider items remain
+managed by that service, so local folders, focal points, cropping, and replacement are unavailable
+for those items in the EmDash asset editor.
+## Delete media safely <a id="delete-media-safely"></a>
+[Section titled “Delete media safely”](#delete-media-safely)
+
+Open a file in the Media Library, select **Delete**, and confirm the permanent deletion. Authors can
+delete local files they uploaded; editors can delete any local file. A provider item is deleted from
+its provider only when that source exposes deletion and the current user has permission.
+For automated uploads and media management, see the
+[media endpoint reference](/reference/rest-api/#media-endpoints) or the
+[CLI media commands](/reference/cli/#emdash-media). Continue with
+[Working with Content](/guides/working-with-content/) to publish entries that use the selected media.

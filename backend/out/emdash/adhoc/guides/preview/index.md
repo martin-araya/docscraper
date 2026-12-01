@@ -1,0 +1,227 @@
+---
+title: Preview Mode | EmDash
+source_url: https://docs.emdashcms.com/guides/preview
+tech: emdash
+version: adhoc
+scraped_at: '2026-12-01T01:53:22.713344Z'
+content_hash: 4c9eba8e8464566a22d8d94fcb69ac242e21a6346f29d4a1fbb30461d434d277
+breadcrumbs: []
+parent: null
+order: 40
+license: null
+---
+
+# Preview Mode <a id="_top"></a>
+
+EmDash’s preview system lets editors view unpublished content through secure, time-limited URLs. Preview links use HMAC-SHA256 signed tokens that you can share with reviewers without exposing your entire draft content.
+## How preview requests work <a id="how-preview-requests-work"></a>
+[Section titled “How preview requests work”](#how-preview-requests-work)
+
+1. The admin generates a preview URL for a draft post
+2. The URL contains a signed `_preview` query parameter with an expiration time
+3. EmDash’s middleware automatically verifies the token and sets up the request context
+4. Your template code calls `getEmDashEntry()` as normal — draft content is served automatically
+
+The middleware verifies the token before rendering the page and records which content entry it authorizes. `getEmDashEntry()` reads that request context automatically. The same template therefore serves the draft for a valid, matching preview link and the published entry for an ordinary request. A token for another collection or entry never grants draft access to the requested page.
+## Set up preview <a id="set-up-preview"></a>
+[Section titled “Set up preview”](#set-up-preview)
+
+Preview works as soon as EmDash is installed. On first use, EmDash
+generates a per-site preview secret and stores it in the database, so
+the common case needs no configuration.
+Set `EMDASH_PREVIEW_SECRET` in your environment only if you need to:
+- Share the secret across multiple processes (e.g. a separate preview
+Worker that signs URLs and sends them to your main site for verification)
+- Pin the secret to a value you control for compliance/audit reasons
+- Migrate to a known value when restoring from a backup
+
+*.env*
+
+```text
+# Optional: override the auto-generated secretEMDASH_PREVIEW_SECRET="your-random-secret-key-here"
+```
+
+If set, the env value wins over the DB-stored value.
+Existing templates work with preview automatically, as in the following page:
+*src/pages/posts/\[...slug\].astro*
+
+```text
+---import { getEmDashEntry } from "emdash";
+const { slug } = Astro.params;
+const { entry, isPreview, error } = await getEmDashEntry("posts", slug);
+if (error) throw error;
+if (!entry) {  return Astro.rewrite("/404");}---
+{isPreview && (  <div class="preview-banner">    You are viewing the preview version of this page.  </div>)}
+<article>  <h1>{entry.data.title}</h1></article>
+```
+
+The `isPreview` flag is `true` when a valid preview token matches the entry returned by the query. Invalid, expired, and non-matching tokens do not expose draft content.
+## Generate preview URLs <a id="generate-preview-urls"></a>
+[Section titled “Generate preview URLs”](#generate-preview-urls)
+
+Most editors use **View on site** in the admin. That action calls the preview URL endpoint, which resolves the site secret without exposing it to the browser.
+Use `getPreviewUrl()` when server-side application code must create a link. The helper requires the signing secret explicitly. Read secrets from `process.env`, and fail before generating a link if the variable is missing:
+```ts
+import { getPreviewUrl } from "emdash";
+const secret = process.env.EMDASH_PREVIEW_SECRET;if (!secret) throw new Error("EMDASH_PREVIEW_SECRET is required");
+const previewUrl = await getPreviewUrl({  collection: "posts",  id: "my-draft-post",  secret,  expiresIn: "1h",});// Returns: /posts/my-draft-post?_preview=eyJjaWQ...
+```
+
+When `EMDASH_PREVIEW_SECRET` is unset, the EmDash endpoint generates and stores a per-site secret in the database. The standalone helper cannot read that stored value, so configure the environment variable if application code calls the helper.
+The `id` value identifies the authorized content and also replaces `{id}` in the URL path. It can be a database ID or a slug. Use the same identifier that the destination page passes to `getEmDashEntry()`.
+Pass `baseUrl` to generate an absolute URL:
+```ts
+const fullUrl = await getPreviewUrl({  collection: "posts",  id: "my-draft-post",  secret,  baseUrl: "https://example.com",});// Returns: https://example.com/posts/my-draft-post?_preview=eyJjaWQ...
+```
+
+Pass `pathPattern` to generate a URL with a custom path:
+```ts
+const blogUrl = await getPreviewUrl({  collection: "posts",  id: "my-draft-post",  secret,  pathPattern: "/blog/{id}",});// Returns: /blog/my-draft-post?_preview=eyJjaWQ...
+```
+
+### Locale-aware paths <a id="locale-aware-paths"></a>
+[Section titled “Locale-aware paths”](#locale-aware-paths)
+
+`pathPattern` also supports a `{locale}` placeholder. Pass an empty `locale`
+when the entry is in the default locale and `prefixDefaultLocale` is `false`;
+adjacent slashes left by the empty value are collapsed automatically.
+The following example builds a locale-prefixed preview URL:
+```ts
+await getPreviewUrl({  collection: "posts",  id: "hello",  secret,  pathPattern: "/{locale}/{id}",  locale: "pt-br",});// Returns: /pt-br/hello?_preview=...
+await getPreviewUrl({  collection: "posts",  id: "hello",  secret,  pathPattern: "/{locale}/{id}",  locale: "", // default locale, no prefix});// Returns: /hello?_preview=...
+```
+
+The admin’s **View on site** link goes through `` POST /_emdash/api/content/{collection}/{id}/preview-url ``. The endpoint uses the entry’s database ID and supplies its locale automatically. Its token is signed for that database ID even when the request addresses the entry by slug, so the link never opens a different entry that takes the slug later. An API token needs both `content:read` and `content:write` to call it. Set `EMDASH_PREVIEW_PATH_PATTERN` when your public route differs from the default `/{collection}/{id}` pattern. For example, `/{locale}/posts/{id}` produces `/pt-br/posts/01ABC...` for a Portuguese entry and `/posts/01ABC...` for an unprefixed default-locale entry. The destination route can pass that database ID to `getEmDashEntry()`. A `pathPattern` in the request body overrides the environment value.
+The endpoint cannot substitute the entry’s slug separately from its database ID. If a preview URL must use the slug, generate it in server-side application code with `getPreviewUrl()` and pass the slug as `id`.
+The `{locale}` placeholder receives the configured locale code. It does not apply Astro’s custom locale `path` mappings. If the public route uses a different segment, call the helper with that segment or provide a route that accepts the locale code used by the admin endpoint.
+## Set token expiration <a id="set-token-expiration"></a>
+[Section titled “Set token expiration”](#set-token-expiration)
+
+Control how long preview links remain valid:
+```ts
+const preview = {  collection: "posts",  id: "my-draft-post",  secret,};
+// Valid for 1 hour (default)await getPreviewUrl(preview);
+// Valid for 30 minutesawait getPreviewUrl({ ...preview, expiresIn: "30m" });
+// Valid for 1 dayawait getPreviewUrl({ ...preview, expiresIn: "1d" });
+// Valid for 2 weeksawait getPreviewUrl({ ...preview, expiresIn: "2w" });
+// Valid for 3600 secondsawait getPreviewUrl({ ...preview, expiresIn: 3600 });
+```
+
+Supported units: `s` (seconds), `m` (minutes), `h` (hours), `d` (days), `w` (weeks).
+The preview URL endpoint accepts the same `expiresIn` formats in its request body, from one second up to seven days (`"7d"`, `"1w"`, or `604800`). It responds with a `400` validation error for a longer, zero, negative, or unrecognized value. A preview link cannot be revoked on its own and stays valid until it expires, even if the account that requested it is later disabled. `getPreviewUrl()` and `generatePreviewToken()` apply no maximum.
+## Verify tokens in a custom flow <a id="verify-tokens-in-a-custom-flow"></a>
+[Section titled “Verify tokens in a custom flow”](#verify-tokens-in-a-custom-flow)
+
+Normal Astro pages do not call `verifyPreviewToken()`; the EmDash middleware already verifies `_preview`. Use this helper only when code outside that middleware must validate a token:
+```ts
+import { verifyPreviewToken } from "emdash";
+// From a URL (extracts _preview query parameter)const fromUrl = await verifyPreviewToken({  url: Astro.url,  secret,});
+// Or with a token directlyconst fromToken = await verifyPreviewToken({  token: Astro.url.searchParams.get("_preview"),  secret,});
+```
+
+The result indicates whether the token is valid:
+```ts
+if (fromUrl.valid) {  // Token is valid  console.log(fromUrl.payload.cid); // "posts:my-draft-post"  console.log(fromUrl.payload.exp); // Expiry timestamp  console.log(fromUrl.payload.iat); // Issued-at timestamp} else {  // Token is invalid  console.log(fromUrl.error);  // "none" - no token present  // "malformed" - token structure is invalid  // "invalid" - signature verification failed  // "expired" - token has expired}
+```
+
+## Show a preview indicator <a id="show-a-preview-indicator"></a>
+[Section titled “Show a preview indicator”](#show-a-preview-indicator)
+
+Use the `isPreview` flag returned by `getEmDashEntry` to show that the page came from a preview request:
+```text
+{isPreview && (  <div class="preview-banner" role="alert">    <strong>Preview</strong> — You are viewing the preview version of this page.    <a href={Astro.url.pathname}>Exit preview</a>  </div>)}
+```
+
+## Inspect preview URLs <a id="inspect-preview-urls"></a>
+[Section titled “Inspect preview URLs”](#inspect-preview-urls)
+
+### `isPreviewRequest(url)` <a id="ispreviewrequesturl"></a>
+[Section titled “isPreviewRequest(url)”](#ispreviewrequesturl)
+
+Check whether a URL contains a `_preview` parameter. This does not verify the token:
+```ts
+import { isPreviewRequest } from "emdash";
+if (isPreviewRequest(Astro.url)) {  // Handle preview request}
+```
+
+### `getPreviewToken(url)` <a id="getpreviewtokenurl"></a>
+[Section titled “getPreviewToken(url)”](#getpreviewtokenurl)
+
+Extract the token string from a URL:
+```ts
+import { getPreviewToken } from "emdash";
+const token = getPreviewToken(Astro.url);// Returns the token string or null
+```
+
+### `parseContentId(contentId)` <a id="parsecontentidcontentid"></a>
+[Section titled “parseContentId(contentId)”](#parsecontentidcontentid)
+
+Parse a content ID into collection and ID:
+```ts
+import { parseContentId } from "emdash";
+const { collection, id } = parseContentId("posts:my-draft-post");// { collection: "posts", id: "my-draft-post" }
+```
+
+## Token security <a id="token-security"></a>
+[Section titled “Token security”](#token-security)
+
+Preview tokens are signed and time-limited. The admin endpoint and helper functions generate and verify them for you; you do not construct or parse them by hand. A token identifies one entry and stops working after it expires.
+## Complete example <a id="complete-example"></a>
+[Section titled “Complete example”](#complete-example)
+
+The following page combines preview and visual editing support in a full blog post template:
+*src/pages/posts/\[...slug\].astro*
+
+```text
+---import { getEmDashEntry } from "emdash";import BaseLayout from "../../layouts/Base.astro";import { PortableText } from "emdash/ui";
+const { slug } = Astro.params;
+const { entry, isPreview, error } = await getEmDashEntry("posts", slug);
+if (error) throw error;
+if (!entry) {  return Astro.rewrite("/404");}---
+<BaseLayout title={entry.data.title}>  {isPreview && (    <div class="preview-banner" role="alert">      <strong>Preview</strong> — You are viewing the preview version of this page.    </div>  )}
+  <article {...entry.edit}>    <header>      <h1 {...entry.edit.title}>{entry.data.title}</h1>      {entry.data.publishedAt && (        <time datetime={entry.data.publishedAt.toISOString()}>          {entry.data.publishedAt.toLocaleDateString()}        </time>      )}      {isPreview && entry.data.status === "draft" && (        <span class="draft-indicator">Draft</span>      )}    </header>
+    <div class="content" {...entry.edit.content}>      <PortableText value={entry.data.content} />    </div>  </article></BaseLayout>
+```
+
+Note the `{...entry.edit}` and `{...entry.edit.title}` spreads — these add `data-emdash-ref` attributes that enable visual editing for authenticated editors. In production, they produce no output.
+## API reference <a id="api-reference"></a>
+[Section titled “API reference”](#api-reference)
+
+### `getPreviewUrl(options)` <a id="getpreviewurloptions"></a>
+[Section titled “getPreviewUrl(options)”](#getpreviewurloptions)
+
+Generate a preview URL with a signed token.
+**Options:**
+- `collection` — Collection slug (string)
+- `id` — Content ID or slug (string)
+- `secret` — Signing secret (string)
+- `expiresIn` — Token validity duration (default: `"1h"`)
+- `baseUrl` — Optional base URL for absolute links
+- `pathPattern` — URL pattern with `{collection}`, `{id}` and `{locale}` placeholders (default: `"/{collection}/{id}"`)
+- `locale` — Value substituted for `{locale}`. Empty string omits the locale segment (slashes are collapsed).
+
+**Returns:** `Promise<string>`
+### `verifyPreviewToken(options)` <a id="verifypreviewtokenoptions"></a>
+[Section titled “verifyPreviewToken(options)”](#verifypreviewtokenoptions)
+
+Verify a preview token.
+**Options:**
+- `secret` — Verification secret (string)
+- `url` — URL to extract token from, OR
+- `token` — Token string directly
+
+**Returns:** `Promise<VerifyPreviewTokenResult>`
+```ts
+type VerifyPreviewTokenResult =  | { valid: true; payload: PreviewTokenPayload }  | { valid: false; error: "invalid" | "expired" | "malformed" | "none" };
+```
+
+### `generatePreviewToken(options)` <a id="generatepreviewtokenoptions"></a>
+[Section titled “generatePreviewToken(options)”](#generatepreviewtokenoptions)
+
+Generate a token without building a URL.
+**Options:**
+- `contentId` — Content ID in format `collection:id`
+- `expiresIn` — Token validity duration (default: `"1h"`)
+- `secret` — Signing secret
+
+**Returns:** `Promise<string>`

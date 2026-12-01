@@ -1,0 +1,147 @@
+---
+title: Settings | EmDash
+source_url: https://docs.emdashcms.com/plugins/creating-plugins/settings
+tech: emdash
+version: adhoc
+scraped_at: '2026-12-01T01:53:22.337995Z'
+content_hash: 987213b7b7e0b532d6e6c50486d60fdce65e14616629a5bcecfa9263101b7309
+breadcrumbs: []
+parent: null
+order: 70
+license: null
+---
+
+# Settings <a id="_top"></a>
+
+Sandboxed plugins store site-specific configuration through `ctx.settings`. A Block Kit admin page loads the current values, accepts changes, validates them, and writes them through the same plugin-scoped store. Fields declared with `` type: "secret" `` are encrypted before EmDash writes them to the database.
+## Read and write settings <a id="read-and-write-settings"></a>
+[Section titled “Read and write settings”](#read-and-write-settings)
+
+Every hook and route receives this settings interface on `ctx`:
+```typescript
+interface SettingsAccess {  get<T>(key: string): Promise<T | null>;  getVersioned<T>(key: string): Promise<{ value: T; revision: string } | null>;  compareAndSet(key: string, expectedRevision: string | null, value: unknown):    Promise<{ applied: true; revision: string } | { applied: false }>;  compareAndDelete(key: string, expectedRevision: string): Promise<{ applied: boolean }>;  set(key: string, value: unknown): Promise<void>;  delete(key: string): Promise<boolean>;  list(prefix?: string): Promise<Array<{ key: string; value: unknown }>>;}
+```
+
+Settings are namespaced by plugin. Two plugins can use the same key without reading or overwriting each other’s values.
+When concurrent requests can change the same key, use [conditional writes](/plugins/creating-plugins/storage/#conditional-writes) to reject updates based on a stale revision. The same methods work in native plugins and sandboxed plugins.
+Use `ctx.kv` separately for internal state and cached values:
+```mermaid
+block-beta
+columns 3
+  h_0["<b>API</b>"]
+  h_1["<b>Purpose</b>"]
+  h_2["<b>Example</b>"]
+  c_0_0["`ctx.settings`"]
+  c_0_1["User-configurable values"]
+  c_0_2["`apiKey`"]
+  c_1_0["`ctx.kv` with `state:`"]
+  c_1_1["Persistent internal state"]
+  c_1_2["`state:lastSync`"]
+  c_2_0["`ctx.kv` with `cache:`"]
+  c_2_1["Reusable computed or remote data"]
+  c_2_2["`cache:feed`"]
+```
+
+| API | Purpose | Example |
+|---|---|---|
+| `ctx.settings` | User-configurable values | `apiKey` |
+| `ctx.kv` with `state:` | Persistent internal state | `state:lastSync` |
+| `ctx.kv` with `cache:` | Reusable computed or remote data | `cache:feed` |
+
+
+The following calls cover the KV operations:
+```typescript
+const enabled = await ctx.settings.get<boolean>("enabled");await ctx.kv.set("state:lastSync", new Date().toISOString());const deleted = await ctx.kv.delete("cache:feed");const allSettings = await ctx.settings.list();
+```
+
+`get` returns `null` when the key does not exist. `list` returns keys without EmDash’s internal plugin namespace prefix.
+Existing plugins can continue to read `ctx.kv.get("settings:<key>")`. The complete `settings:` KV alias remains supported throughout 1.x. Any removal in a later major version will include a deprecation period and migration guidance. New code should use `ctx.settings`.
+## Add a settings page <a id="add-a-settings-page"></a>
+[Section titled “Add a settings page”](#add-a-settings-page)
+
+Declare the page in `emdash-plugin.jsonc` so it appears in the plugin’s admin navigation:
+*emdash-plugin.jsonc*
+
+```jsonc
+"admin": {  "pages": [{ "path": "/settings", "label": "Settings", "icon": "settings" }],  "settingsSchema": {    "apiKey": { "type": "secret", "label": "API key" },    "enabled": { "type": "boolean", "label": "Enabled", "default": true },    "maxItems": { "type": "number", "label": "Max items", "default": 100 }  }}
+```
+
+The schema tells EmDash which values require encryption. A `secret_input` in Block Kit only masks browser input; it does not mark a stored value as secret by itself.
+`ctx.settings` needs no capability because the host fixes its namespace to the current plugin. Adding a settings field does not expand the plugin’s `declaredAccess` or trigger capability re-consent. An administrator grants the plugin access to a credential by entering it in that plugin’s settings form.
+The plugin must also provide a private route named `admin`. EmDash sends `page_load` when the page opens and `form_submit` when the user submits the form.
+Add `@emdash-cms/blocks` and `zod` to use the response type and validate interactions:
+*Terminal window*
+
+```sh
+pnpm add @emdash-cms/blocks zod
+```
+
+The following route loads three values and writes only validated form fields:
+*src/plugin.ts*
+
+```typescript
+import type { BlockResponse } from "@emdash-cms/blocks";import type { PluginContext, SandboxedPlugin } from "emdash/plugin";import { z } from "zod";
+const interactionSchema = z.discriminatedUnion("type", [  z.object({ type: z.literal("page_load"), page: z.string() }),  z.object({    type: z.literal("form_submit"),    action_id: z.string(),    block_id: z.string().optional(),    values: z.object({      apiKey: z.string().optional(),      enabled: z.boolean(),      maxItems: z.number().int().min(1).max(1000),    }),  }),  z.object({    type: z.literal("block_action"),    action_id: z.string(),    block_id: z.string().optional(),    value: z.unknown().optional(),  }),]);
+const plugin: SandboxedPlugin = {  routes: {    admin: {      handler: async (routeCtx, ctx) => {        const parsed = interactionSchema.safeParse(routeCtx.input);        if (!parsed.success) return { blocks: [] };        const interaction = parsed.data;
+        if (interaction.type === "page_load" && interaction.page === "/settings") {          return renderSettings(ctx);        }
+        if (interaction.type === "form_submit" && interaction.action_id === "save") {          await saveSettings(ctx, interaction.values);          return {            ...(await renderSettings(ctx)),            toast: { message: "Settings saved", type: "success" },          };        }
+        return { blocks: [] };      },    },  },};
+export default plugin;
+async function renderSettings(ctx: PluginContext): Promise<BlockResponse> {  const apiKeyConfigured = (await ctx.settings.get<string>("apiKey")) !== null;  const enabled = (await ctx.settings.get<boolean>("enabled")) ?? true;  const maxItems = (await ctx.settings.get<number>("maxItems")) ?? 100;
+  return {    blocks: [      { type: "header", text: "Plugin settings" },      {        type: "form",        block_id: "settings",        fields: [          {            type: "secret_input",            action_id: "apiKey",            label: "API key",            has_value: apiKeyConfigured,          },          {            type: "toggle",            action_id: "enabled",            label: "Enabled",            initial_value: enabled,          },          {            type: "number_input",            action_id: "maxItems",            label: "Max items",            min: 1,            max: 1000,            initial_value: maxItems,          },        ],        submit: { label: "Save", action_id: "save" },      },    ],  };}
+async function saveSettings(  ctx: PluginContext,  values: { apiKey?: string; enabled: boolean; maxItems: number },) {  if (values.apiKey) await ctx.settings.set("apiKey", values.apiKey);  await ctx.settings.set("enabled", values.enabled);  await ctx.settings.set("maxItems", values.maxItems);}
+```
+
+The submitted values omit the secret until the user edits it, and may contain an empty string if the user focuses and clears the field. `saveSettings` writes a new API key only when the submitted string is non-empty. The page uses `has_value` to show that a saved value exists without returning the value to the browser.
+[Block Kit](/plugins/creating-plugins/block-kit/) is the canonical reference for interactions, blocks, form elements, builders, and conditional fields.
+## Secret values <a id="secret-values"></a>
+[Section titled “Secret values”](#secret-values)
+
+EmDash encrypts `secret` schema fields with AES-GCM. The authenticated data binds each value to its plugin ID and setting key, so copying an envelope to another plugin or key fails decryption. The first key in `EMDASH_ENCRYPTION_KEY` encrypts new writes; EmDash selects older keys by their fingerprint when reading. Missing, wrong, or tampered keys fail closed. Admin responses and host errors do not contain the plaintext. After a plugin reads or writes a secret, the host logger redacts the current and immediately previous exact value for that key from `ctx.log` messages and structured data.
+The plugin still receives the plaintext and can transform it or send it through declared network or email access. Review those capabilities before entering a credential, and never log derived or encoded secret material.
+Existing plaintext values remain readable. Save the value again to replace it with an encrypted envelope. If a secret must not be written to the EmDash database even in encrypted form, use a native plugin backed by a deployment secret or an external credential service. Sandboxed plugins cannot read the host process’s environment or platform bindings.
+Provide a separate, deliberate action if users need to clear a secret. Treating an empty masked field as deletion can erase a working credential when a user saves an unrelated setting.
+## Default values and upgrades <a id="default-values-and-upgrades"></a>
+[Section titled “Default values and upgrades”](#default-values-and-upgrades)
+
+Apply defaults when reading a key so existing installations receive a new setting without a migration:
+```typescript
+const enabled = (await ctx.settings.get<boolean>("enabled")) ?? true;const maxItems = (await ctx.settings.get<number>("maxItems")) ?? 100;
+```
+
+You can persist initial values during installation. Initialize only missing keys so an install hook does not overwrite settings or other data on an existing site:
+```typescript
+hooks: {  "plugin:install": async (_event, ctx) => {    if ((await ctx.settings.get<boolean>("enabled")) === null) {      await ctx.settings.set("enabled", true);    }    if ((await ctx.settings.get<number>("maxItems")) === null) {      await ctx.settings.set("maxItems", 100);    }  },},
+```
+
+EmDash runs `plugin:install` for a plugin with no recorded installation state. Successful initialization is recorded, and a new plugin version does not rerun the hook.
+For config-declared sandboxed plugins, missing state can also cause install to run on an existing site after an upgrade. If the sandbox becomes unavailable before activation completes, the next boot runs install again, even if it previously succeeded. Before upgrading, check that install hooks are idempotent and preserve existing settings and data by initializing only missing keys, as in the example above.
+Keep the read-time fallback for new settings, or initialize missing keys idempotently during `plugin:activate`.
+## Choose KV or storage <a id="choose-kv-or-storage"></a>
+[Section titled “Choose KV or storage”](#choose-kv-or-storage)
+
+```mermaid
+block-beta
+columns 2
+  h_0["<b>Data</b>"]
+  h_1["<b>Use</b>"]
+  c_0_0["Small user-configurable values"]
+  c_0_1["`ctx.settings`"]
+  c_1_0["Small internal state or cursors"]
+  c_1_1["`ctx.kv` with a `state:` prefix"]
+  c_2_0["Queryable records such as submissions or logs"]
+  c_2_1["A declared `ctx.storage` collection"]
+  c_3_0["Content edited through the regular EmDash editor"]
+  c_3_1["A site content collection"]
+```
+
+| Data | Use |
+|---|---|
+| Small user-configurable values | `ctx.settings` |
+| Small internal state or cursors | `ctx.kv` with a `state:` prefix |
+| Queryable records such as submissions or logs | A declared `ctx.storage` collection |
+| Content edited through the regular EmDash editor | A site content collection |
+
+
+KV supports direct key access and prefix listing, but it has no field queries or indexes. [Storage](/plugins/creating-plugins/storage/) provides document collections with indexed filtering, ordering, counting, and pagination.
+Native plugins can instead declare `admin.settingsSchema` inside `definePlugin()` and let EmDash generate the form. See [Your first native plugin](/plugins/creating-native-plugins/your-first-native-plugin/) for that format.

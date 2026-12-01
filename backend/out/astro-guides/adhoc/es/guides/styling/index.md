@@ -1,0 +1,658 @@
+---
+title: Estilos y CSS | Docs
+source_url: https://docs.astro.build/es/guides/styling
+tech: astro-guides
+version: adhoc
+scraped_at: '2026-11-30T21:39:41.607549Z'
+content_hash: 66c6d1b119f8017ffd4780e0ac4c9cde9225fb6b85be54e41e1abc22df078815
+breadcrumbs: []
+parent: null
+order: 156
+license: null
+source_type: file
+extracted_at: '2026-11-30T21:39:41.607549+00:00'
+---
+
+# Estilos y CSS <a id="_top"></a>
+
+Astro fue diseñado para que estilar y escribir CSS sea pan comido. Escribe tu propio CSS directamente dentro de un componente de Astro o importa tu biblioteca de CSS favorita como [Tailwind](/es/guides/integrations-guide/tailwind/). También es compatible con lenguajes de estilo avanzados como [Sass](https://sass-lang.com/) y [Less](https://lesscss.org/).
+## Estilando en Astro <a id="estilando-en-astro"></a>
+[Sección titulada «Estilando en Astro»](#estilando-en-astro)
+
+Estilar un componente de Astro es tan fácil como agregar una etiqueta `<style>` a tu componente o plantilla de página. Cuando colocas una etiqueta `<style>` dentro de un componente de Astro, Astro detectará el CSS e incluirá tus estilos automáticamente.
+*src/components/MyComponent.astro*
+
+```text
+<style>  h1 { color: red; }</style>
+```
+
+### Estilos locales <a id="estilos-locales"></a>
+[Sección titulada «Estilos locales»](#estilos-locales)
+
+Las reglas de CSS en Astro `<style>` tienen **un alcance local de forma predeterminada**. Los estilos con alcance local se compilan para que sólo se apliquen al HTML escrito dentro de ese mismo componente. El CSS escrito dentro de un componente de Astro se encapsula automáticamente dentro del mismo.
+Este CSS:
+*src/pages/index.astro*
+
+```text
+<style>  h1 {    color: red;  }
+  .text {    color: blue;  }</style>
+```
+
+Se compila en esto:
+```text
+<style>  h1[data-astro-cid-hhnqfkh6] {    color: red;  }
+  .text[data-astro-cid-hhnqfkh6] {    color: blue;  }</style>
+```
+
+Los estilos locales no se filtran y no afectarán al resto de tu sitio web. En Astro, está bien usar selectores de baja especificidad como `` h1 {} `` o `` p {} `` porque se compilarán con alcance local en el resultado final.
+Los estilos locales tampoco se aplicarán a otros componentes de Astro contenidos dentro del maquetado. Si necesitas estilar un componente hijo, considera envolver ese componente en un `<div>` (u otro elemento) que luego puedas estilar.
+La especificidad de los estilos locales se conserva, lo que les permite convivir junto con otros archivos o librerías de CSS y, al mismo tiempo, conservar el encapsulamiento que impide que los estilos se filtren fuera del componente.
+### Estilos globales <a id="estilos-globales"></a>
+[Sección titulada «Estilos globales»](#estilos-globales)
+
+Si bien recomendamos estilos locales para la mayoría de los componentes, eventualmente puedes encontrar una razón válida para escribir CSS global. Puedes desactivar el CSS con alcance local predeterminado con el atributo `` <style is:global> ``.
+*src/components/GlobalStyles.astro*
+
+```text
+<style is:global>  /* Global, entregada tal como está al navegador.     Se aplica a todas las etiquetas <h1> de tu sitio web. */  h1 { color: red; }</style>
+```
+
+También puedes mezclar reglas de CSS globales y locales en la misma etiqueta `<style>` usando el selector `:global()`. Esto se convierte en un patrón poderoso para aplicar estilos CSS a los elementos hijos de tu componente.
+*src/components/MixedStyles.astro*
+
+```text
+<style>  /* Con alcance solo a este componente */  h1 { color: red; }  /* Mixta: se aplica solo a los elementos `h1` hijos. */  article :global(h1) {    color: blue;  }</style><h1>Título</h1><article><slot /></article>
+```
+
+Esta es una excelente manera de estilar cosas como artículos de blog o documentos con contenido basado en CMS donde el contenido vive fuera de Astro. Pero ten cuidado: los problemas relacionados a componentes cuyo estilo depende del componente padre pueden volverse difíciles de solucionar.
+Los estilos locales deben usarse con la mayor frecuencia posible. Los estilos globales deben usarse solo cuando sea necesario.
+### Combinando clases con `class:list` <a id="combinando-clases-con-classlist"></a>
+[Sección titulada «Combinando clases con class:list»](#combinando-clases-con-classlist)
+
+Si necesitas combinar clases sobre un elemento dinámicamente, puedes usar el atributo `class:list` en archivos `.astro`.
+*src/components/ClassList.astro*
+
+```text
+---const { isRed } = Astro.props;---<!-- Si `isRed` es verdadero, la clase será "box red". --><!-- Si `isRed` es falso, la clase será "box". --><div class:list={['box', { red: isRed }]}><slot /></div><style>  .box { border: 1px solid blue; }  .red { border-color: red; }</style>
+```
+Visita nuestra página [referencia de directivas](/es/reference/directives-reference/#classlist) para aprender más sobre `class:list`.
+
+### Variables de CSS <a id="variables-de-css"></a>
+[Sección titulada «Variables de CSS»](#variables-de-css)
+
+
+	**Agregado en:**
+	`astro@0.21.0`
+La etiqueta `<style>` de Astro puede hacer referencia a cualquier variable CSS disponible en la página. También puedes pasar variables CSS directamente desde el frontmatter de tu componente usando la directiva `define:vars`.
+*src/components/DefineVars.astro*
+
+```text
+---const foregroundColor = 'rgb(221 243 228)';const backgroundColor = 'rgb(24 121 78)';---<style define:vars={{ foregroundColor, backgroundColor }}>  h1 {    background-color: var(--backgroundColor);    color: var(--foregroundColor);  }</style><h1>Hola</h1>
+```
+Consulta nuestra página de [referencia de directivas](/es/reference/directives-reference/#definevars) para obtener más información sobre `define:vars`.
+
+### Pasando una `class` a un componente hijo <a id="pasando-una-class-a-un-componente-hijo"></a>
+[Sección titulada «Pasando una class a un componente hijo»](#pasando-una-class-a-un-componente-hijo)
+
+En Astro, los atributos HTML tales como `class` no se pasan automáticamente a los componentes hijos.
+En cambio, debes aceptar una prop `class` en el componente hijo y aplicársela al elemento raíz. Al desestructurar las props debes renombrarlo, porque `class` es una [palabra clave (o reservada)](https://developer.mozilla.org/es/docs/Web/JavaScript/Reference/Lexical_grammar#palabras_clave) en JavaScript.
+Usando la estrategia por defecto de estilo con ámbito, también debes pasar el atributo `data-astro-cid-*`. Puedes hacer esto pasando el `...rest` de las props al componente. Si has cambiado `scopedStyleStrategy` a `'class'` o `'where'`, la prop `...rest` no es necesaria.
+*src/components/MyComponent.astro*
+
+```text
+---const { class: className, ...rest } = Astro.props;---<div class={className} {...rest}>  <slot/></div>
+```
+
+*src/pages/index.astro*
+
+```text
+---import MyComponent from '../components/MyComponent.astro';---<style>  .red {    color: red;  }</style><MyComponent class="red">¡Esto será rojo!</MyComponent>
+```
+
+### Estilos en línea <a id="estilos-en-línea"></a>
+[Sección titulada «Estilos en línea»](#estilos-en-línea)
+
+Puedes estilar elementos HTML en línea utilizando el atributo `style`. Esto puede ser un string CSS o un objeto de propiedades CSS.
+*src/pages/index.astro*
+
+```text
+// Estos son equivalentes:<p style={{ color: "brown", textDecoration: "underline" }}>My text</p><p style="color: brown; text-decoration: underline;">My text</p>
+```
+
+## Estilos externos <a id="estilos-externos"></a>
+[Sección titulada «Estilos externos»](#estilos-externos)
+
+Hay dos formas de resolver hojas de estilo globales externas: la primera es usando una importación ESM para archivos ubicados dentro de `src/`, y la segunda es usando la URL absoluta para archivos ubicados en la carpeta `public/`, o alojados fuera de tu proyecto.
+Lee más sobre el uso de [archivos estáticos](/es/guides/imports/) ubicados en `public/` o `src/`.
+### Importando una hoja de estilo local <a id="importando-una-hoja-de-estilo-local"></a>
+[Sección titulada «Importando una hoja de estilo local»](#importando-una-hoja-de-estilo-local)
+
+Puedes importar hojas de estilo en el script de tu componente de Astro utilizando la sintaxis de importación ESM. Las importaciones de CSS funcionan como [cualquier otra importación ESM en un componente de Astro](/es/basics/astro-components/#script-de-un-componente), deben referenciarse usando **la ruta relativa al componente** y deben estar escritas en la **parte superior** del script de su componente, con cualquier otra importación.
+*src/pages/index.astro*
+
+```text
+---// Astro empaquetará y optimizará este CSS automáticamente// Esto también funciona para archivos de preprocesadores como .scss, .styl, etc.import '../styles/utils.css';---<html><!-- Tu página aquí --></html>
+```
+
+Usar `import` con CSS a través de ESM es compatible con cualquier archivo JavaScript, incluidos los componentes JSX como React y Preact. Esto puede ser útil para escribir estilos granulares por componente para tus componentes de React.
+### Importando una hoja de estilos desde un paquete npm <a id="importando-una-hoja-de-estilos-desde-un-paquete-npm"></a>
+[Sección titulada «Importando una hoja de estilos desde un paquete npm»](#importando-una-hoja-de-estilos-desde-un-paquete-npm)
+
+Es posible que también necesites cargar hojas de estilos desde un paquete npm externo. Esto es especialmente común para utilidades como [Open Props](https://open-props.style/). Si tu paquete **recomienda usar una extensión de archivo** (es decir, `package-name/styles.css` en lugar de `package-name/styles`), esto debería funcionar como cualquier hoja de estilo local:
+*src/pages/random-page.astro*
+
+```text
+---import 'package-name/styles.css';---<html><!-- Tu página aquí --></html>
+```
+
+Si tu paquete ***no* sugiere usar una extensión de archivo** (es decir, `package-name/styles`), ¡primero deberás actualizar tu configuración de Astro!
+Digamos que estás importando un archivo CSS desde `package-name` llamado `normalize` (con la extensión de archivo omitida). Para asegurarnos de que podamos prerenderizar tu página correctamente, agrega `package-name` [al array `vite.ssr.noExternal`](https://vite.dev/config/ssr-options.html#ssr-noexternal):
+*astro.config.mjs*
+
+```js
+import { defineConfig } from 'astro/config';
+export default defineConfig({  vite: {    ssr: {      noExternal: ['package-name'],    }  }})
+```
+
+Ahora, puedes importar `package-name/normalize`. Esto será incluido y optimizado por Astro como cualquier otra hoja de estilos local.
+*src/pages/random-page.astro*
+
+```text
+---import 'package-name/normalize';---<html><!-- Tu página aquí --></html>
+```
+
+### Carga una hoja de estilos a través de etiquetas de “link” <a id="carga-una-hoja-de-estilos-a-través-de-etiquetas-de-link"></a>
+[Sección titulada «Carga una hoja de estilos a través de etiquetas de “link”»](#carga-una-hoja-de-estilos-a-través-de-etiquetas-de-link)
+
+También puedes usar la etiqueta `<link>` para cargar una hoja de estilos en la página. Esta deberá ser una ruta URL absoluta a un archivo CSS ubicado en la carpeta `/public`, o una URL a un sitio web externo. Los valores href relativos en `<link>` no son compatibles.
+*src/pages/index.astro*
+
+```text
+<head>  <!-- Local: /public/styles/global.css -->  <link rel="stylesheet" href="/styles/global.css" />  <!-- Externo -->  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.24.1/themes/prism-tomorrow.css" /></head>
+```
+
+Debido a que este método utiliza la carpeta `public/`, se salta el procesamiento, empaquetado y las optimizaciones de CSS que proporciona Astro. Si necesitas estas transformaciones, utiliza el método anterior [importando una hoja de estilo local](#importando-una-hoja-de-estilo-local).
+## Orden de Cascada <a id="orden-de-cascada"></a>
+[Sección titulada «Orden de Cascada»](#orden-de-cascada)
+
+En ocasiones, los componentes de Astro deberán evaluar múltiples fuentes de CSS. Por ejemplo, tu componente podría importar una hoja de estilos CSS, incluir su propia etiqueta `<style>`, *y* ser renderizado dentro de un layout que importa CSS.
+Cuando se aplican reglas conflictivas de CSS a un mismo elemento, los navegadores usan primero la *especificidad* y después el *orden de aparición* para determinar qué valor mostrar.
+Si una regla es más *específica* que otra, no importa dónde aparezca la regla de CSS, su valor tendrá prioridad:
+*src/components/MiComponente.astro*
+
+```text
+<style>  h1 { color: red }  div > h1 {    color: purple  }</style><div>  <h1>    ¡Este encabezado será morado!  </h1></div>
+```
+
+Si dos reglas tienen la misma especificidad, entonces el *orden de aparición* es evaluado, y el último valor de la regla tomará prioridad:
+*src/components/MiComponente.astro*
+
+```text
+<style>  h1 { color: purple }  h1 { color: red }</style><div>  <h1>    ¡Este encabezado será rojo!  </h1></div>
+```
+
+Las reglas de CSS de Astro son evaluadas en este orden de aparición:
+- **etiquetas `<link>` dentro de la etiqueta head** (prioridad más baja)
+- **estilos importados**
+- **estilos locales** (prioridad más alta)
+
+### Estilos locales <a id="estilos-locales-1"></a>
+[Sección titulada «Estilos locales»](#estilos-locales-1)
+
+Dependiendo del valor que elijas para [`scopedStyleStrategy` (EN)](/es/reference/configuration-reference/#scopedstylestrategy), los estilos con alcance (scoped styles) pueden o no aumentar la [especificidad de la columna CLASS](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Specificity#class_column).
+Sin embargo, los [estilos con alcance](#estilos-locales) siempre aparecerán al final en el orden de aparición. Por lo tanto, estos estilos tendrán prioridad sobre otros estilos con la misma especificidad. Por ejemplo, si importas una hoja de estilos que entra en conflicto con un estilo con alcance, se aplicará el valor del estilo con alcance:
+*src/components/hazlo-morado.css*
+
+```css
+h1 {  color: purple;}
+```
+
+*src/components/MiComponente.astro*
+
+```text
+---import './hazlo-morado.css';---<style>  h1 { color: red }</style><div>  <h1>    ¡Este encabezado será rojo!  </h1></div>
+```
+
+Los estilos con alcance serán sobrescritos si el estilo importado es más específico. El estilo con mayor especificidad tendrá prioridad sobre el estilo con alcance:
+*src/components/hazlo-morado.css*
+
+```css
+#intro {  color: purple;}
+```
+
+*src/components/MyComponent.astro*
+
+```text
+---import './hazlo-morado.css';---<style>  h1 { color: red }</style><div>  <h1 id="intro">    ¡Este encabezado será morado!  </h1></div>
+```
+
+### Orden de importación <a id="orden-de-importación"></a>
+[Sección titulada «Orden de importación»](#orden-de-importación)
+
+Cuando importas múltiples hojas de estilo en un componente de Astro, las reglas de CSS son evaluadas en el orden en que son importadas. Una mayor especificidad siempre determinará qué estilos mostrar, no importa cuándo es evaluado el CSS. Pero, cuando haya estilos conflictivos que tengan la misma especificidad, el *último estilo importado* gana:
+*src/components/hazlo-morado.css*
+
+```css
+div > h1 {  color: purple;}
+```
+
+*src/components/hazlo-verde.css*
+
+```css
+div > h1 {  color: green;}
+```
+
+*src/components/MiComponente.astro*
+
+```text
+---import './hazlo-verde.css';import './hazlo-morado.css';---<style>  h1 { color: red }</style><div>  <h1>    ¡Este encabezado será morado!  </h1></div>
+```
+
+Mientras que las etiquetas `<style>` son locales y solo aplican al componente donde se las declara, puede “filtrarse” CSS *importado* a otros componentes. Al importar un componente se aplica cualquier CSS que este importe, incluso si el componente nunca es usado:
+*src/components/ComponenteMorado.astro*
+
+```text
+---import './hazlo-morado.css';---<div>  <h1>Yo importo CSS morado.</h1></div>
+```
+
+*src/components/MiComponente.astro*
+
+```text
+---import './hazlo-verde.css';import ComponenteMorado from './ComponenteMorado.astro';---<style>  h1 { color: red }</style><div>  <h1>    ¡Este encabezado será morado!  </h1></div>
+```
+
+### Etiquetas link <a id="etiquetas-link"></a>
+[Sección titulada «Etiquetas link»](#etiquetas-link)
+
+Las hojas de estilo cargadas mediante [etiquetas link](#carga-una-hoja-de-estilos-a-trav%C3%A9s-de-etiquetas-de-link) son evaluadas en orden, antes que cualquier otro estilo en un archivo de Astro. Por lo tanto, esos estilos tendrán menor importancia que las hojas de estilo importadas y los estilos locales:
+*src/pages/index.astro*
+
+```text
+---import '../components/hazlo-morado.css';---
+<html lang="en">  <head>    <meta charset="utf-8" />    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />    <meta name="viewport" content="width=device-width" />    <meta name="generator" content={Astro.generator} />    <title>Astro</title>    <link rel="stylesheet" href="/styles/hazlo-azul.css" />  </head>  <body>    <div>      <h1>Esto será morado</h1>    </div>  </body></html>
+```
+
+## Tailwind <a id="tailwind"></a>
+[Sección titulada «Tailwind»](#tailwind)
+
+Astro incluye soporte para añadir librerías, herramientas y frameworks CSS populares a tu proyecto, como [Tailwind](https://tailwindcss.com) y más.
+Astro soporta tanto Tailwind 3 como 4. Puedes [agregar soporte para Tailwind 4 mediante un plugin de Vite](#agregar-tailwind-4) a tu proyecto con un comando CLI, o instalar las dependencias heredadas manualmente para añadir [soporte para Tailwind 3 mediante una integración de Astro](#soporte-antiguo-para-tailwind-3).
+Para [actualizar tu proyecto Astro de Tailwind 3 a 4](#actualizar-de-tailwind-3) necesitarás tanto agregar soporte para Tailwind 4 como eliminar el soporte heredado de Tailwind 3.
+### Agregar Tailwind 4 <a id="agregar-tailwind-4"></a>
+[Sección titulada «Agregar Tailwind 4»](#agregar-tailwind-4)
+
+En Astro `>=5.2.0`, usa el comando `` astro add tailwind `` de tu gestor de paquetes para instalar el plugin oficial de Tailwind para Vite. Para agregar soporte de Tailwind 4 en versiones anteriores de Astro, sigue las [instrucciones en la documentación de Tailwind](/es/guides/integrations-guide/tailwind/) para agregar manualmente el plugin `@tailwindcss/vite` de Vite.
+- 
+							[
+								
+								npm
+							](#tab-panel-0-0)
+						
+- 
+							[
+								
+								pnpm
+							](#tab-panel-0-1)
+						
+- 
+							[
+								
+								Yarn
+							](#tab-panel-0-2)
+						
+
+*Ventana de terminal*
+
+```shell
+npx astro add tailwind
+```
+
+*Ventana de terminal*
+
+```shell
+pnpm astro add tailwind
+```
+
+*Ventana de terminal*
+
+```shell
+yarn astro add tailwind
+```
+
+Luego, importa `tailwindcss` en `src/styles/global.css` (o en otro archivo CSS de tu elección) para que las clases de Tailwind estén disponibles en tu proyecto Astro. Este archivo, incluyendo la importación, se creará por defecto si usaste el comando `` astro add tailwind `` para instalar el plugin de Vite.
+*src/styles/global.css*
+
+```css
+@import "tailwindcss";
+```
+
+Importa este archivo en las páginas donde quieras que se aplique Tailwind. Esto se hace comúnmente en un componente de layout para que los estilos de Tailwind puedan usarse en todas las páginas que comparten ese layout:
+*src/layouts/Layout.astro*
+
+```text
+---import '../styles/global.css';---
+```
+
+### Actualizar de Tailwind 3 <a id="actualizar-de-tailwind-3"></a>
+[Sección titulada «Actualizar de Tailwind 3»](#actualizar-de-tailwind-3)
+
+Sigue los pasos para actualizar un proyecto Astro existente que use Tailwind v3 (con la integración `@astrojs/tailwind`) a Tailwind 4 (usando [el plugin `@tailwindcss/vite`](https://tailwindcss.com/docs/installation/framework-guides/astro)).
+1. [Agrega soporte para Tailwind 4 a tu proyecto](#agregar-tailwind-4) mediante la CLI para la versión más reciente de Astro, o añadiendo el plugin de Vite manualmente.
+2. Desinstala la integración `@astrojs/tailwind` de tu proyecto:
+
+
+
+
+	
+				
+					
+							[
+								
+								npm
+							](#tab-panel-1-0)
+						
+							[
+								
+								pnpm
+							](#tab-panel-1-1)
+						
+							[
+								
+								Yarn
+							](#tab-panel-1-2)
+						
+				
+			
+	
+	
+	
+		Ventana de terminal`` npm uninstall @astrojs/tailwind ``
+	
+
+	
+	
+		Ventana de terminal`` pnpm remove @astrojs/tailwind ``
+	
+
+	
+	
+		Ventana de terminal`` yarn remove @astrojs/tailwind ``
+3. Elimina la integración `@astrojs/tailwind` de tu archivo `astro.config.mjs`:
+
+*astro.config.mjs*
+
+```js
+import { defineConfig } from 'astro/config';import tailwind from '@astrojs/tailwind';
+export default defineConfig({  // ...  integrations: [tailwind()],  // ...});
+```
+4. Luego, actualiza tu proyecto siguiendo la [guía de actualización a la versión 4 de Tailwind](https://tailwindcss.com/docs/upgrade-guide#changes-from-v3).
+
+## Soporte antiguo para Tailwind 3 <a id="soporte-antiguo-para-tailwind-3"></a>
+[Sección titulada «Soporte antiguo para Tailwind 3»](#soporte-antiguo-para-tailwind-3)
+
+Para agregar (o mantener) soporte para Tailwind 3, necesitarás tener instalados tanto `tailwindcss@3` como la integración oficial de Astro para Tailwind, `@astrojs/tailwind`. La instalación manual de estas dependencias se usa solo para compatibilidad con el antiguo Tailwind 3, y no es necesaria para Tailwind 4. También necesitarás una [configuración antigua de Tailwind](https://v3.tailwindcss.com/docs/configuration#creating-your-configuration-file):
+1. Instala Tailwind y la integración de Astro para Tailwind en las dependencias de tu proyecto usando el gestor de paquetes que prefieras:
+
+
+
+
+	
+				
+					
+							[
+								
+								npm
+							](#tab-panel-2-0)
+						
+							[
+								
+								pnpm
+							](#tab-panel-2-1)
+						
+							[
+								
+								Yarn
+							](#tab-panel-2-2)
+						
+				
+			
+	
+	
+	
+		Ventana de terminal`` npm install tailwindcss@3 @astrojs/tailwind ``
+	
+
+	
+	
+		Ventana de terminal`` pnpm add tailwindcss@3 @astrojs/tailwind ``
+	
+
+	
+	
+		Ventana de terminal`` yarn add tailwindcss@3 @astrojs/tailwind ``
+2. Importa la integración en tu archivo `astro.config.mjs` y agrégala al arreglo `integrations[]`:
+
+*astro.config.mjs*
+
+```js
+import { defineConfig } from 'astro/config';import tailwind from '@astrojs/tailwind';
+export default defineConfig({  // ...  integrations: [tailwind()],  // ...});
+```
+3. Crea un archivo `tailwind.config.mjs` en el directorio raíz de tu proyecto. Puedes usar el siguiente comando para generar un archivo de configuración básico:
+
+
+
+
+	
+				
+					
+							[
+								
+								npm
+							](#tab-panel-3-0)
+						
+							[
+								
+								pnpm
+							](#tab-panel-3-1)
+						
+							[
+								
+								Yarn
+							](#tab-panel-3-2)
+						
+				
+			
+	
+	
+	
+		Ventana de terminal`` npx tailwindcss init ``
+	
+
+	
+	
+		Ventana de terminal`` pnpm dlx tailwindcss init ``
+	
+
+	
+	
+		Ventana de terminal`` yarn dlx tailwindcss init ``
+4. Agrega la siguiente configuración básica a tu archivo `tailwind.config.mjs`:
+
+*tailwind.config.mjs*
+
+```ts
+/** @type {import('tailwindcss').Config} */export default {  content: ['./src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}'],  theme: {    extend: {},  },  plugins: [],};
+```
+![](/houston_chef.webp)
+**Receta relacionada:**
+[
+					Estilar Markdown renderizado con Tailwind Typography 
+				](/es/recipes/tailwind-rendered-markdown/)
+
+## Preprocesadores CSS <a id="preprocesadores-css"></a>
+[Sección titulada «Preprocesadores CSS»](#preprocesadores-css)
+
+Astro es compatible con preprocesadores de CSS como [Sass](https://sass-lang.com/), [Stylus](https://stylus-lang.com/) y [Less](https://lesscss.org/) usando [Vite](https://vite.dev/guide/features.html#css-pre-processors).
+### Sass y SCSS <a id="sass-y-scss"></a>
+[Sección titulada «Sass y SCSS»](#sass-y-scss)
+
+*Ventana de terminal*
+
+```shell
+npm install sass
+```
+
+Usa `` <style lang="scss"> `` o `` <style lang="sass"> `` en los archivos `.astro`.
+### Stylus <a id="stylus"></a>
+[Sección titulada «Stylus»](#stylus)
+
+*Ventana de terminal*
+
+```shell
+npm install stylus
+```
+
+Usa `` <style lang="styl"> `` o `` <style lang="stylus"> `` en los archivos `.astro`.
+### Less <a id="less"></a>
+[Sección titulada «Less»](#less)
+
+*Ventana de terminal*
+
+```shell
+npm install less
+```
+
+Usa `` <style lang="less"> `` en los archivos `.astro`.
+### LightningCSS <a id="lightningcss"></a>
+[Sección titulada «LightningCSS»](#lightningcss)
+
+*Ventana de terminal*
+
+```shell
+npm install lightningcss
+```
+
+Actualiza tu configuración de `vite` en `astro.config.mjs`:
+*astro.config.mjs*
+
+```js
+import { defineConfig } from 'astro/config';
+export default defineConfig({  vite: {    css: {      transformer: 'lightningcss',    }  }});
+```
+
+### En componentes de framework <a id="en-componentes-de-framework"></a>
+[Sección titulada «En componentes de framework»](#en-componentes-de-framework)
+
+¡También puedes usar todos los preprocesadoress de CSS anteriores dentro de los frameworks de JS! Asegúrate de seguir los patrones que recomienda cada framework:
+- **React** / **Preact**: `` import Styles from './styles.module.scss'; ``
+- **Vue**: `` <style lang="scss"> ``
+- **Svelte**: `` <style lang="scss"> ``
+
+## PostCSS <a id="postcss"></a>
+[Sección titulada «PostCSS»](#postcss)
+
+Astro viene con PostCSS incluido como parte de [Vite](https://vite.dev/guide/features.html#postcss). Para configurar PostCSS para tu proyecto, crea un archivo `postcss.config.cjs` en la raíz del proyecto. Puedes importar complementos usando `require()` después de instalarlos (por ejemplo, `` npm install autoprefixer ``).
+*postcss.config.cjs*
+
+```js
+module.exports = {  plugins: [    require('autoprefixer'),    require('cssnano'),  ],};
+```
+
+## Frameworks y librerías <a id="frameworks-y-librerías"></a>
+[Sección titulada «Frameworks y librerías»](#frameworks-y-librerías)
+
+### 📘 React / Preact <a id="-react--preact"></a>
+[Sección titulada «📘 React / Preact»](#-react--preact)
+
+Los archivos `.jsx` son compatibles con los módulos CSS y CSS globales. Para habilitar el primero, usa la extensión `.module.css` (o `.module.scss`/`.module.sass` si usas Sass).
+*src/components/MyReactComponent.jsx*
+
+```jsx
+import './global.css'; // incluye CSS globalimport Styles from './styles.module.css'; // Utiliza módulos CSS (¡debe terminar en `.module.css`, `.module.scss` o `.module.sass`!)
+```
+
+### 📗 Vue <a id="-vue"></a>
+[Sección titulada «📗 Vue»](#-vue)
+
+Vue en Astro es compatible con los mismos métodos que `vue-loader`:
+- [vue-loader - Scoped CSS](https://vue-loader.vuejs.org/guide/scoped-css.html)
+- [vue-loader - CSS Modules](https://vue-loader.vuejs.org/guide/css-modules.html)
+
+### 📕 Svelte <a id="-svelte"></a>
+[Sección titulada «📕 Svelte»](#-svelte)
+
+Svelte en Astro también funciona exactamente como se espera: [Svelte Styling Docs](https://svelte.dev/docs#component-format-style).
+## Estilando Markdown <a id="estilando-markdown"></a>
+[Sección titulada «Estilando Markdown»](#estilando-markdown)
+
+Cualquier método de estilo en Astro está disponible para un [componente de diseño de Markdown](/es/basics/layouts/#plantillas-de-markdown), pero métodos diferentes tendrán efectos de estilo diferentes en tu página.
+Puedes aplicar estilos globales a tu contenido de Markdown agregando [hojas de estilo importadas](#estilos-externos) a la plantilla que envuelve el contenido de tu página. También es posible estilizar tu Markdown con etiquetas [`` <style is:global> ``](#estilos-globales) en el componente de diseño. Ten en cuenta que cualquier estilo agregado está sujeto al [orden de cascada de Astro](#orden-de-cascada), por lo que debes revisar cuidadosamente tu página renderizada para asegurarte de que los estilos se apliquen como se pretende.
+También puedes agregar integraciones de CSS, incluyendo [Tailwind](/es/guides/integrations-guide/tailwind/). Si usas Tailwind, el [plugin de tipografía](https://tailwindcss.com/docs/typography-plugin) puede ser útil para estilar Markdown.
+## Producción <a id="producción"></a>
+[Sección titulada «Producción»](#producción)
+
+### Control de paquetes <a id="control-de-paquetes"></a>
+[Sección titulada «Control de paquetes»](#control-de-paquetes)
+
+Cuando Astro genera tu sitio para desplegarlo en producción, minifica y combina tu CSS en fragmentos. Cada página de tu sitio es un fragmento separado, y además, el CSS que se comparte entre varias páginas se separa en fragmentos adicionales para su reutilización.
+Sin embargo, cuando varias páginas comparten estilos, algunos fragmentos compartidos pueden volverse muy pequeños. Si se enviaran todos por separado, se generarían muchas solicitudes de hojas de estilo y afectarían el rendimiento del sitio. Por lo tanto, de forma predeterminada, Astro solo vinculará aquellos en tu HTML que tengan un tamaño superior a 4 KB como etiquetas `` <link rel="stylesheet"> ``, mientras que incluirá en línea los más pequeños en etiquetas `` <style type="text/css"> ``. Este enfoque proporciona un equilibrio entre el número de solicitudes adicionales y el volumen de CSS que se puede almacenar en caché entre las páginas.
+Puedes configurar el tamaño en el que las hojas de estilo se vincularán externamente (en bytes) utilizando la opción de compilación `assetsInlineLimit` en Vite. Ten en cuenta que esta opción también afecta la inclusión en línea de scripts e imágenes.
+*astro.config.mjs*
+
+```js
+import { defineConfig } from 'astro/config';
+export default defineConfig({  vite: {    build: {      assetsInlineLimit: 1024,    }  }});
+```
+
+Si prefieres que todos los estilos del proyecto sigan siendo externos, puedes configurar la opción de compilación `inlineStylesheets`.
+*astro.config.mjs*
+
+```js
+import { defineConfig } from 'astro/config';
+export default defineConfig({  build: {    inlineStylesheets: 'never'  }});
+```
+
+También puedes establecer esta opción en `'always'`, lo cual incrustará todas las hojas de estilo.
+## Avanzado <a id="avanzado"></a>
+[Sección titulada «Avanzado»](#avanzado)
+
+### Importaciones `?raw` de CSS <a id="importaciones-raw-de-css"></a>
+[Sección titulada «Importaciones ?raw de CSS»](#importaciones-raw-de-css)
+
+Para casos avanzados, el CSS se puede leer directamente desde el disco sin que Astro lo empaquete ni lo optimice. Esto puede ser útil cuando necesitas un control completo sobre algún fragmento de CSS y necesitas omitir el procesamiento automático de CSS de Astro.
+Esto no es recomendable para la mayoría de los usuarios.
+*src/components/RawInlineStyles.astro*
+
+```text
+---// ¡Ejemplo avanzado! No recomendado para la mayoría de los usuarios.import rawStylesCSS from '../styles/main.css?raw';---<style is:inline set:html={rawStylesCSS}></style>
+```
+
+Consulta la [documentación de Vite](https://vite.dev/guide/assets.html#importing-asset-as-string) para obtener más detalles.
+### Importaciones `?url` de CSS <a id="importaciones-url-de-css"></a>
+[Sección titulada «Importaciones ?url de CSS»](#importaciones-url-de-css)
+
+Para casos de uso avanzado, puedes importar una URL de referencia directa a un archivo CSS dentro de la carpeta `src/` de tu proyecto. Esto puede ser útil cuando necesitas un control completo sobre cómo se carga del CSS en la página. Sin embargo, esto evitará la optimización del CSS con el resto de la página.
+Esto no es recomendable para la mayoría de los usuarios. En su lugar, coloque los archivos CSS dentro de `public/` para obtener una ruta URL.
+*src/components/RawStylesUrl.astro*
+
+```text
+---// ¡Ejemplo avanzado! No recomendado para la mayoría de los usuarios.import stylesUrl from '../styles/main.css?url';---<link rel="preload" href={stylesUrl} as="style"><link rel="stylesheet" href={stylesUrl}>
+```
+
+Consulta la [documentación de Vite](https://vite.dev/guide/assets.html#importing-asset-as-url) para obtener más detalles.
+Learn
+[
+		
+		Contribuir
+	](/es/contribute/)
+[
+		
+			
+		
+		Comunidad
+	](https://astro.build/chat)
+[
+		
+		Patrocinador
+	](https://opencollective.com/astrodotbuild)

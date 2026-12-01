@@ -1,0 +1,255 @@
+---
+title: Manage core database migrations | EmDash
+source_url: https://docs.emdashcms.com/deployment/core-migrations
+tech: emdash
+version: adhoc
+scraped_at: '2026-12-01T01:53:23.346882Z'
+content_hash: 9e14e5d7cfbc3d68a9cf2d2f2c06ae4f8b98685c9568d0a9849cab865075ab3f
+breadcrumbs: []
+parent: null
+order: 13
+license: null
+---
+
+# Manage core database migrations <a id="_top"></a>
+
+EmDash core migrations update EmDash’s own tables and the standard columns on content tables. They do not create, remove, or rename your collections and fields; see [Evolving a Deployed Site](/deployment/schema-evolution/) for content-model changes.
+Runtime migration mode defaults to `auto`, so existing deployments keep applying pending core migrations on startup. Deployment-managed migrations let a build migrate its database before new application code receives traffic, then let the runtime verify or trust that deployment step.
+Core migrations are forward-only. They are written so a command can be retried after statements that definitely completed, but an interrupted remote command can leave an ambiguous result. The safe response is to inspect the same database with `` emdash migrate --status ``, not to assume that either the whole migration or none of it ran.
+## Build, migrate, deploy, check <a id="build-migrate-deploy-check"></a>
+[Section titled “Build, migrate, deploy, check”](#build-migrate-deploy-check)
+
+An Astro build or sync writes `.emdash/migrations.json`. This secret-free manifest records the exact EmDash version, ordered migration set, locale configuration, and adapter migration executor used by that build.
+Run these commands from the project whose dependencies produced the manifest. First build and inspect the target.
+*Terminal window*
+
+```bash
+pnpm buildpnpm emdash migrate --status
+```
+
+After confirming that the reported target is the intended database, start the interactive migration. Review the target again at the prompt before confirming. Then deploy the same build and check the deployed schema.
+*Terminal window*
+
+```bash
+pnpm emdash migratepnpm wrangler deploypnpm emdash migrate --check
+```
+
+`` emdash migrate --status `` reports applied, pending, and unknown migrations without changing the database. The plain `` emdash migrate `` command displays the target and asks for confirmation before applying pending migrations.
+`--check` never applies migrations and exits non-zero when known migrations are pending or the database contains migration records unknown to the build. Use `--status` when you want to inspect the same migration sets without check’s non-zero “work required” exit status. The [CLI reference](/reference/cli/#emdash-migrate) distinguishes pending, unknown, confirmation, interruption, and operational exit codes.
+Non-interactive apply and every `--json` apply require `--expected-target-fingerprint`; the command fails if the resolved target does not match. Use these options in automated deployment jobs, not for the interactive workflow above.
+Use `` --manifest path/to/migrations.json `` for a manifest stored elsewhere. For local investigation, `` --from-config [--config astro.config.mjs] `` explicitly evaluates trusted project configuration without running Astro hooks or starting a server. Deployment pipelines should consume the build manifest.
+## Select the database explicitly <a id="select-the-database-explicitly"></a>
+[Section titled “Select the database explicitly”](#select-the-database-explicitly)
+
+The configured adapter contributes secret-free target information to the manifest. Credentials remain in environment variables and are read only by the migration command.
+```mermaid
+block-beta
+columns 4
+  h_0["<b>Adapter</b>"]
+  h_1["<b>Manifest target</b>"]
+  h_2["<b>Default credential variable</b>"]
+  h_3["<b>Useful override</b>"]
+  c_0_0["SQLite"]
+  c_0_1["Database path or `file:` URL"]
+  c_0_2["—"]
+  c_0_3["`` --database ``"]
+  c_1_0["libSQL"]
+  c_1_1["Public URL"]
+  c_1_2["`TURSO_AUTH_TOKEN`"]
+  c_1_3["Configure `migrationAuthTokenEnv`"]
+  c_2_0["PostgreSQL"]
+  c_2_1["Connection variable name"]
+  c_2_2["`DATABASE_URL`"]
+  c_2_3["`` --database-url-env ``"]
+  c_3_0["Cloudflare D1"]
+  c_3_1["Wrangler binding name"]
+  c_3_2["`CLOUDFLARE_API_TOKEN`"]
+  c_3_3["`--d1`, `--account-id`, `--wrangler-config`, `--wrangler-env`"]
+  c_4_0["Hyperdrive"]
+  c_4_1["Primary binding and origin variable name"]
+  c_4_2["Binding-specific direct-origin variable"]
+  c_4_3["Configure `migrationConnectionStringEnv`"]
+```
+
+| Adapter | Manifest target | Default credential variable | Useful override |
+|---|---|---|---|
+| SQLite | Database path or `file:` URL | — | `` --database <path> `` |
+| libSQL | Public URL | `TURSO_AUTH_TOKEN` | Configure `migrationAuthTokenEnv` |
+| PostgreSQL | Connection variable name | `DATABASE_URL` | `` --database-url-env <name> `` |
+| Cloudflare D1 | Wrangler binding name | `CLOUDFLARE_API_TOKEN` | `--d1`, `--account-id`, `--wrangler-config`, `--wrangler-env` |
+| Hyperdrive | Primary binding and origin variable name | Binding-specific direct-origin variable | Configure `migrationConnectionStringEnv` |
+
+
+Relative SQLite paths resolve from the project root, not from the installed EmDash package or the shell’s current subdirectory. PostgreSQL, libSQL, and Hyperdrive target labels omit credentials and URL parameters.
+`` emdash migrate `` reads the credential variables in the table above from the environment of the shell that runs it. It does not load `.env`, `.env.local`, or `.dev.vars`, so a variable stored only in one of those files is reported as missing.
+On D1, the account ID is resolved before the token. If `CLOUDFLARE_ACCOUNT_ID` is stored only in a file and neither `--account-id` nor `account_id` in the selected Wrangler config provides the account, the command fails with `` A valid Cloudflare account ID is required for D1 migrations. `` If the account resolves but `CLOUDFLARE_API_TOKEN` is stored only in a file, the command fails with `` CLOUDFLARE_API_TOKEN is required for D1 migrations. ``
+To use a local file for one command in a POSIX shell such as bash or zsh, export its variables in a subshell:
+*Terminal window*
+
+```bash
+(set -a && . ./.env.local && set +a && pnpm emdash migrate --status --wrangler-config wrangler.jsonc)
+```
+
+The shell runs the file as a script. Its values replace variables of the same name that are already set, `$` and backticks are expanded, and a line that is not valid shell, such as an unquoted value containing spaces, fails or runs as a command. Source only files you trust. The parentheses keep these variables out of your interactive shell.
+## Provision D1 before migrating it <a id="provision-d1-before-migrating-it"></a>
+[Section titled “Provision D1 before migrating it”](#provision-d1-before-migrating-it)
+
+Creating a D1 database and migrating its schema are separate operations. `` emdash migrate `` never creates a missing database.
+1. Provision the database and record its production UUID.
+
+*Terminal window*
+
+```bash
+pnpm wrangler d1 create my-site-production
+```
+2. Add that UUID to the intended binding and environment in `wrangler.jsonc`.
+3. Build the site so the D1 binding is recorded in `.emdash/migrations.json`.
+4. Set the account ID and a scoped API token with D1 Edit permission. Inspect the selected target, then run the interactive migration. Confirm the prompt only when the account and database match the intended production database.
+
+*Terminal window*
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID="..."export CLOUDFLARE_API_TOKEN="..."pnpm emdash migrate \  --status \  --wrangler-config wrangler.jsonc \  --wrangler-env productionpnpm emdash migrate \  --wrangler-config wrangler.jsonc \  --wrangler-env production
+```
+
+You can instead provide `--account-id` with `` --d1 <database-uuid-or-name> ``. Name lookup must resolve to exactly one database. Preview IDs, placeholder IDs, conflicting accounts, and ambiguous bindings fail closed.
+## Configure D1 migrations in CI <a id="configure-d1-migrations-in-ci"></a>
+[Section titled “Configure D1 migrations in CI”](#configure-d1-migrations-in-ci)
+
+EmDash holds a migration lock in the D1 database while it applies migrations, from `` emdash migrate `` and from runtime migrations in `auto` mode alike. A second run that starts while the lock is held waits up to 10 seconds. If the first run finishes in that time, the second run succeeds without applying anything; otherwise, it fails without applying migrations. Run one migration job at a time for an account and database UUID so a second job waits in the CI queue instead of failing.
+Set the following secret and variables in the CI environment:
+- Secret `CLOUDFLARE_API_TOKEN`: a scoped token with D1 Edit permission.
+- Variable `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns the database.
+- Variable `D1_DATABASE_ID`: the production D1 database UUID.
+- Variable `EMDASH_TARGET_FINGERPRINT`: the fingerprint printed by `` emdash migrate --status `` after you have reviewed the account and database locally.
+
+The following GitHub Actions workflow uses those values and keys the concurrency group by both immutable D1 identifiers. Its apply step is non-interactive, so it supplies the reviewed target fingerprint explicitly.
+*.github/workflows/deploy.yml*
+
+```yaml
+name: Deploy
+on:  workflow_dispatch:
+concurrency:  group: emdash-migrations-${{ vars.CLOUDFLARE_ACCOUNT_ID }}-${{ vars.D1_DATABASE_ID }}  cancel-in-progress: false
+jobs:  deploy:    runs-on: ubuntu-latest    steps:      - uses: actions/checkout@v4      - uses: pnpm/action-setup@v4      - uses: actions/setup-node@v4        with:          node-version: 22          cache: pnpm      - run: pnpm install --frozen-lockfile      - run: pnpm build      - name: Inspect EmDash migration target        env:          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}        run: |          pnpm emdash migrate --status --json \            --account-id "${{ vars.CLOUDFLARE_ACCOUNT_ID }}" \            --d1 "${{ vars.D1_DATABASE_ID }}"      - name: Apply EmDash migrations        env:          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}          EMDASH_TARGET_FINGERPRINT: ${{ vars.EMDASH_TARGET_FINGERPRINT }}        run: |          pnpm emdash migrate \            --account-id "${{ vars.CLOUDFLARE_ACCOUNT_ID }}" \            --d1 "${{ vars.D1_DATABASE_ID }}" \            --expected-target-fingerprint "$EMDASH_TARGET_FINGERPRINT"      - run: pnpm wrangler deploy      - name: Check EmDash migrations        env:          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}        run: |          pnpm emdash migrate --check \            --account-id "${{ vars.CLOUDFLARE_ACCOUNT_ID }}" \            --d1 "${{ vars.D1_DATABASE_ID }}"
+```
+
+Update `EMDASH_TARGET_FINGERPRINT` only after reviewing a changed target locally. The fingerprint contains no credential, but changing it without checking the account and database removes the guard against migrating the wrong database.
+## Apply large content migrations from the CLI <a id="apply-large-content-migrations-from-the-cli"></a>
+[Section titled “Apply large content migrations from the CLI”](#apply-large-content-migrations-from-the-cli)
+
+Some core migrations process every content entry and revision, so their work grows with the size of the site. A deployed Cloudflare Worker stops a request when it reaches its subrequest or CPU limit, and on a large site such a migration reaches that limit before it finishes.
+In `auto` mode, a deployed Worker counts the rows first. When the pending migrations of this kind would process more than about 5,000 content entries and revisions, the Worker applies none of the pending migrations and answers requests with a 503 response. The Worker log shows the following error, which names the migration.
+```text
+Pending migration 079_datetime_normalization processes more than 5000 content rows, too many to apply while serving a request. Apply it with `emdash migrate`: https://docs.emdashcms.com/deployment/core-migrations/#apply-large-content-migrations-from-the-cli
+```
+
+Apply the pending migrations from the deployment machine with `` emdash migrate ``, as described in [Build, migrate, deploy, check](#build-migrate-deploy-check). A Worker instance checks again 30 seconds after its last check, so pages return within 30 seconds of the command finishing.
+Node deployments and the development server apply these migrations at startup regardless of size.
+## Release a stuck migration lock <a id="release-a-stuck-migration-lock"></a>
+[Section titled “Release a stuck migration lock”](#release-a-stuck-migration-lock)
+
+A D1 migration run that stops before it releases the migration lock leaves the lock held. This happens when a CI job is cancelled during `` emdash migrate ``, when a Worker in `auto` mode stops during a runtime migration, or when a development server is stopped while it applies migrations. A run that fails with a migration error releases the lock. EmDash does not release a lock it does not hold, because the holder may still be applying migrations or may have stopped partway through one. Until the lock is released, the site cannot apply its pending migrations. Once the lock has been held for more than a minute, a site in `auto` mode answers requests with a 503 response, as `check` mode does while migrations are pending.
+After the lock has been held for more than a minute, `` emdash migrate `` and runtime migrations stop waiting for it and report the following error:
+```text
+The migration lock has been held since 2026-09-01T12:00:00.000Z (lock 1788264000000). A migration may still be running; if none is, check the database and release the lock: https://docs.emdashcms.com/deployment/core-migrations/#release-a-stuck-migration-lock
+```
+
+Taking over or releasing the lock of a remote D1 database uses `` emdash migrate ``, so it needs a build that wrote `.emdash/migrations.json` and an API token with D1 Edit permission, as described in [Provision D1 before migrating it](#provision-d1-before-migrating-it).
+1. Confirm that no migration job, deployment, or other `` emdash migrate `` command is running against the database.
+2. Inspect the lock and the migration sets with the same target options that the migration used.
+
+The report starts with the lock and its id. If the stopped run was applying a migration, that was the first pending migration, and it may be partly applied.
+
+A Worker in `auto` mode can also hold the lock while it applies migrations. Run the command again a minute or more later, and wait instead of taking over the lock while the known applied migrations keep changing.
+
+*Terminal window*
+
+```bash
+pnpm emdash migrate --status
+```
+
+```text
+Migration lock: held since 2026-09-01T12:00:00.000Z (id 1788264000000)
+```
+3. Take over the lock with that id and apply the pending migrations. The command asks you to confirm the target, and it takes over the lock only while the lock still has that id. In a non-interactive shell, add `--expected-target-fingerprint` with the target fingerprint that `--status` printed.
+
+The lock passes straight to this run and is never free in between, so a Worker in `auto` mode cannot take it first. If the apply fails in the first pending migration, treat that migration as left partway through and follow the entry for an ambiguous D1 write in [Troubleshooting](#troubleshooting).
+
+*Terminal window*
+
+```bash
+pnpm emdash migrate --take-over-lock 1788264000000
+```
+
+To free the lock without applying migrations, run `` pnpm emdash migrate --release-lock 1788264000000 `` with the same confirmation. On a site in `auto` mode, a request can take the free lock and start the pending migrations before a later `` emdash migrate `` does, so use `--take-over-lock` there.
+`` emdash migrate `` reaches remote D1 databases only. When the lock is held in the local D1 database of a development server, stop the server and clear the lock with Wrangler, replacing `DB` with the binding name and the number with the lock id from the error.
+*Terminal window*
+
+```bash
+pnpm wrangler d1 execute DB --local --command "UPDATE _emdash_migrations_lock SET is_locked = 0 WHERE is_locked = 1788264000000"
+```
+
+## Hyperdrive connects to the origin <a id="hyperdrive-connects-to-the-origin"></a>
+[Section titled “Hyperdrive connects to the origin”](#hyperdrive-connects-to-the-origin)
+
+Hyperdrive’s migration executor opens a direct PostgreSQL connection to the origin. It does not send migration traffic through Hyperdrive, use the optional cached binding, or inherit private-network reachability from the Worker.
+The deployment runner must be able to reach the origin. Set `migrationConnectionStringEnv` on `hyperdrive()` when the default binding-specific variable is unsuitable, and provide that variable only to the migration job. Keep runtime Hyperdrive credentials and direct-origin deployment credentials separate.
+## Adopt runtime enforcement gradually <a id="adopt-runtime-enforcement-gradually"></a>
+[Section titled “Adopt runtime enforcement gradually”](#adopt-runtime-enforcement-gradually)
+
+The following EmDash integration configuration enables runtime enforcement while retaining automatic migrations in development.
+*astro.config.mjs*
+
+```js
+emdash({  database,  migrations: {    runtime: "check",    dev: "auto",  },});
+```
+
+- `auto` is the backwards-compatible default. Runtime startup checks and applies pending migrations. On a deployed Cloudflare Worker, it leaves [large content migrations](#apply-large-content-migrations-from-the-cli) to `` emdash migrate ``.
+- `check` performs one directional status query and returns 503 before serving a request when known migrations are pending. It tolerates records from a newer compatible build during a rolling deployment. Requests to the image endpoint EmDash installs are still served, because they skip the runtime startup that runs this check.
+- `manual` performs no runtime migration or status query. Use it only after the deployment pipeline applies and checks every build reliably.
+
+`EMDASH_MIGRATIONS_MODE` can override the runtime mode when the same artifact is promoted through multiple environments. Setup and development bypass routes obey the effective mode; they cannot silently migrate behind `check` or `manual`.
+A conservative rollout is `auto` while introducing the deployment job, then `check` after the job is reliable, then `manual` when an external check is enforced for every deployment.
+## Compatibility during rolling deploys <a id="compatibility-during-rolling-deploys"></a>
+[Section titled “Compatibility during rolling deploys”](#compatibility-during-rolling-deploys)
+
+Core migrations follow expand/deploy/contract sequencing. A deployment may temporarily run old and new application isolates against the expanded database, and a backfill may still be in progress. Do not contract a schema until every deployed version has stopped using it.
+Migration `095_plugin_storage_unique_scope` is an exception: older builds can recreate the constraints it replaces. Follow the [plugin storage uniqueness maintenance-window sequence](/deployment/updating/#fixed-plugin-storage-uniqueness) instead of applying that migration in a pre-deploy job while older code serves traffic.
+Unknown applied migration records are tolerated by runtime `check` for this rolling-deployment direction only. The CLI’s exact check reports them and apply refuses to mutate, because the database may be newer or may have a divergent migration history.
+## Rollback boundary <a id="rollback-boundary"></a>
+[Section titled “Rollback boundary”](#rollback-boundary)
+
+Deploying the previous application artifact does not reverse a core migration. Before applying pending migrations, take a restorable database backup and record the application artifact that matches it. If the previous application cannot run against the migrated schema, restore the pre-migration database and application together. Do not delete rows from `_emdash_migrations` or run a migration’s internal `down()` function as an operational rollback.
+## Repair mixed PostgreSQL ownership <a id="repair-mixed-postgresql-ownership"></a>
+[Section titled “Repair mixed PostgreSQL ownership”](#repair-mixed-postgresql-ownership)
+
+Use this runbook when an existing PostgreSQL site has created EmDash objects with more than one owner and later migrations fail with errors such as `` must be owner of table ``. Choose the canonical role that the primary EmDash connection will keep using. Take a restorable database backup and stop application traffic and schema changes before changing ownership.
+Inspect every table in the active schema:
+```sql
+SELECT  n.nspname AS schema_name,  c.relname AS table_name,  pg_get_userbyid(c.relowner) AS ownerFROM pg_class AS cJOIN pg_namespace AS n ON n.oid = c.relnamespaceWHERE n.nspname = current_schema()  AND c.relkind IN ('r', 'p')ORDER BY c.relname;
+```
+
+EmDash objects include `_emdash_*` and `_plugin_*` system tables, `ec_*` collection tables, and unprefixed tables such as `content_taxonomies`, `media`, `options`, `revisions`, and `taxonomies`. In a dedicated EmDash schema, every application table should have the canonical owner.
+EmDash also creates PostgreSQL functions used by media-usage triggers. Inspect function ownership and retain each function’s argument signature for the repair command:
+```sql
+SELECT  n.nspname AS schema_name,  p.proname AS function_name,  pg_get_function_identity_arguments(p.oid) AS arguments,  pg_get_userbyid(p.proowner) AS ownerFROM pg_proc AS pJOIN pg_namespace AS n ON n.oid = p.pronamespaceWHERE n.nspname = current_schema()ORDER BY p.proname, arguments;
+```
+
+Transfer each mismatched object with a superuser or provider role that can change its ownership. Use the real schema, object, role, and function signature from the inventory instead of copying the example names unchanged:
+```sql
+ALTER TABLE emdash.content_taxonomies OWNER TO emdash_app;ALTER TABLE emdash.ec_posts OWNER TO emdash_app;ALTER FUNCTION emdash.emdash_media_usage_capture_work() OWNER TO emdash_app;
+```
+
+Changing a table’s owner also covers its attached indexes, constraints, and triggers, but not independent trigger functions. Repeat both inventory queries until every EmDash table and function reports the canonical owner. Then connect as that role and verify `current_database()`, `current_schema()`, and the migration status before restarting traffic.
+For a non-superuser to transfer ownership, it must own or inherit ownership of the object, be able to `` SET ROLE `` to the new owner, and the new owner must have `CREATE` on the schema. Managed PostgreSQL providers may require their administrative role to perform the transfer.
+## Troubleshooting <a id="troubleshooting"></a>
+[Section titled “Troubleshooting”](#troubleshooting)
+
+- **No migration manifest found.** Build or sync the project first. Use `--manifest` for a non-standard artifact location or explicitly choose `--from-config` for local investigation.
+- **The artifact does not match project EmDash.** Rebuild and deploy the application and manifest together. Run the project’s CLI instead of a global installation.
+- **The target is missing or ambiguous.** Provision it first, then supply an explicit database path, connection-variable name, D1 selector, or selected Wrangler config and environment. EmDash does not guess from unrelated environment variables or bindings.
+- **The target fingerprint changed.** Stop and review the displayed account, environment, database name, UUID, or path. Update the expected fingerprint only after confirming the intended target.
+- **Unknown migration records are present.** Do not delete the records or rerun apply. Confirm that the application artifact is the intended version and investigate whether a newer or divergent build migrated the database.
+- **A D1 write outcome is ambiguous.** Do not replay the migration command. Run `` emdash migrate --status `` against the same account and database UUID, inspect the result, and escalate if the migration stopped part-way through. The exception is `079_datetime_normalization`: when it is the next pending migration, run the migration command again. The datetime normalization continues after the last rows it wrote, or starts over with a full check if the site timezone changed in between.
+- **Datetime normalization requires manual review.** A legacy datetime falls in a repeated or skipped daylight-saving hour in the site’s configured timezone. The error lists each affected content row or revision. Correct those values with an explicit UTC offset, then retry the migration. A first run of the migration writes no datetime until every stored value can be resolved. A run that continues an interrupted normalization skips that check, writes the remaining rows, and then reports the values that need review.
+- **Hyperdrive cannot connect.** Test reachability from the deployment runner to the PostgreSQL origin and verify the direct-origin variable. Worker-to-Hyperdrive connectivity does not prove the runner can reach the origin.
