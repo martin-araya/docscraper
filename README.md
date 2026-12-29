@@ -2,7 +2,7 @@
 
 [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/managed%20with-uv-5C4EE5)](https://docs.astral.sh/uv/)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-1f6feb)](docs/index.md)
 
 Convierte documentacion tecnica en **Markdown de alta fidelidad** y la exporta a
@@ -195,4 +195,7 @@ El workflow `.github/workflows/docs.yml` lo hace automaticamente en cada push a
 
 ## Licencia
 
-Apache License 2.0. Ver [LICENSE](LICENSE).
+Gratis para uso no comercial, con la licencia PolyForm Noncommercial 1.0.0: ver
+[LICENSE](LICENSE). El uso comercial, incluido el interno de una empresa,
+necesita una licencia de pago: ver [COMMERCIAL.md](COMMERCIAL.md) o escribe a
+<martin@tehuti.cl>.

@@ -38,7 +38,7 @@ def test_openapi_info_matches_project(client) -> None:
     assert info.get("version") == __version__
     assert "scrape" in info.get("description", "").lower()
     assert info.get("contact", {}).get("name") == "docscraper"
-    assert info.get("license", {}).get("name") == "MIT"
+    assert info.get("license", {}).get("name") == "PolyForm Noncommercial 1.0.0"
 
 
 def test_openapi_security_schemes(client) -> None:

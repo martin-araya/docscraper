@@ -1,9 +1,11 @@
 [project]
 name = "docscraper"
-version = "0.1.0"
+version = "0.1.1"
 description = "Pipeline to discover, fetch, clean and convert technical documentation to Markdown and export it to Notion"
 requires-python = ">=3.12"
 readme = "README.md"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE"]
 dependencies = [
     "brotli>=1.2.0",
     "commonmark>=0.9.2",

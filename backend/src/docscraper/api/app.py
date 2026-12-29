@@ -58,7 +58,10 @@ def build_openapi_object() -> OpenAPI:
                 "is regenerated from the live app via ``just docs``."
             ),
             contact=Contact(name="docscraper"),
-            license=License(name="MIT"),
+            license=License(
+                name="PolyForm Noncommercial 1.0.0",
+                url="https://polyformproject.org/licenses/noncommercial/1.0.0",
+            ),
         ),
     )
     # Bearer auth is enforced by the docscraper middleware (see

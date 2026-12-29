@@ -74,4 +74,7 @@ uv run docscraper validate demo --version adhoc \
 
 ## Licencia
 
-Apache License 2.0.
+Gratis para uso no comercial, con la licencia PolyForm Noncommercial 1.0.0: ver
+[LICENSE](https://github.com/martin-araya/docscraper/blob/dev/LICENSE). El uso comercial, incluido el interno de una empresa,
+necesita una licencia de pago: ver [COMMERCIAL.md](https://github.com/martin-araya/docscraper/blob/dev/COMMERCIAL.md) o escribe a
+<martin@tehuti.cl>.

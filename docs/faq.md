@@ -177,4 +177,13 @@ uv run pytest tests/unit tests/api -q
 
 ## Que licencia tiene?
 
-Apache License 2.0. Ver `LICENSE`.
+Gratis para uso no comercial, con la licencia PolyForm Noncommercial 1.0.0: ver
+[LICENSE](https://github.com/martin-araya/docscraper/blob/dev/LICENSE). El uso comercial, incluido el interno de una empresa,
+necesita una licencia de pago: ver [COMMERCIAL.md](https://github.com/martin-araya/docscraper/blob/dev/COMMERCIAL.md) o escribe a
+<martin@tehuti.cl>.
+
+La version 0.1.0 se publico con Apache License 2.0 y conserva esa licencia.
+
+## Puedo usarlo en mi empresa?
+
+Si, con una licencia comercial. Escribe a <martin@tehuti.cl>.

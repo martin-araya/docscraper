@@ -2,7 +2,7 @@
 
 [![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/managed%20with-uv-5C4EE5)](https://docs.astral.sh/uv/)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](../LICENSE)
+[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](../LICENSE)
 [![Status](https://img.shields.io/badge/status-active-brightgreen)](#estado-del-proyecto)
 
 **Documentación técnica -> Markdown de alta fidelidad -> Notion, Obsidian o
@@ -105,7 +105,7 @@ uv sync
 uv run docscraper --version
 ```
 
-Esperado: `docscraper 0.1.0`.
+Esperado: `docscraper 0.1.1`.
 
 ### Ruta B - comando global
 
@@ -151,7 +151,7 @@ Estos comandos no dependen de red y deben salir con codigo 0:
 
 ```bash
 cd backend
-uv run docscraper --version      # docscraper 0.1.0
+uv run docscraper --version      # docscraper 0.1.1
 uv run docscraper --help         # ayuda categorizada
 uv run docscraper paths          # imprime DB, output, logs y configs
 uv run pytest tests/unit tests/api -q
@@ -374,7 +374,7 @@ Copia `.env.example` a `.env` para Docker o exporta variables en tu shell.
 | `DOCSCRAPER_ERROR_SAMPLES_DIR` | `./out/_errors` | Muestras gzip de errores |
 | `DOCSCRAPER_API_TOKEN` | vacio | Bearer token de la API |
 | `DOCSCRAPER_CORS_ORIGINS` | localhost:3000 | JSON de origenes |
-| `DOCSCRAPER_HTTP_USER_AGENT` | docscraper/0.1.0 | UA de cortesia |
+| `DOCSCRAPER_HTTP_USER_AGENT` | docscraper/0.1.1 | UA de cortesia |
 | `DOCSCRAPER_CRAWL_DELAY_DEFAULT_SECONDS` | `1.0` | Delay por host |
 | `DOCSCRAPER_ROBOTS_CACHE_SECONDS` | `3600` | Cache de robots.txt |
 | `DOCSCRAPER_CONVERT_BACKEND` | `python` | `python`, `auto` o `rust` |
@@ -519,4 +519,7 @@ Historico de auditoria: [docs/audit.md](docs/audit.md) (documento historico).
 
 ## Licencia
 
-Apache License 2.0. Ver [LICENSE](../LICENSE).
+Gratis para uso no comercial, con la licencia PolyForm Noncommercial 1.0.0: ver
+[LICENSE](../LICENSE). El uso comercial, incluido el interno de una empresa,
+necesita una licencia de pago: ver [COMMERCIAL.md](../COMMERCIAL.md) o escribe a
+<martin@tehuti.cl>.

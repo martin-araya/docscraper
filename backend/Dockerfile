@@ -44,6 +44,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --extra rust --no-install-project
 
 # Now copy the application source and install it.
+COPY LICENSE README.md ./
 COPY src/ ./src/
 COPY tests/ ./tests/
 COPY bench/ ./bench/
