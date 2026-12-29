@@ -47,5 +47,5 @@ if ($env:Path -notlike "*$localBin*") {
 Write-Host ""
 Write-Host "🎉 ¡Instalación de docscraper completada con éxito!" -ForegroundColor Green
 Write-Host "Para comenzar, ejecuta:" -ForegroundColor Cyan
-Write-Host "   docscraper" -ForegroundColor White
+Write-Host "   docscraper init" -ForegroundColor White
 Write-Host "   docscraper --help" -ForegroundColor White

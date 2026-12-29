@@ -34,6 +34,8 @@ Esperado:
 docscraper 0.0.1
 ```
 
+Abre [la app](app.md) con `uv run docscraper init`.
+
 ## Ruta B - comando global
 
 Desde `backend/`.
@@ -43,6 +45,7 @@ macOS / Linux:
 ```bash
 ./scripts/install.sh
 docscraper --version
+docscraper init        # abre la app desde cualquier carpeta
 ```
 
 Windows (PowerShell):
@@ -72,7 +75,7 @@ uv tool uninstall docscraper
 brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
 brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posterior
 brew install --HEAD docscraper
-docscraper
+docscraper init
 ```
 
 Actualizar o desinstalar:
@@ -81,6 +84,9 @@ Actualizar o desinstalar:
 brew upgrade --fetch-HEAD docscraper
 brew uninstall docscraper
 ```
+
+`--HEAD` instala lo ultimo publicado en la rama `dev`. Homebrew instala tambien
+`python@3.12`, `uv` y sus dependencias, y puede cambiar la version de `openssl@3`.
 
 ## Ruta C - Docker (sin Python local)
 
@@ -204,6 +210,7 @@ compara.
 
 ## Siguiente paso
 
+- [La app](app.md): modos, teclas y prueba guiada.
 - [Uso](usage.md): recetas de CLI, API, workers y Notion.
 - [Configuracion](configuration.md): variables y rutas.
 - [FAQ](faq.md): dudas frecuentes.

@@ -3,8 +3,13 @@
 ## Que es docscraper?
 
 Un pipeline que descubre, descarga, extrae y convierte documentacion tecnica en
-Markdown, la valida, la organiza y la exporta a Notion. Incluye CLI, API y
-workers.
+Markdown, la valida, la organiza y la exporta a Notion, Obsidian o AppFlowy.
+Incluye una app de terminal, CLI, API y workers.
+
+## Como abro la app?
+
+Ejecuta `docscraper init`, o `uv run docscraper init` desde `backend/`. La
+guia esta en [La app](app.md).
 
 ## Necesito Rust?
 
@@ -123,6 +128,8 @@ cd backend
 uv sync
 # o si lo instalaste global:
 uv tool install --force /ruta/a/docscraper/backend
+# o con Homebrew:
+brew upgrade --fetch-HEAD docscraper
 ```
 
 ## Como limpio?
@@ -141,6 +148,8 @@ Si usas `just clean`, vuelve a ejecutar `uv sync`.
 - `uv run docscraper logs <run_id>`
 
 ## Como veo el progreso?
+
+En la app, en **Corridas** (`4`). Por comandos:
 
 ```bash
 uv run docscraper top

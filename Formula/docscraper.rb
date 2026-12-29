@@ -20,13 +20,13 @@ class Docscraper < Formula
     cd "backend" do
       system "uv", "sync", "--frozen", "--no-dev", "--no-editable"
     end
-    bin.install_symlink libexec/"bin/docscraper"
+    bin.install_symlink libexec/"bin/docscraper", libexec/"bin/docscrapper"
   end
 
   def caveats
     <<~EOS
       Abre la app con:
-        docscraper
+        docscraper init
 
       Fuera de un proyecto docscraper guarda todo en ~/docscraper.
       Los sitios con JavaScript necesitan un navegador: Sistema > Instalar navegador.

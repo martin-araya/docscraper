@@ -51,7 +51,7 @@ uv tool install C:\ruta\a\docscraper\backend
 brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
 brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posterior
 brew install --HEAD docscraper
-docscraper
+docscraper init
 ```
 
 La fórmula (`Formula/docscraper.rb`) instala las versiones exactas de `uv.lock`
@@ -78,9 +78,9 @@ docscraper --help
 # Muestra la ayuda categorizada con Rich
 ```
 
-Si ejecutas `docscraper` sin argumentos en una terminal interactiva, se abrirá la **app de terminal** (guía en `docs/app.md` de la raíz del repositorio):
+Con `docscraper init` (o sin argumentos, en una terminal interactiva) se abre la **app de terminal** (guía en `docs/app.md` de la raíz del repositorio):
 ```bash
-docscraper
+docscraper init
 ```
 
 Para saber dónde escribe la DB, los logs y el corpus:

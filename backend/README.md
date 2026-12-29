@@ -5,11 +5,12 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](../LICENSE)
 [![Status](https://img.shields.io/badge/status-active-brightgreen)](#estado-del-proyecto)
 
-**Documentación técnica -> Markdown de alta fidelidad -> Notion**, con CLI, API y
-workers. Descubre, descarga, extrae y convierte documentación oficial (Rust,
+**Documentación técnica -> Markdown de alta fidelidad -> Notion, Obsidian o
+AppFlowy**, con una app de terminal, CLI, API y workers. Descubre, descarga, extrae y convierte documentación oficial (Rust,
 Actix, React, Angular, Next.js, Micronaut, Robyn, etc.) o listas arbitrarias de
 URLs en un corpus Markdown limpio, estructurado y listo para publicar.
 
+- App de terminal: [../docs/app.md](../docs/app.md)
 - Referencia completa del CLI: [docs/cli.md](docs/cli.md)
 - Rutas y artefactos: [docs/paths.md](docs/paths.md)
 - Instalacion y certificados: [docs/installation.md](docs/installation.md)
@@ -28,6 +29,7 @@ URLs en un corpus Markdown limpio, estructurado y listo para publicar.
 - [Requisitos](#requisitos)
 - [Instalacion garantizada](#instalacion-garantizada)
 - [Verificacion en 60 segundos](#verificacion-en-60-segundos)
+- [La app](#la-app)
 - [Primer corpus](#primer-corpus)
 - [Recetas](#recetas)
 - [Donde quedo todo](#donde-quedo-todo)
@@ -124,6 +126,8 @@ uv tool install /ruta/a/docscraper/backend
 docscraper --version
 ```
 
+Tambien hay formula de Homebrew: [docs/installation.md](docs/installation.md).
+
 ### Ruta C - Docker (sin Python local)
 
 ```bash
@@ -155,6 +159,19 @@ uv run pytest tests/unit tests/api -q
 
 `docscraper paths` es la fuente de verdad: si algo "no aparece", compara sus
 rutas con las que estas mirando.
+
+## La app
+
+`docscraper init` abre la app de terminal, con seis modos: Rastrear,
+Lista URLs, Pipeline, Corridas, Corpus y Sistema.
+
+```bash
+uv run docscraper init
+```
+
+Si la carpeta contiene `configs/sites` o `.data`, trabaja ahi; si no, usa
+`~/docscraper`. Prueba guiada: [../docs/app.md](../docs/app.md#probarla-en-5-minutos).
+Decisiones de diseño: [docs/decisions.md](docs/decisions.md).
 
 ## Primer corpus
 

@@ -46,6 +46,7 @@ veredictos de calidad, ver [`quality.md`](quality.md).
 
 ## 💻 Interactivo & Utilidades
 
+- [`docscraper init`](#docscraper-init)
 - [`docscraper logs`](#docscraper-logs)
 - [`docscraper menu`](#docscraper-menu)
 - [`docscraper new-adapter`](#docscraper-new-adapter)
@@ -514,6 +515,10 @@ Start a queue worker process.
 
 
 ## 💻 Interactivo & Utilidades
+
+### `docscraper init`
+
+Open the terminal app (same as running ``docscraper`` without arguments).
 
 ### `docscraper logs`
 

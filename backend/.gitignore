@@ -13,8 +13,31 @@ dist/
 build/
 *.egg-info/
 .DS_Store
-out/_errors/*
+
+# Credenciales
+.env
+
+# Salida generada: de cada corpus solo se versionan sus paginas .md
+out/**
 !out/.gitkeep
+!out/**/
+!out/**/*.md
+out/_*/
+out/runs/
+out/discovered/
+out/foo/
+out/swift-smoke*/
+out/*/raw/
+out/*/combined.md
+out/*/plan.md
+out/*/summary.md
+
+# GitHub rechaza las claves de ejemplo de estas paginas de OpenRouter
+out/openrouter*/**/create-a-new-api-key.md
+out/openrouter*/**/create-a-new-api-key/
+out/openrouter*/**/exchange-authorization-code-for-api-key.md
+out/openrouter*/**/exchange-authorization-code-for-api-key/
+
 .uv-cache/
 bench/results/latest.json
 bench/results/latest.md

@@ -25,6 +25,7 @@ dependencies = [
 
 [project.scripts]
 docscraper = "docscraper.cli:app"
+docscrapper = "docscraper.cli:app"  # common misspelling
 
 [project.optional-dependencies]
 rust = [

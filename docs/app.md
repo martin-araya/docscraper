@@ -1,7 +1,8 @@
 # La app
 
-Ejecuta `docscraper` sin argumentos (o `uv run docscraper` desde `backend/`)
-para abrir la app de terminal. Hace lo mismo que los [comandos](usage.md), sin
+Ejecuta `docscraper init` (o `uv run docscraper init` desde `backend/`) para
+abrir la app de terminal. `docscraper` sin argumentos hace lo mismo, y también
+vale escribirlo con dos «p»: `docscrapper init`. Hace lo mismo que los [comandos](usage.md), sin
 tener que recordar opciones.
 
 | Tecla | Modo | Para qué |
@@ -16,6 +17,22 @@ tener que recordar opciones.
 Otras teclas: `Enter` entra en el modo elegido, `Tab` pasa de un campo a otro,
 `Esc` vuelve al menú, `?` muestra la ayuda y `q` sale. Las letras y los números
 funcionan como atajos cuando no estás escribiendo en un campo; pulsa `Esc` antes.
+
+## Probarla en 5 minutos
+
+1. Abre la app. Pulsa `1` y `Enter`, y escribe `https://docs.astral.sh/uv/`.
+2. Pulsa `Tab` dos veces y escribe `5` en **Máx. páginas**.
+3. Pulsa `Tab` hasta **Iniciar** y luego `Enter`, o usa el ratón. Al acabar verás
+   «Completada · 5/5 páginas».
+4. Pulsa `Esc` y `4`: la corrida aparece con su progreso y su registro.
+5. Pulsa `Esc` y `5`, elige `docs-astral` y abre una página para leerla.
+   **Exportar** la prepara para Notion, Obsidian o AppFlowy.
+6. Para probar la cancelación, repite el rastreo sin límite de páginas y pulsa
+   **Cancelar**. Lo ya descargado se conserva.
+7. Pulsa `Esc` y `q` para salir.
+
+Las páginas quedan en `out/docs-astral/`, dentro de la carpeta que indica
+**Sistema**. Puedes borrar esa carpeta al terminar.
 
 ## Rastrear un sitio
 

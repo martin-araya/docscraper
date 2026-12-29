@@ -52,7 +52,7 @@ if command -v docscraper >/dev/null 2>&1; then
     echo "Versión instalada: $(docscraper --version)"
     echo ""
     echo "Para comenzar a usarlo, simplemente ejecuta en cualquier terminal:"
-    echo "   docscraper"
+    echo "   docscraper init"
     echo "   docscraper --help"
 else
     echo "Ejecutable ubicado en: $LOCAL_BIN/docscraper"

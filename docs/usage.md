@@ -3,7 +3,7 @@
 Todas las rutas asumen que estas en `backend/` y que ejecutas con `uv run
 docscraper ...` (o `docscraper` si lo instalaste global).
 
-`docscraper` sin argumentos abre [la app](app.md). Esta pagina describe los
+`docscraper init` abre [la app](app.md). Esta pagina describe los
 comandos, pensados para scripts y automatizacion.
 
 ## Mapa de comandos
@@ -14,7 +14,7 @@ comandos, pensados para scripts y automatizacion.
 | Pipeline | `discover`, `fetch`, `extract`, `render`, `convert`, `validate`, `check-links`, `rewrite-links`, `export` |
 | Corridas | `run`, `list`, `status`, `top`, `logs`, `diff`, `cancel`, `canary` |
 | API / infra | `serve`, `worker`, `resolve-version`, `version` |
-| Utilidades | `menu`, `parse-links`, `paths`, `new-adapter`, `prune-errors` |
+| Utilidades | `init`, `menu`, `parse-links`, `paths`, `new-adapter`, `prune-errors` |
 
 Referencia completa: `docs/cli.md`.
 

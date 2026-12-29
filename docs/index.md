@@ -1,12 +1,12 @@
 # docscraper
 
-**Documentacion tecnica -> Markdown de alta fidelidad -> Notion**, con CLI, API y
-workers. Convierte documentacion oficial o listas de URLs en un corpus Markdown
+**Documentacion tecnica -> Markdown de alta fidelidad -> Notion, Obsidian o
+AppFlowy**, con una app de terminal, CLI, API y workers. Convierte documentacion oficial o listas de URLs en un corpus Markdown
 limpio, estructurado y listo para publicar.
 
 ```mermaid
 flowchart LR
-    CLI["CLI / TUI"] -->|encola| Q[("SQLite WAL")]
+    CLI["App / CLI"] -->|encola| Q[("SQLite WAL")]
     API["Robyn API"] -->|encola| Q
     Q --> W["Workers"]
     W --> D["Discover"]
@@ -16,7 +16,7 @@ flowchart LR
     V --> L["Link check"]
     V --> E["Export"]
     E --> MD[("out/**/*.md")]
-    E --> N["Notion"]
+    E --> N["Notion / Obsidian / AppFlowy"]
 ```
 
 ## Elige tu ruta
@@ -24,8 +24,12 @@ flowchart LR
 | Situacion | Ruta | Tiempo |
 |---|---|---|
 | Tengo Python 3.12 y uv | [Instalacion con uv](getting-started.md) | 2 min |
+| Uso Homebrew | [brew](getting-started.md#con-homebrew-macos-y-linux) | 2 min |
 | Quiero el comando global | [uv tool / instaladores](getting-started.md) | 2 min |
 | No quiero instalar Python | [Docker](getting-started.md) | 5 min |
+
+Con cualquiera de las dos primeras, ejecuta `docscraper init` para
+abrir [la app](app.md) y sigue la [prueba de 5 minutos](app.md#probarla-en-5-minutos).
 
 ## Verificacion en 60 segundos
 
@@ -52,6 +56,7 @@ uv run docscraper validate demo --version adhoc \
 ## Secciones
 
 - [Empezar](getting-started.md): instalacion, verificacion y primer corpus.
+- [La app](app.md): modos, teclas y prueba guiada.
 - [Uso](usage.md): recetas de CLI, API, workers y Notion.
 - [Exportar](export-targets.md): Notion, Obsidian y AppFlowy.
 - [Configuracion](configuration.md): variables, rutas, SSL y limites.

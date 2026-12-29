@@ -184,6 +184,7 @@ def _stub(label: str, planned_phase: int) -> None:
     )
 
 
+@app.command("init", rich_help_panel="💻 Interactivo & Utilidades")
 @app.command("menu", rich_help_panel="💻 Interactivo & Utilidades")
 def menu_cmd() -> None:
     """Open the terminal app (same as running ``docscraper`` without arguments)."""

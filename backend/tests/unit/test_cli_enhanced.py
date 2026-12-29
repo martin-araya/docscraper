@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib.metadata import entry_points
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -58,12 +59,17 @@ def test_cli_no_args_non_interactive() -> None:
     assert "crawl-links" in res.stdout
 
 
-def test_cli_menu_subcommand() -> None:
-    """Invoking 'docscraper menu' opens the terminal app."""
+@pytest.mark.parametrize("command", ["init", "menu"])
+def test_cli_commands_that_open_the_app(command: str) -> None:
     with patch("docscraper.tui.run_tui") as mock_menu:
-        res = runner.invoke(app, ["menu"])
+        res = runner.invoke(app, [command])
         assert res.exit_code == 0
         mock_menu.assert_called_once()
+
+
+def test_both_spellings_are_installed() -> None:
+    scripts = {e.name: e.value for e in entry_points(group="console_scripts")}
+    assert scripts["docscraper"] == scripts["docscrapper"] == "docscraper.cli:app"
 
 
 def test_crawl_links_help_layout_options() -> None:
