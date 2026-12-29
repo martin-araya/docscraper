@@ -14,6 +14,7 @@ from __future__ import annotations
 import pytest
 from robyn.testing import TestClient
 
+from docscraper import __version__
 from docscraper.api import create_app
 
 
@@ -34,7 +35,7 @@ def test_openapi_info_matches_project(client) -> None:
     spec = client.get("/openapi.json").json()
     info = spec.get("info", {})
     assert info.get("title") == "docscraper API"
-    assert info.get("version") == "0.0.1"
+    assert info.get("version") == __version__
     assert "scrape" in info.get("description", "").lower()
     assert info.get("contact", {}).get("name") == "docscraper"
     assert info.get("license", {}).get("name") == "MIT"

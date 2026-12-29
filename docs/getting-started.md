@@ -31,7 +31,7 @@ uv run docscraper --version
 Esperado:
 
 ```text
-docscraper 0.0.1
+docscraper 0.1.0
 ```
 
 Abre [la app](app.md) con `uv run docscraper init`.
@@ -121,7 +121,7 @@ Sin red, con la ruta A o B:
 
 ```bash
 cd backend
-uv run docscraper --version      # 0.0.1
+uv run docscraper --version      # 0.1.0
 uv run docscraper --help         # exit 0
 uv run docscraper paths          # imprime rutas resueltas
 uv run pytest tests/unit tests/api -q

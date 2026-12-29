@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "docscraper API",
-    "version": "0.0.1",
+    "version": "0.1.0",
     "description": "docscraper control plane: discover, fetch, clean and convert technical documentation to Markdown and export it to Notion. Swagger UI is available at ``/docs``; the spec is regenerated from the live app via ``just docs``.",
     "termsOfService": null,
     "contact": {

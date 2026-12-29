@@ -33,6 +33,7 @@ from __future__ import annotations
 from robyn import Robyn
 from robyn.openapi import Contact, License, OpenAPI, OpenAPIInfo
 
+from docscraper import __version__
 from docscraper.api.middleware import (
     install_exception_handler,
     install_middleware,
@@ -49,7 +50,7 @@ def build_openapi_object() -> OpenAPI:
     openapi = OpenAPI(
         info=OpenAPIInfo(
             title="docscraper API",
-            version="0.0.1",
+            version=__version__,
             description=(
                 "docscraper control plane: discover, fetch, clean and "
                 "convert technical documentation to Markdown and export it "

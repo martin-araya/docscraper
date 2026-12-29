@@ -72,7 +72,7 @@ Una vez instalado, abre una nueva ventana de terminal y verifica:
 
 ```bash
 docscraper --version
-# Salida esperada: docscraper 0.0.1
+# Salida esperada: docscraper 0.1.0
 
 docscraper --help
 # Muestra la ayuda categorizada con Rich

@@ -28,6 +28,7 @@ from pydantic_settings import (
     YamlConfigSettingsSource,
 )
 
+from docscraper import __version__
 from docscraper.core.errors import ConfigError
 
 
@@ -102,7 +103,7 @@ class Settings(BaseSettings):
     log_format: LogFormat = LogFormat.JSON
 
     # --- http ---
-    http_user_agent: str = "docscraper/0.0.1 (+https://github.com/local/docscraper)"
+    http_user_agent: str = f"docscraper/{__version__} (+https://github.com/local/docscraper)"
     http_timeout_seconds: float = 30.0
     http_max_connections: int = 50
     # Phase 29 B.4: per-host concurrency cap for the token-bucket

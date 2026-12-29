@@ -20,6 +20,7 @@ import sys
 import robyn
 from robyn import Response, Robyn
 
+from docscraper import __version__
 from docscraper.api.deps import open_store
 from docscraper.api.router_helper import make_router
 from docscraper.core.config import Settings
@@ -39,7 +40,7 @@ def install(app: Robyn, settings: Settings) -> None:
         return {
             "ok": True,
             "service": "docscraper",
-            "version": "0.0.1",
+            "version": __version__,
             "python": sys.version.split(" ")[0],
             "platform": platform.platform(),
             "robyn": getattr(robyn, "__version__", "unknown"),
@@ -111,7 +112,7 @@ def install(app: Robyn, settings: Settings) -> None:
             "ok": True,
             "status": 200,
             "service": "docscraper",
-            "version": "0.0.1",
+            "version": __version__,
             "runs": {
                 "total": int(runs_total["c"] if runs_total else 0),
                 "running": int(runs_running["c"] if runs_running else 0),

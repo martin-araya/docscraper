@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from importlib.metadata import version
+
 import docscraper
 from docscraper import cli
 
 
 def test_package_version_is_string() -> None:
     assert isinstance(docscraper.__version__, str)
-    assert docscraper.__version__ == "0.0.1"
+    assert docscraper.__version__ == version("docscraper")
 
 
 def test_cli_module_exposes_typer_app() -> None:

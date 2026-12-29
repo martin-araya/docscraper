@@ -11,6 +11,7 @@ import logging
 import os
 from dataclasses import dataclass
 
+from docscraper import __version__
 from docscraper.core.config import Settings
 
 # Resource types that the renderer aborts by default. Images, fonts and
@@ -40,7 +41,7 @@ class RenderConfig:
     headless: bool = True
     viewport_width: int = 1280
     viewport_height: int = 800
-    user_agent: str = "docscraper/0.0.1 (+https://github.com/local/docscraper)"
+    user_agent: str = f"docscraper/{__version__} (+https://github.com/local/docscraper)"
     timeout_s: float = 30.0
     wait_until: str = "domcontentloaded"  # "load" | "domcontentloaded" | "networkidle" | "commit"
     block_resources: tuple[str, ...] = DEFAULT_BLOCKED_RESOURCES

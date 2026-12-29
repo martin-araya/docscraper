@@ -24,7 +24,7 @@ en tu shell.
 | `DOCSCRAPER_OBSIDIAN_SUBDIR` | `docscraper` | Subcarpeta de docscraper dentro del vault |
 | `DOCSCRAPER_API_TOKEN` | vacio | Bearer token de la API |
 | `DOCSCRAPER_CORS_ORIGINS` | localhost:3000 | JSON de origenes permitidos |
-| `DOCSCRAPER_HTTP_USER_AGENT` | `docscraper/0.0.1` | UA de cortesia |
+| `DOCSCRAPER_HTTP_USER_AGENT` | `docscraper/0.1.0` | UA de cortesia |
 | `DOCSCRAPER_CRAWL_DELAY_DEFAULT_SECONDS` | `1.0` | Delay por host |
 | `DOCSCRAPER_ROBOTS_CACHE_SECONDS` | `3600` | Cache de robots.txt |
 | `DOCSCRAPER_HTTP_VERIFY_SSL` | `true` | Verificacion TLS |
