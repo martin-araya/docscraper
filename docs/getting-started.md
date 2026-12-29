@@ -87,6 +87,7 @@ brew uninstall docscraper
 
 `--HEAD` instala lo ultimo publicado en la rama `dev`. Homebrew instala tambien
 `python@3.12`, `uv` y sus dependencias, y puede cambiar la version de `openssl@3`.
+La primera apertura puede tardar varios segundos.
 
 ## Ruta C - Docker (sin Python local)
 

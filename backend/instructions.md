@@ -1,59 +1,86 @@
 # Manual de uso de docscraper
 
-Guía práctica para operar el CLI sin depender de un agente. La referencia exacta
-de cada flag está en [docs/cli.md](docs/cli.md); las rutas, en
-[docs/paths.md](docs/paths.md); la semántica de calidad, en
+Guía práctica para usar la app de terminal y los comandos sin depender de un
+agente. La referencia exacta de cada opción está en [docs/cli.md](docs/cli.md);
+las rutas, en [docs/paths.md](docs/paths.md); la semántica de calidad, en
 [docs/quality.md](docs/quality.md).
 
-## 1. Instalación rápida
+## 1. Instalación
 
-**macOS / Linux**
+Elige una opción.
+
+**Desde el repositorio** (macOS, Linux y Windows):
 
 ```bash
 cd backend
 uv sync
-uv run docscraper --help
+uv run docscraper init
 ```
 
-**Windows (PowerShell)**
+**Comando global**, para usarlo desde cualquier carpeta:
 
-```powershell
+```bash
 cd backend
-uv sync
-uv run docscraper --help
+./scripts/install.sh        # Windows: .\scripts\install.ps1
+docscraper init
 ```
 
-Si quieres el comando global y los certificados del sistema, sigue
-[docs/installation.md](docs/installation.md).
+Es una copia del código: vuelve a ejecutar el instalador para actualizarla. Se
+quita con `uv tool uninstall docscraper`.
 
-Antes de cualquier receta:
+**Homebrew** (macOS y Linux):
 
 ```bash
-uv run docscraper paths
+brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
+brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posterior
+brew install --HEAD docscraper
+docscraper init
 ```
 
-Eso muestra la DB, `output_dir`, logs y configs resueltos.
+- La primera apertura puede tardar varios segundos; las siguientes son inmediatas.
+- Homebrew puede cambiar la versión de `openssl@3`.
+- Actualizar: `brew upgrade --fetch-HEAD docscraper`. Quitar:
+  `brew uninstall docscraper`.
 
-## 2. Asistente interactivo
+Certificados y redes corporativas: [docs/installation.md](docs/installation.md).
+
+En las recetas se escribe `uv run docscraper ...` desde `backend/`. Si instalaste
+el comando, escribe solo `docscraper ...`.
+
+## 2. La app de terminal
 
 ```bash
-uv run docscraper
+docscraper init
 ```
 
-Opciones del menú:
+`docscrapper init`, `docscraper menu` y `docscraper` sin argumentos hacen lo
+mismo. Necesita una terminal interactiva; en scripts usa los comandos.
 
-1. Rastrear documentación (`crawl-links`).
-2. Ingesta ad-hoc (`run-links`).
-3. Inspeccionar enlaces o un sitemap (`parse-links`/`discover`). Solo imprime;
-   para guardar inventario usa `crawl-links --save-lists`.
-4. Convertir HTML ya descargado (`convert`).
-5. Exportar a Notion (`export`).
-6. Monitor de carga (`top`).
-7. Ver o seguir logs (`logs`).
-8. Diagnóstico del sistema (`paths`/configuración).
+| Tecla | Modo | Para qué | Comandos equivalentes |
+|---|---|---|---|
+| `1` | Rastrear | Descargar una documentación completa | `crawl-links` |
+| `2` | Lista URLs | Convertir solo las páginas que indiques | `run-links` |
+| `3` | Pipeline | Ejecutar por etapas una tecnología configurada | `run` |
+| `4` | Corridas | Historial, progreso, errores y registro; cancelar | `list`, `status`, `top`, `logs`, `cancel` |
+| `5` | Corpus | Leer, validar y exportar | `validate`, `export` |
+| `6` | Sistema | Rutas, API, workers y navegador | `paths`, `serve`, `worker` |
 
-El menú solo aparece si la salida es una TTY; en scripts usa los comandos
-directos.
+`Enter` entra en el modo, `Tab` cambia de campo, `Esc` vuelve al menú, `?`
+muestra la ayuda y `q` sale. Si una tecla se escribe en un campo, pulsa `Esc`
+antes.
+
+### Prueba rápida
+
+1. Pulsa `1` y `Enter`, y escribe `https://docs.astral.sh/uv/`.
+2. Pulsa `Tab` dos veces y escribe `5` en **Máx. páginas**.
+3. Pulsa `Tab` hasta **Iniciar** y luego `Enter`.
+4. Pulsa `Esc` y `4` para ver la corrida, y `Esc` y `5` para leer las páginas.
+
+### Dónde trabaja
+
+Si la carpeta actual contiene `configs/sites` o `.data`, la app trabaja ahí. En
+cualquier otra usa `~/docscraper`. **Sistema** muestra las rutas; para los
+comandos, ejecuta `docscraper paths`.
 
 ## 3. Recetas
 
@@ -68,6 +95,14 @@ Artefactos en `out/react/`: `plan.md`, `crawl.log`, `crawl.ndjson`,
 `summary.md`, `summary.json`, `discovered/` y los `.md`. Añade `--bundle` para
 `combined.md`.
 
+El rastreo queda en el historial con la versión `crawl`:
+
+```bash
+uv run docscraper list
+uv run docscraper validate react --version crawl
+uv run docscraper cancel <run_id>      # mientras está en marcha
+```
+
 Variantes:
 
 ```bash
@@ -79,7 +114,7 @@ uv run docscraper crawl-links https://actix.rs/docs/ -o ./out/actix \
 ### Receta 2 — Procesar una lista de URLs
 
 ```bash
-uv run docscraper run-links lista.txt -t transbank \
+uv run docscraper run-links ../lista.txt -t transbank \
   -o ./out \
   --db-path ./out/transbank/.data/docscraper.sqlite
 ```
@@ -109,7 +144,7 @@ del run; usa `--tech` para el conjunto.
 ### Receta 3 — Descubrir y validar enlaces
 
 ```bash
-uv run docscraper parse-links lista.txt --validate --json
+uv run docscraper parse-links ../lista.txt --validate --json
 ```
 
 `--validate` hace HEAD (con fallback GET en 405/501) y reporta
@@ -143,14 +178,17 @@ total=9 ok=8 suspicious=1 failed=0 duplicates=1 skipped_no_markdown=0
 - Sin `--version`: error `--version is required` y lista de versiones.
 - Con una versión inexistente: `no_pages` y `available_versions`.
 
-### Receta 6 — Exportar a Notion
+### Receta 6 — Exportar a Notion, Obsidian o AppFlowy
 
 ```bash
 uv run docscraper export react --version 19.0 --target notion-zip --out react.zip
+uv run docscraper export react --version 19.0 --target obsidian --vault ~/Obsidian/MiVault
+uv run docscraper export react --version 19.0 --target appflowy --out react.appflowy.zip
 ```
 
-Para la API de Notion, configura `NOTION_API_KEY`/`DOCSCRAPER_NOTION_API_KEY` y
-`DOCSCRAPER_NOTION_DATABASE_ID`; consulta `.env.example`.
+Para la API de Notion, configura `DOCSCRAPER_NOTION_TOKEN` y
+`DOCSCRAPER_NOTION_PARENT_PAGE_ID`; los pasos están en
+[docs/notion-setup.md](docs/notion-setup.md).
 
 ### Receta 7 — Monitorizar
 
@@ -159,7 +197,10 @@ uv run docscraper top
 uv run docscraper logs <run_id> -f
 ```
 
-`logs` busca en `<output_dir>/runs/<run_id>/log.txt`. Si usaste un `-o` que no
+En la app, el modo **Corridas** (`4`) muestra lo mismo.
+
+`logs` busca en `<output_dir>/runs/<run_id>/log.txt` y, si es un rastreo, en su
+`crawl.log`. Si usaste un `-o` que no
 está en el entorno, pasa `-o` o la ruta completa.
 
 ## 4. Variables de entorno
@@ -178,8 +219,9 @@ está en el entorno, pasa `-o` o la ruta completa.
 | `DOCSCRAPER_CONVERT_BACKEND` | Backend de conversión | `python` |
 | `DOCSCRAPER_LOG_LEVEL` | Nivel de log | `INFO` |
 | `DOCSCRAPER_CORS_ORIGINS` | Orígenes CORS de la API | localhost |
-| `NOTION_API_KEY` | Token de Notion | — |
-| `DOCSCRAPER_NOTION_DATABASE_ID` | DB destino de Notion | — |
+| `DOCSCRAPER_NOTION_TOKEN` | Token de Notion | — |
+| `DOCSCRAPER_NOTION_PARENT_PAGE_ID` | Página de Notion donde se exporta | — |
+| `DOCSCRAPER_OBSIDIAN_VAULT_PATH` | Vault de Obsidian | — |
 
 Lista completa y comentada: [`.env.example`](.env.example).
 
@@ -198,6 +240,12 @@ Lista completa y comentada: [`.env.example`](.env.example).
 marcado `SUSPICIOUS`.
 
 ## 6. FAQ
+
+**La app no muestra mis corridas.**
+La abriste en otra carpeta. Compara la ruta de **Sistema** con la de tu proyecto.
+
+**Homebrew dice `Refusing to load formula ... from untrusted tap`.**
+Ejecuta `brew trust --formula martin-araya/docscraper/docscraper`.
 
 **¿Dónde están los archivos?**
 `docscraper paths`, `docscraper list` y `docscraper status <run_id>`. Para

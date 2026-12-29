@@ -116,7 +116,7 @@ docscraper top --once
 ```
 
 ### Desde la app
-Ejecuta `docscraper` (o `docscraper menu`) y pulsa `4` (Corridas).
+Ejecuta `docscraper init` y pulsa `4` (Corridas).
 
 ### Desde la API Robyn (Control Plane)
 - **Carga global del servicio:** `GET http://127.0.0.1:8080/v1/service/load`

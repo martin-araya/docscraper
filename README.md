@@ -29,7 +29,7 @@ Para usar `docscraper init` desde cualquier carpeta, instala el comando:
 ./scripts/install.sh       # desde backend/
 ```
 
-O instalala con Homebrew (macOS y Linux):
+O instalala con Homebrew (macOS y Linux), sin clonar el repositorio:
 
 ```bash
 brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
@@ -37,6 +37,11 @@ brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posteri
 brew install --HEAD docscraper
 docscraper init
 ```
+
+La primera apertura puede tardar varios segundos. Homebrew puede cambiar la
+version de `openssl@3`. Actualizar: `brew upgrade --fetch-HEAD docscraper`.
+
+Tambien funciona escrito con dos "p": `docscrapper init`.
 
 ## Probar la app
 
@@ -48,7 +53,8 @@ docscraper init
 5. Pulsa `Esc` y `4` para ver la corrida, y `Esc` y `5` para leer las paginas.
 6. Pulsa `Esc` y `q` para salir.
 
-El resultado queda en `out/docs-astral/`.
+El resultado queda en `out/docs-astral/`, dentro de `backend/` o, si abriste la app
+en otra carpeta, de `~/docscraper/`.
 
 | Tecla | Modo | Para que |
 |---|---|---|
@@ -59,7 +65,8 @@ El resultado queda en `out/docs-astral/`.
 | `5` | Corpus | Leer, validar y exportar el Markdown |
 | `6` | Sistema | Rutas, API, workers y navegador |
 
-Guia completa: [La app](docs/app.md).
+Guia completa: [La app](docs/app.md). Manual con recetas:
+[instructions.md](backend/instructions.md).
 
 ## Uso por comandos
 
