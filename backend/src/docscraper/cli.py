@@ -888,6 +888,171 @@ def _run_docc_crawl(
         typer.echo(_json.dumps(payload, indent=2))
 
 
+@app.command("web", rich_help_panel="🚀 Scraping & Rastreo Principal")
+def web(
+    url: Annotated[str, typer.Argument(help="Address of any website, or of one page.")],
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output",
+            "-o",
+            help="Markdown file to write (default: out/web/<site>.md).",
+        ),
+    ] = None,
+    only_page: Annotated[
+        bool,
+        typer.Option("--only-page", help="Convert this page without following its links."),
+    ] = False,
+    limit: Annotated[
+        int | None,
+        typer.Option("--limit", "-n", min=1, help="Max pages to include (never above 2000)."),
+    ] = None,
+    concurrency: Annotated[
+        int,
+        typer.Option("--concurrency", "-c", min=1, help="Pages to download at the same time."),
+    ] = 4,
+    insecure: Annotated[
+        bool,
+        typer.Option("--insecure", help="Accept invalid TLS certificates."),
+    ] = False,
+    ca_bundle: Annotated[
+        Path | None,
+        typer.Option("--ca-bundle", help="Custom CA certificate bundle (PEM)."),
+    ] = None,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="End with a JSON line describing the result.")
+    ] = False,
+) -> None:
+    """Scan a website and leave everything in ONE Markdown file.
+
+    It takes the pages under the address you give, from the sitemap or by
+    following links, and joins them with an index. Internal links point to
+    the page inside the file.
+    """
+    import asyncio
+
+    from docscraper.crawl.recorder import CrawlRecorder, PageOutcome
+    from docscraper.crawl.single_file import single_file_name
+    from docscraper.crawl.web import WEB_FOLDER, WebScanError, find_pages, scan_to_file
+    from docscraper.tui.commands import FormError, normalize_doc_url
+
+    def fail(message: str) -> typer.Exit:
+        typer.echo(f"Error: {message}", err=True)
+        if json_output:
+            typer.echo(_json.dumps({"ok": False, "error": message}, ensure_ascii=False))
+        return typer.Exit(code=1)
+
+    try:
+        seed_url = normalize_doc_url(url)
+    except FormError as exc:
+        raise fail(str(exc)) from exc
+
+    settings = load_settings()
+    if insecure:
+        settings.http_verify_ssl = False
+    if ca_bundle:
+        settings.http_ca_bundle = str(ca_bundle)
+    settings.ensure_paths()
+    # Tables stay as tables: the point is one file that reads anywhere.
+    os.environ["DOCSCRAPER_MERMAID_TABLES"] = "0"
+
+    name = single_file_name(seed_url, only_page=only_page)
+    if output is None:
+        target = settings.output_dir / WEB_FOLDER / f"{name}.md"
+    elif output.is_dir():
+        target = output / f"{name}.md"
+    elif output.suffix.lower() in {".md", ".markdown"}:
+        target = output
+    else:
+        target = output.with_name(f"{output.name}.md")
+    target = target.absolute()
+
+    typer.echo(f"Looking for pages in {seed_url}...")
+    try:
+        site = asyncio.run(
+            find_pages(
+                seed_url,
+                settings,
+                only_page=only_page,
+                limit=limit,
+                concurrency=concurrency,
+                on_progress=lambda found: typer.echo(f"  {found} page(s) found"),
+            )
+        )
+    except WebScanError as exc:
+        raise fail(str(exc)) from exc
+    total = len(site.urls)
+    typer.echo(f"{total} page(s) to convert.")
+    if site.truncated:
+        typer.echo("  There are more pages: the limit was reached.")
+    if site.robots_skipped:
+        typer.echo(f"  {site.robots_skipped} link(s) skipped because of robots.txt.")
+
+    log_dir = settings.data_dir / WEB_FOLDER / name
+    recorder = CrawlRecorder.start(
+        settings.db_path,
+        tech=WEB_FOLDER,
+        seed_url=seed_url,
+        root_dir=log_dir,
+        urls=site.urls,
+        limit=limit,
+    )
+    done = 0
+
+    def page_done(outcome: PageOutcome) -> None:
+        nonlocal done
+        done += 1
+        if recorder is not None:
+            recorder.page_done(outcome)
+        detail = "" if outcome.ok else f" -> {outcome.error}"
+        typer.echo(f"  [{done}/{total}] {'✓' if outcome.ok else '✗'} {outcome.url}{detail}")
+
+    try:
+        result = _run_crawl(
+            recorder,
+            scan_to_file(
+                site,
+                target,
+                settings,
+                concurrency=concurrency,
+                log_path=log_dir / "crawl.log",
+                on_page=page_done,
+            ),
+        )
+    except OSError as exc:
+        raise fail(f"No se pudo escribir {target}: {exc}") from exc
+    if recorder is not None:
+        recorder.finish(duplicates=result.duplicates)
+    if result.path is None:
+        raise fail(f"No se pudo leer ninguna página de {seed_url}.")
+
+    typer.echo(f"\n{result.pages} page(s) in {result.path}")
+    if result.duplicates:
+        typer.echo(f"  {len(result.duplicates)} repeated page(s) left out.")
+    if result.failed:
+        typer.echo(f"  {len(result.failed)} page(s) could not be read; see the end of the file.")
+    without_browser = site.needs_js and result.thin
+    if without_browser:
+        typer.echo(
+            "  This site is drawn by JavaScript and hardly any text came out. "
+            "Install the browser: playwright install chromium"
+        )
+    if json_output:
+        payload = {
+            "ok": True,
+            "file": str(result.path),
+            "bytes": result.path.stat().st_size,
+            "pages": result.pages,
+            "duplicates": len(result.duplicates),
+            "failed": len(result.failed),
+            "truncated": site.truncated,
+            "robots_skipped": site.robots_skipped,
+            "needs_browser": without_browser,
+            "seconds": round(result.seconds, 2),
+        }
+        typer.echo(_json.dumps(payload, ensure_ascii=False))
+
+
 @app.command("crawl-links", rich_help_panel="🚀 Scraping & Rastreo Principal")
 def crawl_links(
     sources: Annotated[

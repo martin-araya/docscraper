@@ -24,11 +24,13 @@ from docscraper.tui.panes.links import LinksPane
 from docscraper.tui.panes.pipeline import PipelinePane
 from docscraper.tui.panes.runs import RunsPane
 from docscraper.tui.panes.system import SystemPane
+from docscraper.tui.panes.web import WebPane
 from docscraper.tui.tasks import Task, TaskManager
 from docscraper.tui.widgets import POLL_SECONDS, ConfirmScreen, plural
 
 MODES: tuple[tuple[str, str], ...] = (
     ("crawl", "Rastrear"),
+    ("web", "Web a .md"),
     ("links", "Lista URLs"),
     ("pipeline", "Pipeline"),
     ("runs", "Corridas"),
@@ -53,7 +55,7 @@ _THEME = Theme(
 
 
 class DocscraperApp(App[None]):
-    """Six modes over the docscraper commands."""
+    """Seven modes over the docscraper commands."""
 
     CSS_PATH = "app.tcss"
     TITLE = "docscraper"
@@ -64,7 +66,7 @@ class DocscraperApp(App[None]):
             Binding(str(number), f"mode('{mode}')", label, show=False)
             for number, (mode, label) in enumerate(MODES, start=1)
         ),
-        Binding("escape", "focus_menu", "Menú (1-6)"),
+        Binding("escape", "focus_menu", "Menú (1-7)"),
         Binding("question_mark", "toggle_help", "Ayuda", key_display="?"),
         Binding("q", "quit", "Salir"),
         Binding("ctrl+q", "quit", "Salir", show=False, priority=True),
@@ -95,6 +97,7 @@ class DocscraperApp(App[None]):
                 )
             with ContentSwitcher(initial="crawl", id="modes"):
                 yield CrawlPane(id="crawl")
+                yield WebPane(id="web")
                 yield LinksPane(id="links")
                 yield PipelinePane(id="pipeline")
                 yield RunsPane(id="runs")
@@ -137,6 +140,13 @@ class DocscraperApp(App[None]):
         pane = self.query_one(RunsPane)
         pane.select(run_id)
         pane.query_one("#run-list").focus()
+
+    def show_file(self, path: Path) -> None:
+        """Open a Markdown file of the output folder in the reader."""
+        self.action_mode("corpus")
+        pane = self.query_one(CorpusPane)
+        pane.show_file(path)
+        pane.query_one("#pages").focus()
 
     # -- tasks ----------------------------------------------------------
 
@@ -233,6 +243,10 @@ class DocscraperApp(App[None]):
             return
         names = "\n".join(f"• {task.title}" for task in running[:8])
 
+        kept = "Lo descargado se conserva."
+        if any(task.kind == "web" for task in running):
+            kept += " Un escaneo web a medias no deja archivo."
+
         def answer(yes: bool | None) -> None:
             if yes:
                 self.exit()
@@ -240,7 +254,7 @@ class DocscraperApp(App[None]):
         self.push_screen(
             ConfirmScreen(
                 "Hay tareas en marcha",
-                f"{names}\n\nSi sales, se detienen. Lo descargado se conserva.",
+                f"{names}\n\nSi sales, se detienen. {kept}",
                 "Detener y salir",
             ),
             answer,

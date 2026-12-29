@@ -13,6 +13,7 @@ from docscraper.tui.commands import (
     LinksForm,
     PipelineForm,
     Preview,
+    WebForm,
     check_slug,
     export_args,
     extract_json,
@@ -67,6 +68,7 @@ def test_every_command_line_is_accepted_by_the_cli(tmp_path: Path) -> None:
         crawl.preview_args(tmp_path),
         crawl.start_args(tmp_path),
         crawl.start_args(tmp_path, preview),
+        WebForm("https://e.com", only_page=True, limit=3).start_args(tmp_path),
         LinksForm("urls.txt", limit=3, render_js=True, associated=True).start_args(),
         PipelineForm("uv", "latest", limit=2, force=True).start_args(),
         validate_args("uv", "crawl"),
@@ -115,3 +117,17 @@ def test_parse_preview(tmp_path: Path) -> None:
 def test_pipeline_needs_a_stage() -> None:
     with pytest.raises(FormError):
         PipelineForm("uv", "latest", stages=()).start_args()
+
+
+@pytest.mark.parametrize(
+    ("form", "name"),
+    [
+        (WebForm("https://e.com/docs"), "e.com-docs.md"),
+        (WebForm("https://e.com", only_page=True), "e.com-pagina.md"),
+        (WebForm("https://e.com", name="notas.md"), "notas.md"),
+        (WebForm("https://e.com", name="notas"), "notas.md"),
+    ],
+)
+def test_web_scan_file_name(form: WebForm, name: str) -> None:
+    assert form.file_name == name
+    assert form.start_args(Path("/x"))[3] == f"/x/{name}"

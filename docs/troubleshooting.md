@@ -19,7 +19,7 @@ Si funcionan, el problema esta en un comando concreto: revisa `logs`, `status` y
 |---|---|---|
 | `command not found: docscraper` | No instalado global | Usa `uv run docscraper ...` o `uv tool install ./backend` |
 | `Refusing to load formula ... from untrusted tap` | Homebrew 7 no confia en taps ajenos | `brew trust --formula martin-araya/docscraper/docscraper` |
-| Las teclas `1`-`6` o `q` se escriben en un campo | El cursor esta en un campo de la app | Pulsa `Esc` antes |
+| Las teclas `1`-`7` o `q` se escriben en un campo | El cursor esta en un campo de la app | Pulsa `Esc` antes |
 | La app no muestra mis corridas | Se abrio en otra carpeta | Mira **Sistema** y abrela donde esta tu `.data` |
 | `uv: command not found` | uv ausente | Instala uv o usa Docker |
 | `uv sync` falla | Python/proxy/red | `uv python install 3.12`; revisa proxy; usa Docker |

@@ -14,6 +14,7 @@ veredictos de calidad, ver [`quality.md`](quality.md).
 - [`docscraper crawl-link`](#docscraper-crawl-link)
 - [`docscraper crawl-links`](#docscraper-crawl-links)
 - [`docscraper run-links`](#docscraper-run-links)
+- [`docscraper web`](#docscraper-web)
 
 ## ⚙️ Pipeline & Conversión
 
@@ -145,6 +146,28 @@ Orchestrate an end-to-end ad-hoc scraping run from files (.txt/.md) or URLs (Fas
 | `--dedupe, --no-dedupe` | `boolean` | `true` | no | Remove Markdown files whose body is identical to an earlier page. |
 | `--insecure, -k` | `boolean` | `false` | no | Disable SSL/TLS certificate verification. |
 | `--ca-bundle` | `path` | `—` | no | Path to custom CA certificate bundle for SSL verification. |
+
+### `docscraper web`
+
+Scan a website and leave everything in ONE Markdown file. It takes the pages under the address you give, from the sitemap or by following links, and joins them with an index. Internal links point to the page inside the file.
+
+**Argumentos**
+
+| Nombre | Tipo | Requerido | Descripción |
+|---|---|---|---|
+| `url` | `str` | sí | Address of any website, or of one page. |
+
+**Opciones**
+
+| Flags | Tipo | Default | Requerido | Descripción |
+|---|---|---|---|---|
+| `--output, -o` | `path` | `—` | no | Markdown file to write (default: out/web/<site>.md). |
+| `--only-page` | `boolean` | `false` | no | Convert this page without following its links. |
+| `--limit, -n` | `int range` | `—` | no | Max pages to include (never above 2000). |
+| `--concurrency, -c` | `int range` | `4` | no | Pages to download at the same time. |
+| `--insecure` | `boolean` | `false` | no | Accept invalid TLS certificates. |
+| `--ca-bundle` | `path` | `—` | no | Custom CA certificate bundle (PEM). |
+| `--json` | `boolean` | `false` | no | End with a JSON line describing the result. |
 
 
 ## ⚙️ Pipeline & Conversión

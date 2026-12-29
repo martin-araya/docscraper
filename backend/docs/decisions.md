@@ -169,3 +169,11 @@
 - **`worker` atiende señales:** sin `--max-jobs`, el bucle interno nunca consultaba la señal y no se podía detener con Ctrl+C ni `SIGTERM`.
 - **Configuraciones empaquetadas:** `configs/` se instala como datos del wheel (`<entorno>/sites`); `./configs/sites` tiene prioridad (`core/sites.py`).
 - **Homebrew:** Robyn solo publica wheels, así que la fórmula usa `uv sync --frozen` en lugar de `resource` por dependencia. Lleva `preserve_rpath` porque Homebrew no puede reescribir los identificadores de esos wheels (sin él, `brew install` falla en `orjson`). Homebrew 7 no carga fórmulas de taps ajenos sin `brew trust`.
+
+## Web a un solo .md 2026-12-28
+
+- **Comando aparte (`web`), no una opción de `crawl-links`:** `crawl-links` está ajustado a documentación (alcances y layouts por tecnología, exportadores). `web` acepta cualquier sitio y su resultado es un archivo. Comparten la descarga y conversión (`execute_crawl_plan`), en una carpeta temporal que desaparece.
+- **Un archivo por sitio en `out/web/`, con el host completo en el nombre:** `example.com` y `example.org` no se pisan. Se escribe al final y de forma atómica: cancelar conserva el anterior. El registro va a `.data/web/`, para no dejar nada más junto al `.md`.
+- **Descubrimiento:** si hay sitemap, es la lista; si no, se siguen los enlaces. El sitemap tiene 15 s, porque los de sitios enormes (gov.uk) tardan minutos. Lo descargado al buscar enlaces se reutiliza al convertir.
+- **Páginas sin `<main>`:** el adaptador genérico cae a trafilatura, que devuelve texto plano, y ante varios `<article>` se queda con el primero. `web` conserva el `<body>` sin menús ni pies. `crawl-links` no cambia.
+- **Redirecciones por script:** cualquier página que mencionara `window.location = "..."` se trataba como redirección y perdía su contenido, en todos los modos. Ahora solo cuentan las páginas casi sin texto (`extract/redirects.py`).

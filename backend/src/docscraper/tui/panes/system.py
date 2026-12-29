@@ -1,4 +1,4 @@
-"""Mode 6: configuration, API and workers."""
+"""Mode 7: configuration, API and workers."""
 
 from __future__ import annotations
 

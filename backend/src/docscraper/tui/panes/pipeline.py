@@ -1,4 +1,4 @@
-"""Mode 3: run the staged pipeline for a configured technology."""
+"""Mode 4: run the staged pipeline for a configured technology."""
 
 from __future__ import annotations
 

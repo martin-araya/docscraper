@@ -1,4 +1,4 @@
-"""Mode 4: history and live detail of every run."""
+"""Mode 5: history and live detail of every run."""
 
 from __future__ import annotations
 

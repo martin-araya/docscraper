@@ -10,13 +10,31 @@ comandos, pensados para scripts y automatizacion.
 
 | Grupo | Comandos |
 |---|---|
-| Scraping | `crawl-links`, `crawl-link`, `run-links` |
+| Scraping | `web`, `crawl-links`, `crawl-link`, `run-links` |
 | Pipeline | `discover`, `fetch`, `extract`, `render`, `convert`, `validate`, `check-links`, `rewrite-links`, `export` |
 | Corridas | `run`, `list`, `status`, `top`, `logs`, `diff`, `cancel`, `canary` |
 | API / infra | `serve`, `worker`, `resolve-version`, `version` |
 | Utilidades | `init`, `menu`, `parse-links`, `paths`, `new-adapter`, `prune-errors` |
 
 Referencia completa: `docs/cli.md`.
+
+## Pasar una web a un solo .md
+
+```bash
+uv run docscraper web https://ejemplo.com
+```
+
+Sirve para cualquier sitio. Escribe un unico archivo, `out/web/<sitio>.md`, con
+indice y con los enlaces internos apuntando a su seccion.
+
+- `-o archivo.md`: cambia el archivo de salida.
+- `--only-page`: convierte solo esa pagina, sin seguir enlaces.
+- `-n 50`: maximo de paginas (nunca mas de 2000).
+- `-c 8`: paginas en paralelo (4 por defecto).
+- `--json`: termina con una linea JSON con el resultado.
+
+Para documentacion que quieras exportar a Notion, Obsidian o AppFlowy usa
+`crawl-links`, que guarda un archivo por pagina.
 
 ## Rastrear un sitio completo
 

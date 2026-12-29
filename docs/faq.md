@@ -54,6 +54,17 @@ uv run docscraper paths
 Regla: `-o` cambia la salida; `--db-path` cambia la DB. La DB por defecto es
 `./.data/docscraper.sqlite`.
 
+## Puedo pasar una web entera a un solo archivo?
+
+Si. En la app, modo **Web a .md** (`2`). Por comandos:
+
+```bash
+uv run docscraper web https://ejemplo.com
+```
+
+Deja todo en `out/web/<sitio>.md`. Detalles en
+[La app](app.md#pasar-una-web-a-un-solo-md).
+
 ## Puedo procesar una lista de URLs?
 
 Si:
@@ -149,7 +160,7 @@ Si usas `just clean`, vuelve a ejecutar `uv sync`.
 
 ## Como veo el progreso?
 
-En la app, en **Corridas** (`4`). Por comandos:
+En la app, en **Corridas** (`5`). Por comandos:
 
 ```bash
 uv run docscraper top

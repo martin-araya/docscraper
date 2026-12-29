@@ -5,8 +5,8 @@
 ## 1. Resumen ejecutivo
 
 - **API base:** `http://127.0.0.1:8080` (dev). Production: TBD vía reverse proxy (Fase 36).
-- **Versión del backend:** `0.1.1` (commit `31057cf1`).
-- **Spec OpenAPI:** `docscraper API` v`0.1.1` en `http://127.0.0.1:8080/openapi.json` (runtime) y `docs/openapi.json` (versionado).
+- **Versión del backend:** `0.1.2` (commit `798e1e69`).
+- **Spec OpenAPI:** `docscraper API` v`0.1.2` en `http://127.0.0.1:8080/openapi.json` (runtime) y `docs/openapi.json` (versionado).
 - **Esquema de seguridad declarado:** `bearerAuth`.
 - **Catálogo de rutas:** 56 registradas, 52 protegidas con bearer, 4 públicas o de infra.
 
@@ -519,4 +519,4 @@ curl -sS -o /dev/null -w '%{http_code}' \
 
 ---
 
-_Generado por `tests/scripts/render_frontend_contract.py` (commit `31057cf1`, backend `0.1.1`)._
+_Generado por `tests/scripts/render_frontend_contract.py` (commit `798e1e69`, backend `0.1.2`)._

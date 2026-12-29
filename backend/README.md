@@ -105,7 +105,7 @@ uv sync
 uv run docscraper --version
 ```
 
-Esperado: `docscraper 0.1.1`.
+Esperado: `docscraper 0.1.2`.
 
 ### Ruta B - comando global
 
@@ -151,7 +151,7 @@ Estos comandos no dependen de red y deben salir con codigo 0:
 
 ```bash
 cd backend
-uv run docscraper --version      # docscraper 0.1.1
+uv run docscraper --version      # docscraper 0.1.2
 uv run docscraper --help         # ayuda categorizada
 uv run docscraper paths          # imprime DB, output, logs y configs
 uv run pytest tests/unit tests/api -q
@@ -162,8 +162,8 @@ rutas con las que estas mirando.
 
 ## La app
 
-`docscraper init` abre la app de terminal, con seis modos: Rastrear,
-Lista URLs, Pipeline, Corridas, Corpus y Sistema.
+`docscraper init` abre la app de terminal, con siete modos: Rastrear,
+Web a .md, Lista URLs, Pipeline, Corridas, Corpus y Sistema.
 
 ```bash
 uv run docscraper init
@@ -374,7 +374,7 @@ Copia `.env.example` a `.env` para Docker o exporta variables en tu shell.
 | `DOCSCRAPER_ERROR_SAMPLES_DIR` | `./out/_errors` | Muestras gzip de errores |
 | `DOCSCRAPER_API_TOKEN` | vacio | Bearer token de la API |
 | `DOCSCRAPER_CORS_ORIGINS` | localhost:3000 | JSON de origenes |
-| `DOCSCRAPER_HTTP_USER_AGENT` | docscraper/0.1.1 | UA de cortesia |
+| `DOCSCRAPER_HTTP_USER_AGENT` | docscraper/0.1.2 | UA de cortesia |
 | `DOCSCRAPER_CRAWL_DELAY_DEFAULT_SECONDS` | `1.0` | Delay por host |
 | `DOCSCRAPER_ROBOTS_CACHE_SECONDS` | `3600` | Cache de robots.txt |
 | `DOCSCRAPER_CONVERT_BACKEND` | `python` | `python`, `auto` o `rust` |

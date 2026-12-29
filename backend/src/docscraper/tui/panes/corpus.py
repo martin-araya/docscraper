@@ -1,4 +1,4 @@
-"""Mode 5: read, validate and export the generated Markdown."""
+"""Mode 6: read, validate and export the generated Markdown."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from textual.widgets import (
 )
 from textual.widgets.option_list import Option
 
+from docscraper.crawl.web import WEB_FOLDER
 from docscraper.tui import data
 from docscraper.tui.commands import EXPORT_TARGETS, export_args, extract_json, validate_args
 from docscraper.tui.tasks import Task, TaskState
@@ -112,6 +113,7 @@ class CorpusPane(Pane):
         self._corpora: list[data.Corpus] = []
         self._pages: list[data.CorpusPage] = []
         self._shown: list[data.CorpusPage] = []
+        self._wanted: Path | None = None
 
     def compose(self) -> ComposeResult:
         with Horizontal(classes="toolbar"):
@@ -133,6 +135,12 @@ class CorpusPane(Pane):
     def on_show(self) -> None:
         self.action_reload()
 
+    def show_file(self, path: Path) -> None:
+        """Select ``path`` as soon as its corpus and page are loaded."""
+        self._wanted = path
+        self.query_one("#page-filter", Input).value = ""
+        self.action_reload()
+
     @property
     def current(self) -> data.Corpus | None:
         row = self.query_one("#corpora", DataTable).cursor_row
@@ -145,11 +153,12 @@ class CorpusPane(Pane):
     async def action_reload(self) -> None:
         app = self.docscraper
         corpora = await asyncio.to_thread(data.list_corpora, app.db_path, app.output_dir)
+        table = self.query_one("#corpora", DataTable)
         if corpora == self._corpora:
+            self._find_wanted(table)
             return
         previous = self.current
         self._corpora = corpora
-        table = self.query_one("#corpora", DataTable)
         table.clear()
         for corpus in corpora:
             table.add_row(
@@ -163,6 +172,18 @@ class CorpusPane(Pane):
         if not corpora:
             self._status(f"Todavía no hay Markdown en {app.output_dir}.")
             self._load_pages()
+        self._find_wanted(table)
+
+    def _find_wanted(self, table: DataTable[Text]) -> None:
+        if self._wanted is None:
+            return
+        for row, corpus in enumerate(self._corpora):
+            if corpus.folder is not None and corpus.folder in self._wanted.parents:
+                if row != table.cursor_row:
+                    table.move_cursor(row=row)  # loads its pages
+                else:
+                    self._load_pages()
+                return
 
     @on(DataTable.RowHighlighted, "#corpora")
     @work(exclusive=True, group="pages")
@@ -174,7 +195,9 @@ class CorpusPane(Pane):
         if corpus is None:
             self._pages = []
         else:
-            if not tracked:
+            if corpus.folder is not None and corpus.folder.name == WEB_FOLDER:
+                self._status(f"Cada archivo es un sitio completo. Están en {corpus.folder}")
+            elif not tracked:
                 self._status(
                     "Solo lectura: esta carpeta no está en el historial. Para validarla o "
                     "exportarla, vuelve a rastrearla."
@@ -199,6 +222,11 @@ class CorpusPane(Pane):
         hidden = len(matches) - len(self._shown)
         if hidden:
             options.add_option(Option(f"... y {hidden} más: usa el filtro", disabled=True))
+        for index, page in enumerate(self._shown):
+            if page.path == self._wanted:
+                self._wanted = None
+                options.highlighted = index
+                break
 
     @on(OptionList.OptionHighlighted, "#pages")
     @work(exclusive=True, group="reader")

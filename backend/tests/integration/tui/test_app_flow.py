@@ -82,7 +82,7 @@ async def test_discover_crawl_read_validate_export(
         assert app.query_one("#run-errors", DataTable).row_count == 1
         shot(app, "runs")
 
-        await pilot.press("escape", "5")
+        await pilot.press("escape", "6")
         pages = app.query_one("#pages", OptionList)
         await until(pilot, lambda: pages.option_count == 30)
         pages.focus()
@@ -107,17 +107,86 @@ async def test_discover_crawl_read_validate_export(
         assert len(list(vault.rglob("*.md"))) >= 30
 
 
+async def test_web_scan_leaves_one_file_and_opens_it(
+    app: DocscraperApp, site: str, until, tmp_path: Path
+) -> None:
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.press("escape", "2")
+        press(app, "#web-start")
+        await pilot.pause()
+        assert app.focused is app.query_one("#web-url")
+        assert app.manager.tasks == []
+        assert not app.query_one("#web-actions").display
+        shot(app, "web-form")
+
+        app.query_one("#web-url", Input).value = site
+        app.query_one("#web-name", Input).value = "demo.md"
+        press(app, "#web-start")
+        await until(pilot, lambda: "un solo archivo" in text(app, "#web-result"))
+        target = tmp_path / "out" / "web" / "demo.md"
+        assert str(target) in text(app, "#web-result")
+        assert "30 páginas en un solo archivo" in text(app, "#web-result")
+        assert "1 página no se pudo leer" in text(app, "#web-result")
+        await until(
+            pilot,
+            lambda: (
+                "30/31" in text(app, "#web .tracker-info")
+                or "31/31" in text(app, "#web .tracker-info")
+            ),
+        )
+        await pilot.pause(0.3)
+        shot(app, "web-done")
+        assert [p for p in (tmp_path / "out").rglob("*") if p.is_file()] == [target]
+
+        press(app, "#web-read")
+        await until(pilot, lambda: app.query("#markdown MarkdownH1"))
+        assert app.query_one("#modes").current == "corpus"  # type: ignore[attr-defined]
+        assert "Cada archivo es un sitio completo" in text(app, "#corpus-status")
+        await pilot.pause(0.5)
+        shot(app, "web-read")
+
+        # Scan one page into another file and open it from the same reader.
+        await pilot.press("escape", "2")
+        app.query_one("#web-scope", Select).value = "page"
+        app.query_one("#web-name", Input).value = "una"
+        await pilot.pause()
+        assert app.query_one("#web-limit").disabled
+        press(app, "#web-start")
+        await until(pilot, lambda: "✓ 1 página en" in text(app, "#web-result"))
+        press(app, "#web-read")
+        pages = app.query_one("#pages", OptionList)
+        await until(pilot, lambda: pages.option_count == 2 and pages.highlighted == 1)
+
+
+@pytest.mark.parametrize("site", [0.5], indirect=True)
+async def test_web_scan_can_be_cancelled(
+    app: DocscraperApp, site: str, until, tmp_path: Path
+) -> None:
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.press("escape", "2")
+        app.query_one("#web-url", Input).value = site
+        press(app, "#web-start")
+        await until(pilot, lambda: "Descubriendo" in text(app, "#web .tracker-info"))
+        app.query_one("#web .tracker-cancel", Button).press()
+        await until(pilot, lambda: "cancelado" in text(app, "#web-result"))
+        assert not list((tmp_path / "out").rglob("*.md"))
+        app.query_one("#web-url", Input).value = f"{site}p3"
+        press(app, "#web-start")
+        await until(pilot, lambda: "No se pudo abrir" in text(app, "#web .tracker-info"))
+        assert text(app, "#web-result") == ""
+
+
 @pytest.mark.parametrize("site", [0.5], indirect=True)
 async def test_cancel_and_quit(app: DocscraperApp, site: str, until) -> None:
     async with app.run_test(size=(120, 40)) as pilot:
         listing = "\n".join(f"{site}p{i}" for i in range(30))
-        await pilot.press("escape", "2")
+        await pilot.press("escape", "3")
         app.query_one("#urls", TextArea).text = listing
         app.query_one("#links-concurrency", Input).value = "1"
         press(app, "#links-start")
         await until(pilot, lambda: app.manager.tasks and app.manager.tasks[0].run_ids)
 
-        await pilot.press("escape", "4")
+        await pilot.press("escape", "5")
         await until(pilot, lambda: app.query_one("#run-list", DataTable).row_count == 1)
         await until(pilot, lambda: app.query_one("#cancel-run").display)
         app.query_one("#run-list").focus()
@@ -128,7 +197,7 @@ async def test_cancel_and_quit(app: DocscraperApp, site: str, until) -> None:
         assert app.manager.tasks[0].state is TaskState.CANCELLED
         assert data.list_runs(app.db_path)[0].status == "cancelada"
 
-        await pilot.press("escape", "2")
+        await pilot.press("escape", "3")
         press(app, "#links-start")
         await until(pilot, lambda: len(app.manager.running()) == 1)
         await pilot.press("escape", "q")
@@ -165,7 +234,7 @@ async def test_pipeline_runs_and_retires_workers(
     )
     monkeypatch.chdir(tmp_path)
     async with app.run_test(size=(120, 40)) as pilot:
-        await pilot.press("escape", "3")
+        await pilot.press("escape", "4")
         press(app, "#pipe-start")
         await pilot.pause()
         assert app.manager.tasks == []
@@ -191,7 +260,7 @@ async def test_api_and_workers(app: DocscraperApp, until) -> None:
             return client.connect_ex(("127.0.0.1", port)) == 0
 
     async with app.run_test(size=(120, 40)) as pilot:
-        await pilot.press("escape", "6")
+        await pilot.press("escape", "7")
         app.query_one("#api-port", Input).value = str(port)
         press(app, "#api-start")
         await until(pilot, listening)
@@ -211,4 +280,4 @@ async def test_closing_during_a_refresh_is_clean(
     # Without pauses there is always a refresh under way when it closes.
     monkeypatch.setattr("docscraper.tui.app.POLL_SECONDS", 0)
     async with app.run_test() as pilot:
-        await pilot.press("4")
+        await pilot.press("5")

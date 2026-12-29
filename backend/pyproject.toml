@@ -1,6 +1,6 @@
 [project]
 name = "docscraper"
-version = "0.1.1"
+version = "0.1.2"
 description = "Pipeline to discover, fetch, clean and convert technical documentation to Markdown and export it to Notion"
 requires-python = ">=3.12"
 readme = "README.md"

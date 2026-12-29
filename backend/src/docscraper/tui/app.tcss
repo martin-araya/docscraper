@@ -58,7 +58,7 @@ CollapsibleTitle { padding: 0 1; }
 .toolbar .pane-title { width: 1fr; padding: 1 0; }
 .toolbar Button { margin-left: 1; }
 
-#preview { margin-top: 1; height: auto; }
+#preview, #web-result { margin-top: 1; height: auto; }
 
 RunTracker { height: auto; margin-top: 1; padding: 0 1; border-left: outer $primary; }
 .tracker-title { text-style: bold; }

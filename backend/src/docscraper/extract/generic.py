@@ -23,6 +23,7 @@ from docscraper.core.models import SiteConfig
 from docscraper.core.sites import load_site_configs
 from docscraper.discover.pipeline import DiscovererPipeline
 from docscraper.extract.common import DEFAULT_REMOVE_SELECTORS
+from docscraper.extract.redirects import client_side_redirect
 from docscraper.extract.trafilatura_adapter import TrafilaturaAdapter
 from docscraper.extract.types import ExtractedPage
 from docscraper.http.client import HttpClient
@@ -177,17 +178,8 @@ class GenericAdapter:
         3. If heuristic extraction yields insufficient text (< 100 chars), falls back to Trafilatura.
         """
         # 0. Handle client-side and meta redirects
-        import re
-
-        redirect_match = re.search(r'window\.location(?:\.href)?\s*=\s*["\']([^"\']+)["\']', html)
-        if not redirect_match:
-            redirect_match = re.search(
-                r'<meta[^>]+http-equiv=["\']refresh["\'][^>]+content=["\'][^;]*;\s*url=([^"\']+)["\']',
-                html,
-                re.IGNORECASE,
-            )
-        if redirect_match:
-            dest_url = redirect_match.group(1)
+        dest_url = client_side_redirect(html)
+        if dest_url:
             content = f'<h1>Moved</h1>\n<p>This page has moved to <a href="{dest_url}">{dest_url}</a>.</p>'
             return ExtractedPage(
                 title="Moved",

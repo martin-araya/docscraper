@@ -74,7 +74,7 @@ Una vez instalado, abre una nueva ventana de terminal y verifica:
 
 ```bash
 docscraper --version
-# Salida esperada: docscraper 0.1.1
+# Salida esperada: docscraper 0.1.2
 
 docscraper --help
 # Muestra la ayuda categorizada con Rich
@@ -118,7 +118,7 @@ docscraper top --once
 ```
 
 ### Desde la app
-Ejecuta `docscraper init` y pulsa `4` (Corridas).
+Ejecuta `docscraper init` y pulsa `5` (Corridas).
 
 ### Desde la API Robyn (Control Plane)
 - **Carga global del servicio:** `GET http://127.0.0.1:8080/v1/service/load`

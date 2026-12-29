@@ -50,7 +50,7 @@ Tambien funciona escrito con dos "p": `docscrapper init`.
 2. Pulsa `1` y `Enter`, y escribe `https://docs.astral.sh/uv/`.
 3. Pulsa `Tab` dos veces y escribe `5` en **Max. paginas**.
 4. Elige **Iniciar** con el raton o con `Tab` y `Enter`. Tarda unos segundos.
-5. Pulsa `Esc` y `4` para ver la corrida, y `Esc` y `5` para leer las paginas.
+5. Pulsa `Esc` y `5` para ver la corrida, y `Esc` y `6` para leer las paginas.
 6. Pulsa `Esc` y `q` para salir.
 
 El resultado queda en `out/docs-astral/`, dentro de `backend/` o, si abriste la app
@@ -59,11 +59,12 @@ en otra carpeta, de `~/docscraper/`.
 | Tecla | Modo | Para que |
 |---|---|---|
 | `1` | Rastrear | Descargar una documentacion completa |
-| `2` | Lista URLs | Convertir solo las paginas que indiques |
-| `3` | Pipeline | Ejecutar por etapas una tecnologia configurada |
-| `4` | Corridas | Historial, progreso, errores y registro; cancelar |
-| `5` | Corpus | Leer, validar y exportar el Markdown |
-| `6` | Sistema | Rutas, API, workers y navegador |
+| `2` | Web a .md | Escanear cualquier sitio web y dejarlo en un solo archivo |
+| `3` | Lista URLs | Convertir solo las paginas que indiques |
+| `4` | Pipeline | Ejecutar por etapas una tecnologia configurada |
+| `5` | Corridas | Historial, progreso, errores y registro; cancelar |
+| `6` | Corpus | Leer, validar y exportar el Markdown |
+| `7` | Sistema | Rutas, API, workers y navegador |
 
 Guia completa: [La app](docs/app.md). Manual con recetas:
 [instructions.md](backend/instructions.md).
@@ -78,6 +79,13 @@ uv run docscraper run-links ../lista.txt -t demo -o ./out \
 
 uv run docscraper validate demo --version adhoc \
   --db-path ./out/.data/docscraper.sqlite
+```
+
+Pasar cualquier sitio web a un solo archivo Markdown (`out/web/<sitio>.md`):
+
+```bash
+uv run docscraper web https://ejemplo.com
+uv run docscraper web https://ejemplo.com/articulo --only-page -o articulo.md
 ```
 
 Rastrear una documentacion completa:

@@ -33,6 +33,7 @@ from docscraper.core.sites import site_config_path
 from docscraper.crawl.plan import CrawlPlan, PlannedPage, generate_summary_markdown
 from docscraper.crawl.recorder import PageOutcome
 from docscraper.extract.generic import GenericAdapter
+from docscraper.extract.redirects import client_side_redirect
 from docscraper.extract.registry import get_adapter_for
 from docscraper.http.client import HttpClient
 from docscraper.quality.duplicates import find_file_duplicates
@@ -110,6 +111,7 @@ async def _scrape_one_page(
     total_links: int | None = None,
     render_getter: Callable[[], Awaitable[RenderClient | None]] | None = None,
     titles: dict[str, str] | None = None,
+    fallback: GenericAdapter | None = None,
 ) -> tuple[bool, str, str | None]:
     """Scrape, convert, and persist a single page within the global semaphore limit.
 
@@ -161,21 +163,11 @@ async def _scrape_one_page(
                 return False, page.url, err_msg
 
             # Follow internal client-side meta-refresh or location.replace redirects
-            import re
             from urllib.parse import urljoin, urlsplit
 
-            m_redir = re.search(
-                r'<meta[^>]+http-equiv=["\']refresh["\'][^>]+content=["\'][^;]*;\s*url=([^"\']+)["\']',
-                html_text,
-                re.IGNORECASE,
-            )
-            if not m_redir:
-                m_redir = re.search(
-                    r'(?:location\.replace|window\.location(?:\.href)?\s*=)\s*\(?["\']([^"\']+)["\']',
-                    html_text,
-                )
-            if m_redir:
-                redir_url = urljoin(page.url, m_redir.group(1).strip())
+            redirect = client_side_redirect(html_text)
+            if redirect:
+                redir_url = urljoin(page.url, redirect)
                 if (
                     urlsplit(redir_url).netloc == urlsplit(page.url).netloc
                     and redir_url != page.url
@@ -213,7 +205,7 @@ async def _scrape_one_page(
                     _module_logger.debug("Render fallback failed for %s: %s", page.url, r_exc)
 
             # 2. Extract content using tech adapter or generic fallback
-            adapter = get_adapter_for(site) if site is not None else GenericAdapter()
+            adapter = get_adapter_for(site) if site is not None else fallback or GenericAdapter()
             extracted = await adapter.extract(html_text, page.url)
             if titles is not None and extracted.title:
                 titles[page.url] = extracted.title
@@ -324,8 +316,12 @@ async def execute_crawl_plan(
     bundle: bool = False,
     dedupe: bool = True,
     on_page: Callable[[PageOutcome], None] | None = None,
+    fallback_adapter: GenericAdapter | None = None,
 ) -> CrawlExecutionResult:
-    """Execute the crawl plan with strict global concurrency enforcement and exhaustive logging."""
+    """Execute the crawl plan with strict global concurrency enforcement and exhaustive logging.
+
+    ``fallback_adapter`` extracts the pages of sites without a config.
+    """
     start_time = time.perf_counter()
     base_settings = settings or load_settings()
 
@@ -405,6 +401,7 @@ async def execute_crawl_plan(
                 total_links=total_to_scrape,
                 render_getter=_get_render_client,
                 titles=titles,
+                fallback=fallback_adapter,
             )
             completed_count += 1
             if on_page is not None:

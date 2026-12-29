@@ -2,7 +2,8 @@
 
 **Documentacion tecnica -> Markdown de alta fidelidad -> Notion, Obsidian o
 AppFlowy**, con una app de terminal, CLI, API y workers. Convierte documentacion oficial o listas de URLs en un corpus Markdown
-limpio, estructurado y listo para publicar.
+limpio, estructurado y listo para publicar, o cualquier sitio web en un solo
+archivo `.md`.
 
 ```mermaid
 flowchart LR

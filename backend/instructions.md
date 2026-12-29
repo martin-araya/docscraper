@@ -59,11 +59,12 @@ mismo. Necesita una terminal interactiva; en scripts usa los comandos.
 | Tecla | Modo | Para qué | Comandos equivalentes |
 |---|---|---|---|
 | `1` | Rastrear | Descargar una documentación completa | `crawl-links` |
-| `2` | Lista URLs | Convertir solo las páginas que indiques | `run-links` |
-| `3` | Pipeline | Ejecutar por etapas una tecnología configurada | `run` |
-| `4` | Corridas | Historial, progreso, errores y registro; cancelar | `list`, `status`, `top`, `logs`, `cancel` |
-| `5` | Corpus | Leer, validar y exportar | `validate`, `export` |
-| `6` | Sistema | Rutas, API, workers y navegador | `paths`, `serve`, `worker` |
+| `2` | Web a .md | Escanear cualquier sitio web y dejarlo en un solo archivo | `web` |
+| `3` | Lista URLs | Convertir solo las páginas que indiques | `run-links` |
+| `4` | Pipeline | Ejecutar por etapas una tecnología configurada | `run` |
+| `5` | Corridas | Historial, progreso, errores y registro; cancelar | `list`, `status`, `top`, `logs`, `cancel` |
+| `6` | Corpus | Leer, validar y exportar | `validate`, `export` |
+| `7` | Sistema | Rutas, API, workers y navegador | `paths`, `serve`, `worker` |
 
 `Enter` entra en el modo, `Tab` cambia de campo, `Esc` vuelve al menú, `?`
 muestra la ayuda y `q` sale. Si una tecla se escribe en un campo, pulsa `Esc`
@@ -74,7 +75,7 @@ antes.
 1. Pulsa `1` y `Enter`, y escribe `https://docs.astral.sh/uv/`.
 2. Pulsa `Tab` dos veces y escribe `5` en **Máx. páginas**.
 3. Pulsa `Tab` hasta **Iniciar** y luego `Enter`.
-4. Pulsa `Esc` y `4` para ver la corrida, y `Esc` y `5` para leer las páginas.
+4. Pulsa `Esc` y `5` para ver la corrida, y `Esc` y `6` para leer las páginas.
 
 ### Dónde trabaja
 
@@ -110,6 +111,18 @@ Variantes:
 uv run docscraper crawl-links https://actix.rs/docs/ -o ./out/actix \
   --layout flat --limit 50
 ```
+
+### Receta 1b — Pasar una web a un solo .md
+
+```bash
+uv run docscraper web https://ejemplo.com                 # todo el sitio
+uv run docscraper web https://ejemplo.com/blog -n 50      # solo /blog, 50 páginas
+uv run docscraper web https://ejemplo.com/post --only-page -o post.md
+```
+
+Escribe un único archivo, por defecto `out/web/<sitio>.md`. El registro queda
+aparte, en `.data/web/<sitio>/crawl.log`. Con `--json`, la última línea de la
+salida describe el resultado. Sale con código 1 si no pudo leer ninguna página.
 
 ### Receta 2 — Procesar una lista de URLs
 
@@ -197,7 +210,7 @@ uv run docscraper top
 uv run docscraper logs <run_id> -f
 ```
 
-En la app, el modo **Corridas** (`4`) muestra lo mismo.
+En la app, el modo **Corridas** (`5`) muestra lo mismo.
 
 `logs` busca en `<output_dir>/runs/<run_id>/log.txt` y, si es un rastreo, en su
 `crawl.log`. Si usaste un `-o` que no

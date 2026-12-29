@@ -14,6 +14,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from docscraper.crawl.hostname import derive_root_folder_name
+from docscraper.crawl.single_file import single_file_name
 
 LAYOUTS: tuple[tuple[str, str], ...] = (
     ("Árbol: carpetas según las URLs", "hierarchical"),
@@ -55,7 +56,7 @@ def normalize_doc_url(raw: str) -> str:
     """Return a full http(s) URL, adding ``https://`` when it is missing."""
     text = raw.strip()
     if not text:
-        raise FormError("url", "Escribe la URL de la documentación.")
+        raise FormError("url", "Escribe una URL.")
     if "://" not in text:
         text = "https://" + text
     try:
@@ -138,6 +139,31 @@ class CrawlForm:
         args.append("--dedupe" if self.dedupe else "--no-dedupe")
         if self.insecure:
             args.append("--insecure")
+        return args
+
+
+@dataclass(frozen=True)
+class WebForm:
+    """Options of the "Web a .md" mode."""
+
+    url: str
+    only_page: bool = False
+    name: str = ""
+    limit: int | None = None
+    concurrency: int = 4
+
+    @property
+    def file_name(self) -> str:
+        name = self.name.removesuffix(".md")
+        return f"{name or single_file_name(self.url, only_page=self.only_page)}.md"
+
+    def start_args(self, folder: Path) -> list[str]:
+        args = ["web", self.url, "-o", str(folder / self.file_name), "--json"]
+        args += ["-c", str(self.concurrency)]
+        if self.only_page:
+            args.append("--only-page")
+        if self.limit is not None:
+            args += ["-n", str(self.limit)]
         return args
 
 
@@ -263,6 +289,7 @@ __all__ = [
     "LinksForm",
     "PipelineForm",
     "Preview",
+    "WebForm",
     "check_slug",
     "export_args",
     "extract_json",

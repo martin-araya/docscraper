@@ -1,4 +1,4 @@
-"""Mode 2: process an explicit list of URLs."""
+"""Mode 3: process an explicit list of URLs."""
 
 from __future__ import annotations
 
