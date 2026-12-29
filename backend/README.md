@@ -14,6 +14,7 @@ URLs en un corpus Markdown limpio, estructurado y listo para publicar.
 - Rutas y artefactos: [docs/paths.md](docs/paths.md)
 - Instalacion y certificados: [docs/installation.md](docs/installation.md)
 - Calidad, H1 y duplicados: [docs/quality.md](docs/quality.md)
+- Sitios DocC (Swift/Apple): [docs/docc.md](docs/docc.md)
 - API: [docs/api.md](docs/api.md) y [docs/api-surface.md](docs/api-surface.md)
 - Notion: [docs/notion-setup.md](docs/notion-setup.md)
 - Recetario paso a paso: [instructions.md](instructions.md)
@@ -207,6 +208,19 @@ uv run docscraper crawl-links https://docs.rs/serde -o ./out/serde -t serde \
 Layouts: `hierarchical` (default), `flat`, `by-section`, `numbered`, `nested`.
 `--mermaid-tables` esta activo por defecto; desactivalo con `--no-mermaid-tables`.
 
+### Rastrear un sitio DocC (Swift, Apple)
+
+Los sitios construidos con DocC sirven una SPA: el HTML estatico es un shell
+vacio. Con `adapter: docc` en `configs/sites/<tech>.yaml` el rastreo usa los
+payloads JSON de DocC (1 request por pagina, sin navegador) y es reanudable:
+
+```bash
+uv run docscraper crawl-links https://docs.swift.org/latest/documentation \
+  -o ./out/swift -t swift --layout hierarchical
+```
+
+Detalle y comparativa de estrategias: [docs/docc.md](docs/docc.md).
+
 ### Procesar varias fuentes (y stdin)
 
 ```bash
@@ -277,6 +291,32 @@ uv run docscraper worker --max-jobs 1
 
 Detalle completo: [docs/notion-setup.md](docs/notion-setup.md).
 
+### Exportar a Obsidian y AppFlowy
+
+Obsidian escribe directamente en un vault local (sin plugins): notas con nombre
+unico, `_MOC.md`, enlaces relativos, `_attachments/` opcional y manifiesto de
+idempotencia.
+
+```bash
+export DOCSCRAPER_OBSIDIAN_VAULT_PATH="$HOME/Obsidian/MiVault"
+uv run docscraper export emdash --version adhoc --target obsidian
+# opciones: --wikilinks --download-images --prune
+# o un ZIP portable:
+uv run docscraper export emdash --version adhoc --target obsidian --out emdash.obsidian.zip
+```
+
+AppFlowy genera un arbol Markdown (ZIP o carpeta) para **Import > Markdown**, sin
+frontmatter YAML y con nombres unicos:
+
+```bash
+uv run docscraper export emdash --version adhoc --target appflowy --out emdash.appflowy.zip
+uv run docscraper export emdash --version adhoc --target appflowy --out-dir ./appflowy-emdash
+```
+
+Tambien hay descargas por API: `GET /v1/export/obsidian-zip/{tech}/{version}` y
+`GET /v1/export/appflowy-zip/{tech}/{version}`. La API nunca escribe en el vault.
+Guia: `../docs/export-targets.md`.
+
 ### Monitorear
 
 ```bash
@@ -325,6 +365,8 @@ Copia `.env.example` a `.env` para Docker o exporta variables en tu shell.
 | `DOCSCRAPER_LOG_FORMAT` | `json` | `json` o `text` |
 | `DOCSCRAPER_NOTION_TOKEN` | vacio | Integracion Notion |
 | `DOCSCRAPER_NOTION_PARENT_PAGE_ID` | vacio | Pagina padre en Notion |
+| `DOCSCRAPER_OBSIDIAN_VAULT_PATH` | vacio | Vault destino de `--target obsidian` |
+| `DOCSCRAPER_OBSIDIAN_SUBDIR` | `docscraper` | Subcarpeta dentro del vault |
 
 SSL/TLS: `truststore` usa el almacen del sistema. Para proxies corporativos:
 

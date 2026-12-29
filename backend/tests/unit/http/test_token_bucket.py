@@ -75,18 +75,22 @@ async def test_per_host_independent() -> None:
     assert elapsed < 0.05
 
 
-async def test_set_delay_rebuilds_rate() -> None:
-    """``set_delay`` (e.g. ``Retry-After``) tightens the rate immediately."""
+async def test_set_delay_delays_the_next_acquire_only() -> None:
+    """``set_delay`` (e.g. ``Retry-After``) delays the next request and
+    then the host returns to the configured rate."""
     rl = TokenBucketRateLimiter(default_delay_s=0.01, concurrent_per_host=1)
-    # Make the host very slow.
     rl.set_delay("a.example", 0.5)
-    async with rl.for_host("a.example"):
-        pass
     t0 = time.perf_counter()
     async with rl.for_host("a.example"):
         pass
     elapsed = time.perf_counter() - t0
     assert elapsed >= 0.45
+
+    t0 = time.perf_counter()
+    async with rl.for_host("a.example"):
+        pass
+    elapsed = time.perf_counter() - t0
+    assert elapsed < 0.2  # back to the default rate
 
 
 async def test_set_delay_caps_tokens_to_one() -> None:
@@ -94,9 +98,6 @@ async def test_set_delay_caps_tokens_to_one() -> None:
     rl = TokenBucketRateLimiter(default_delay_s=0.0, concurrent_per_host=5)
     # Initial bucket has 5 tokens.
     rl.set_delay("a.example", 0.2)
-    # The override clamps tokens to 1, so the second acquire must wait.
-    async with rl.for_host("a.example"):
-        pass
     t0 = time.perf_counter()
     async with rl.for_host("a.example"):
         pass
@@ -153,23 +154,26 @@ def test_delay_for_unknown_host_returns_default() -> None:
     assert rl.delay_for("never-seen.example") == 0.5
 
 
-async def test_concurrent_acquires_respect_lock() -> None:
-    """Two concurrent acquires on the same host serialize the
-    decrement via the per-host ``asyncio.Lock`` (no race on the
-    bucket counter).
+async def test_concurrent_acquires_share_the_bucket() -> None:
+    """Concurrent acquires on the same host share the bucket without racing.
+
+    The per-host lock protects the token bookkeeping only, so two
+    concurrent acquires consume two different tokens and the bucket is
+    left empty afterwards (a third acquire must wait for a refill).
     """
-    rl = TokenBucketRateLimiter(default_delay_s=0.0, concurrent_per_host=2)
-    counter = 0
+    rl = TokenBucketRateLimiter(default_delay_s=0.5, concurrent_per_host=2)
 
-    async def acquire_and_increment() -> None:
-        nonlocal counter
+    async def acquire() -> None:
         async with rl.for_host("a.example"):
-            local = counter
             await asyncio.sleep(0)  # yield to the event loop
-            counter = local + 1
 
-    await asyncio.gather(acquire_and_increment(), acquire_and_increment())
-    assert counter == 2
+    await asyncio.gather(acquire(), acquire())
+
+    t0 = time.perf_counter()
+    async with rl.for_host("a.example"):
+        pass
+    elapsed = time.perf_counter() - t0
+    assert elapsed >= 0.45  # the two tokens were consumed by the burst
 
 
 def test_concurrent_per_host_zero_clamps_to_one() -> None:

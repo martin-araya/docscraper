@@ -20,6 +20,8 @@ en tu shell.
 | `DOCSCRAPER_CONFIG_DIR` | `./configs` | `configs/sites/*.yaml` |
 | `DOCSCRAPER_ERROR_SAMPLES_DIR` | `./out/_errors` | Muestras gzip de errores |
 | `DOCSCRAPER_ERROR_SAMPLE_RETENTION_DAYS` | `30` | Retencion para `prune-errors` |
+| `DOCSCRAPER_OBSIDIAN_VAULT_PATH` | vacio | Vault destino de `--target obsidian` |
+| `DOCSCRAPER_OBSIDIAN_SUBDIR` | `docscraper` | Subcarpeta de docscraper dentro del vault |
 | `DOCSCRAPER_API_TOKEN` | vacio | Bearer token de la API |
 | `DOCSCRAPER_CORS_ORIGINS` | localhost:3000 | JSON de origenes permitidos |
 | `DOCSCRAPER_HTTP_USER_AGENT` | `docscraper/0.0.1` | UA de cortesia |

@@ -276,6 +276,9 @@ def reconcile_running_runs(store: Store) -> int:
         run = store.runs.find_by_id(row["id"])
         if run is None:
             continue
+        if (run.config_ref or "").startswith("source_type=crawl;"):
+            # Site crawls run in their own process and never enqueue jobs.
+            continue
         if not _has_any_job(store, run.id):
             if run.tech == "adhoc":
                 with contextlib.suppress(Exception):

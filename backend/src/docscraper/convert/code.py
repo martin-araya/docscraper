@@ -164,6 +164,10 @@ def extract_code_text(pre_node: Any) -> tuple[list[str], str | None]:
         cleaned.pop(0)
     while cleaned and not cleaned[-1].strip():
         cleaned.pop()
+    if lang is None:
+        from docscraper.convert.mintlify import infer_language_from_content
+
+        lang = infer_language_from_content(cleaned)
     return cleaned, lang
 
 

@@ -28,7 +28,6 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
 from docscraper.core.models import (
@@ -46,6 +45,7 @@ from docscraper.core.models import (
     new_id,
     utcnow,
 )
+from docscraper.core.sites import site_config_path
 from docscraper.store.connection import Store
 
 logger = logging.getLogger("docscraper.pipeline")
@@ -659,7 +659,7 @@ def discover_sync(
     if settings is None:
         settings = load_settings()
 
-    config_path = Path("configs") / "sites" / f"{run.tech}.yaml"
+    config_path = site_config_path(run.tech)
     if not config_path.exists():
         if run.tech == "adhoc":
             return store.pages.list_for_run(run.id)

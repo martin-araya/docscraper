@@ -1,24 +1,24 @@
 [fetch]
 status = 'active'
 metric = 'items_per_s'
-baseline_items_per_s = 1.3677
-baseline_mb_per_s = 0.0166
+baseline_items_per_s = 1.6941
+baseline_mb_per_s = 0.0206
 regression_pct = 20.0
 min_samples = 3
 
 [parse]
 status = 'active'
 metric = 'mb_per_s'
-baseline_items_per_s = 214.0430
-baseline_mb_per_s = 2.6004
+baseline_items_per_s = 178.2319
+baseline_mb_per_s = 0.0000
 regression_pct = 40.0
 min_samples = 3
 
 [write]
 status = 'active'
 metric = 'items_per_s'
-baseline_items_per_s = 106.6254
-baseline_mb_per_s = 1.2954
+baseline_items_per_s = 164.3892
+baseline_mb_per_s = 1.9972
 regression_pct = 20.0
 min_samples = 3
 

@@ -45,6 +45,25 @@ irm https://astral.sh/uv/install.ps1 | iex
 uv tool install C:\ruta\a\docscraper\backend
 ```
 
+### Con Homebrew (macOS y Linux)
+
+```bash
+brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
+brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posterior
+brew install --HEAD docscraper
+docscraper
+```
+
+La fórmula (`Formula/docscraper.rb`) instala las versiones exactas de `uv.lock`
+en un entorno propio. Mientras no haya una versión etiquetada solo existe
+`--HEAD` (la rama `dev`). Para publicar una estable, crea la etiqueta en GitHub
+y añade a la fórmula:
+
+```ruby
+url "https://github.com/martin-araya/docscraper/archive/refs/tags/v0.1.0.tar.gz"
+sha256 "<salida de: curl -L URL | shasum -a 256>"
+```
+
 ---
 
 ## 2. Verificación de la Instalación
@@ -59,7 +78,7 @@ docscraper --help
 # Muestra la ayuda categorizada con Rich
 ```
 
-Si ejecutas `docscraper` sin argumentos en una terminal interactiva, se abrirá el **Asistente Interactivo TUI (Menú)**:
+Si ejecutas `docscraper` sin argumentos en una terminal interactiva, se abrirá la **app de terminal** (guía en `docs/app.md` de la raíz del repositorio):
 ```bash
 docscraper
 ```
@@ -96,10 +115,8 @@ docscraper top --rate 0.5
 docscraper top --once
 ```
 
-### Desde el Menú Interactivo
-1. Ejecuta `docscraper` (o `docscraper menu`).
-2. Selecciona la opción `[6] 📊 Monitor de Carga y Corridas`.
-3. Elige la opción `1) Monitor de Carga en Vivo`.
+### Desde la app
+Ejecuta `docscraper` (o `docscraper menu`) y pulsa `4` (Corridas).
 
 ### Desde la API Robyn (Control Plane)
 - **Carga global del servicio:** `GET http://127.0.0.1:8080/v1/service/load`

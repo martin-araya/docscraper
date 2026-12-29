@@ -29,11 +29,13 @@
 | `GET` | `/v1/errors/export.ndjson` | `errors` | error_export_ndjson | no |
 | `GET` | `/v1/errors/stats` | `errors` | error_stats | no |
 | `GET` | `/v1/errors/stream` | `errors` | error_stream_sse | no |
+| `GET` | `/v1/export/appflowy-zip/:tech/:version` | `export` | download_appflowy_zip | no |
 | `POST` | `/v1/export/notion` | `export` | create_notion_export | no |
 | `GET` | `/v1/export/notion-zip/:tech/:version` | `export` | download_notion_zip | no |
 | `POST` | `/v1/export/notion/:run_id/cancel` | `export` | cancel_notion_export | no |
 | `GET` | `/v1/export/notion/:run_id/events` | `export` | notion_export_events_sse | no |
 | `GET` | `/v1/export/notion/:run_id/status` | `export` | notion_export_status | no |
+| `GET` | `/v1/export/obsidian-zip/:tech/:version` | `export` | download_obsidian_zip | no |
 | `GET` | `/v1/meta/config` | `meta` | meta_config | no |
 | `GET` | `/v1/meta/routes` | `meta` | meta_routes | no |
 | `GET` | `/v1/meta/services` | `meta` | meta_services | no |
@@ -60,4 +62,4 @@
 | `GET` | `/v1/sites` | `sites` | list_sites | no |
 | `GET` | `/v1/sites/:tech` | `sites` | get_site | no |
 
-Total routes: **54**
+Total routes: **56**

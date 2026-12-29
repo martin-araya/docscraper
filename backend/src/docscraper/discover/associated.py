@@ -275,8 +275,9 @@ async def _extract_seed_page_links(seed_url: str, http: HttpClient) -> list[str]
                                 )
                                 abs_url = normalize_url(urljoin(seed_url, full_rel))
                                 u = urlsplit(abs_url)
+                                ref_netloc = u.netloc.lower().removeprefix("www.")
                                 if (
-                                    u_netloc == netloc
+                                    ref_netloc == netloc
                                     and abs_url not in seen
                                     and (
                                         not path

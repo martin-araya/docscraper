@@ -16,7 +16,7 @@ import os
 import signal
 import time
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -40,6 +40,8 @@ from docscraper.core import (
     utcnow,
 )
 from docscraper.core.errors import ConflictError
+from docscraper.core.sites import site_config_path
+from docscraper.crawl.recorder import announce_run, crawl_info
 from docscraper.store import (
     Store,
     execute_job,
@@ -165,9 +167,9 @@ def _root(
         import sys
 
         if sys.stdin.isatty() and sys.stdout.isatty():
-            from docscraper.menu import show_main_menu
+            from docscraper.tui import run_tui
 
-            show_main_menu()
+            run_tui()
             raise typer.Exit()
         else:
             typer.echo(ctx.get_help())
@@ -184,10 +186,10 @@ def _stub(label: str, planned_phase: int) -> None:
 
 @app.command("menu", rich_help_panel="💻 Interactivo & Utilidades")
 def menu_cmd() -> None:
-    """Launch the interactive terminal assistant and menu."""
-    from docscraper.menu import show_main_menu
+    """Open the terminal app (same as running ``docscraper`` without arguments)."""
+    from docscraper.tui import run_tui
 
-    show_main_menu()
+    run_tui()
 
 
 @app.command(rich_help_panel="🌐 API & Infraestructura")
@@ -232,11 +234,7 @@ def discover(
     from docscraper.http import HttpClient
     from docscraper.http.config import HttpConfig
 
-    config_file = (
-        Path(config_path)
-        if config_path is not None
-        else (Path("configs") / "sites" / f"{tech}.yaml")
-    )
+    config_file = Path(config_path) if config_path is not None else site_config_path(tech)
     if not config_file.exists():
         typer.echo(
             _json.dumps(
@@ -661,6 +659,7 @@ def run_links(
             source_type=source_type,
         )
 
+        announce_run(run_obj.id)
         rlog = get_or_create_run_logger(run_obj.id, log_path=log_file)
         rlog.set_total_links(len(pages))
         for idx, page in enumerate(pages, start=1):
@@ -782,6 +781,112 @@ def run_links(
         store.close()
 
 
+def _run_crawl(recorder: Any, crawl: Any) -> Any:
+    """Run a crawl coroutine; exit 130 if its run was cancelled elsewhere."""
+    from docscraper.crawl.recorder import CrawlCancelled, run_recorded
+
+    try:
+        return run_recorded(recorder, crawl)
+    except CrawlCancelled as exc:
+        typer.echo(f"Crawl cancelled (run {exc}).", err=True)
+        raise typer.Exit(code=130) from exc
+
+
+def _run_docc_crawl(
+    *,
+    seed_urls: list[str],
+    output_dir: Path | None,
+    base_out: Path,
+    tech: str | None,
+    site_config: Any,
+    concurrency: int,
+    limit: int | None,
+    mermaid_tables: bool,
+    layout_mode: str,
+    bundle: bool,
+    dedupe: bool,
+    settings: Any,
+    json_output: bool,
+) -> None:
+    """Crawl a DocC archive through its JSON payloads (no browser involved)."""
+    from docscraper.crawl.docc import execute_docc_crawl
+    from docscraper.crawl.recorder import CrawlRecorder
+    from docscraper.crawl.runner import crawl_root_dir
+
+    root_name = output_dir.name if output_dir else (tech or "docc")
+    executions: list[Any] = []
+
+    for seed in seed_urls:
+        typer.echo(f"Crawling DocC archive from [{seed}] using JSON payloads...")
+        recorder = CrawlRecorder.start(
+            settings.db_path,
+            tech=tech or root_name,
+            seed_url=seed,
+            root_dir=crawl_root_dir(base_out, root_name),
+            urls=[],
+            limit=limit,
+        )
+        result = _run_crawl(
+            recorder,
+            execute_docc_crawl(
+                seed_url=seed,
+                output_base_dir=base_out,
+                tech=tech,
+                root_folder_name=root_name,
+                concurrency=concurrency,
+                limit=limit,
+                mermaid_tables=mermaid_tables,
+                layout_mode=layout_mode,
+                settings=settings,
+                site_config=site_config,
+                bundle=bundle,
+                dedupe=dedupe,
+                on_page=recorder.page_done if recorder else None,
+            ),
+        )
+        if recorder is not None:
+            recorder.finish(duplicates=result.duplicate_urls)
+        executions.append(result)
+        typer.echo(f"  * Pages written:  {result.successful_count}")
+        typer.echo(f"  * Failed:         {result.failed_count}")
+        typer.echo(f"  * Duration:       {result.duration_seconds:.1f}s")
+        typer.echo(f"  * Output dir:     {result.root_dir}")
+        typer.echo(f"  * Summary (MD):   {result.summary_md_path}")
+        typer.echo(f"  * Summary (JSON): {result.summary_json_path}")
+        typer.echo(f"  * Log file:       {result.log_path}")
+        if result.bundle_path:
+            typer.echo(f"  * Bundle (MD):    {result.bundle_path}")
+        if result.failed_urls:
+            typer.echo("\n  [Failed URLs]:")
+            for failed_url, failed_error in result.failed_urls[:10]:
+                typer.echo(f"    - {failed_url} -> {failed_error}")
+            if len(result.failed_urls) > 10:
+                typer.echo(f"    ... and {len(result.failed_urls) - 10} more failed URLs")
+
+    if json_output:
+        payload = {
+            "ok": all(r.ok for r in executions) if executions else True,
+            "seed_count": len(seed_urls),
+            "executions": [
+                {
+                    "root_dir": str(r.root_dir),
+                    "planned": r.total_planned,
+                    "succeeded": r.successful_count,
+                    "failed": r.failed_count,
+                    "duration_seconds": r.duration_seconds,
+                    "summary_md_path": str(r.summary_md_path),
+                    "summary_json_path": str(r.summary_json_path),
+                    "bundle_path": str(r.bundle_path) if r.bundle_path else None,
+                    "log_path": str(r.log_path),
+                    "failed_urls": r.failed_urls,
+                    "sections": r.sections,
+                }
+                for r in executions
+            ],
+        }
+        typer.echo(_json.dumps(payload, indent=2))
+
+
 @app.command("crawl-links", rich_help_panel="🚀 Scraping & Rastreo Principal")
 def crawl_links(
     sources: Annotated[
@@ -896,12 +1001,20 @@ def crawl_links(
             help="Path to custom CA certificate bundle for SSL verification.",
         ),
     ] = None,
+    discovered_list: Annotated[
+        Path | None,
+        typer.Option(
+            "--discovered-list",
+            help="Reuse a saved link list (see --save-lists) instead of discovering again.",
+        ),
+    ] = None,
 ) -> None:
     """Discover all associated links for documentation URLs, save inventories and optionally scrape all (Fase Crawl)."""
     import asyncio
 
     from docscraper.crawl.plan import build_crawl_plan, persist_crawl_plan
-    from docscraper.crawl.runner import execute_crawl_plan
+    from docscraper.crawl.recorder import CrawlRecorder
+    from docscraper.crawl.runner import crawl_root_dir, execute_crawl_plan
     from docscraper.discover.associated import discover_all_associated
     from docscraper.discover.file_links import parse_links_source
 
@@ -944,7 +1057,7 @@ def crawl_links(
             or item_str.startswith("~")
             or Path(item_str).is_dir()
             or (idx == 1 and len(sources) >= 3)
-            or (idx == 1 and not (Path("configs/sites") / f"{item_str}.yaml").is_file())
+            or (idx == 1 and not site_config_path(item_str).is_file())
         ):
             pos_output_dir = Path(item_str)
         elif pos_tech is None:
@@ -988,8 +1101,49 @@ def crawl_links(
     settings.ensure_paths()
     base_out = output_dir or settings.output_dir
 
-    typer.echo(f"Discovering associated documentation links for {len(seed_urls)} seed URL(s)...")
-    results = asyncio.run(discover_all_associated(seed_urls))
+    docc_site = None
+    if tech:
+        from docscraper.crawl.runner import load_site_config
+
+        docc_site = load_site_config(tech)
+    if (
+        docc_site is not None
+        and not flat
+        and layout == "hierarchical"
+        and docc_site.adapter_config.get("crawl_layout")
+    ):
+        effective_layout = str(docc_site.adapter_config["crawl_layout"])
+    if docc_site is not None and docc_site.adapter == "docc":
+        _run_docc_crawl(
+            seed_urls=seed_urls,
+            output_dir=output_dir,
+            base_out=base_out,
+            tech=tech,
+            site_config=docc_site,
+            concurrency=concurrency,
+            limit=limit,
+            mermaid_tables=mermaid_tables,
+            layout_mode=effective_layout,
+            bundle=bundle,
+            dedupe=dedupe,
+            settings=settings,
+            json_output=json_output,
+        )
+        return
+
+    if discovered_list is not None:
+        known = [link.url for link in parse_links_source(str(discovered_list)).links]
+        typer.echo(f"Using {len(known)} previously discovered link(s) from {discovered_list}.")
+        results: Any = {
+            "by_seed": {},
+            "by_tech": {(tech or "adhoc").lower(): known},
+            "all_urls": known,
+        }
+    else:
+        typer.echo(
+            f"Discovering associated documentation links for {len(seed_urls)} seed URL(s)..."
+        )
+        results = asyncio.run(discover_all_associated(seed_urls))
     by_tech = results["by_tech"]
     by_seed = results.get("by_seed", {})
     all_discovered = results["all_urls"]
@@ -1052,7 +1206,15 @@ def crawl_links(
 
     execution_summaries = []
     if effective_scrape:
-        for _seed, plan, _plan_path in seed_plans:
+        for seed, plan, _plan_path in seed_plans:
+            recorder = CrawlRecorder.start(
+                settings.db_path,
+                tech=tech if tech and tech != "adhoc" else plan.root_folder_name,
+                seed_url=seed,
+                root_dir=crawl_root_dir(base_out, plan.root_folder_name),
+                urls=[page.url for page in plan.pages[:limit]],
+                limit=limit,
+            )
             typer.echo(
                 f"\nInitiating concurrent scraping for {plan.root_folder_name} ({plan.total_urls} URLs, max concurrency {concurrency})..."
             )
@@ -1099,7 +1261,8 @@ def crawl_links(
                             description=f"[{status_symbol}] {short_target}",
                         )
 
-                    exec_res = asyncio.run(
+                    exec_res = _run_crawl(
+                        recorder,
                         execute_crawl_plan(
                             plan=plan,
                             output_base_dir=base_out,
@@ -1110,7 +1273,8 @@ def crawl_links(
                             progress_callback=_progress_reporter_interactive,
                             bundle=bundle,
                             dedupe=dedupe,
-                        )
+                            on_page=recorder.page_done if recorder else None,
+                        ),
                     )
             else:
 
@@ -1120,7 +1284,8 @@ def crawl_links(
                         percent = (done / total * 100.0) if total > 0 else 0.0
                         typer.echo(f"  [{done}/{total}] ({percent:.1f}%) {status_symbol} {target}")
 
-                exec_res = asyncio.run(
+                exec_res = _run_crawl(
+                    recorder,
                     execute_crawl_plan(
                         plan=plan,
                         output_base_dir=base_out,
@@ -1131,9 +1296,12 @@ def crawl_links(
                         progress_callback=_progress_reporter_batch,
                         bundle=bundle,
                         dedupe=dedupe,
-                    )
+                        on_page=recorder.page_done if recorder else None,
+                    ),
                 )
 
+            if recorder is not None:
+                recorder.finish(duplicates=exec_res.duplicate_urls)
             execution_summaries.append(exec_res)
 
             typer.echo(f"\n--- Scraping Summary [{plan.root_folder_name}] ---")
@@ -1164,6 +1332,7 @@ def crawl_links(
         payload = {
             "ok": all(r.ok for r in execution_summaries) if execution_summaries else True,
             "seed_count": len(seed_urls),
+            "tech": tech,
             "plans": [
                 {
                     "seed_url": p.seed_url,
@@ -1521,6 +1690,10 @@ def logs(
             run_obj = store.runs.get(target)
             if run_obj:
                 candidate_files.insert(0, base_dir / "runs" / run_obj.id / "log.txt")
+                crawl = crawl_info(run_obj)
+                if crawl is not None:
+                    suffix = ".ndjson" if json_mode else ".log"
+                    candidate_files.insert(0, crawl.log_path.with_suffix(suffix))
         finally:
             store.close()
 
@@ -1793,11 +1966,7 @@ def convert(
     # Resolve the SiteConfig for the tech (optional — only needed for
     # the ``license`` field in the frontmatter).
     site: SiteConfig | None = None
-    config_file = (
-        Path(config_path)
-        if config_path is not None
-        else (Path("configs") / "sites" / f"{tech}.yaml")
-    )
+    config_file = Path(config_path) if config_path is not None else site_config_path(tech)
     if config_file.exists():
         try:
             raw = yaml.safe_load(config_file.read_text(encoding="utf-8")) or {}
@@ -2006,11 +2175,7 @@ def rewrite_links(
         raise typer.Exit(code=1)
 
     site: SiteConfig | None = None
-    config_file = (
-        Path(config_path)
-        if config_path is not None
-        else (Path("configs") / "sites" / f"{tech}.yaml")
-    )
+    config_file = Path(config_path) if config_path is not None else site_config_path(tech)
     base_url: str | None = None
     if config_file.exists():
         try:
@@ -2143,11 +2308,7 @@ def check_links(
         typer.echo(_json.dumps({"ok": False, "error": "--version is required"}))
         raise typer.Exit(code=1)
     base_url: str | None = None
-    config_file = (
-        Path(config_path)
-        if config_path is not None
-        else (Path("configs") / "sites" / f"{tech}.yaml")
-    )
+    config_file = Path(config_path) if config_path is not None else site_config_path(tech)
     if config_file.exists():
         try:
             raw = yaml.safe_load(config_file.read_text(encoding="utf-8")) or {}
@@ -2377,11 +2538,7 @@ def resolve_version(
     from docscraper.http.config import HttpConfig
     from docscraper.versions import resolve_version
 
-    config_file = (
-        Path(config_path)
-        if config_path is not None
-        else (Path("configs") / "sites" / f"{tech}.yaml")
-    )
+    config_file = Path(config_path) if config_path is not None else site_config_path(tech)
     if not config_file.exists():
         typer.echo(_json.dumps({"ok": False, "error": f"site config not found: {config_file}"}))
         raise typer.Exit(code=1)
@@ -2432,11 +2589,7 @@ def extract(
     from docscraper.http import HttpClient
     from docscraper.http.config import HttpConfig
 
-    config_file = (
-        Path(config_path)
-        if config_path is not None
-        else (Path("configs") / "sites" / f"{tech}.yaml")
-    )
+    config_file = Path(config_path) if config_path is not None else site_config_path(tech)
     if not config_file.exists():
         typer.echo(_json.dumps({"ok": False, "error": f"site config not found: {config_file}"}))
         raise typer.Exit(code=1)
@@ -2552,10 +2705,13 @@ def export(
             "-t",
             help=(
                 "Export target. ``notion-zip`` builds a Notion-native "
-                "ZIP for offline 'Convert ZIP to pages' imports "
-                "(Fase 32). ``notion`` enqueues an API export through "
-                "the persistent queue (Fase 33/34; requires a running "
-                "worker)."
+                "ZIP for offline 'Convert ZIP to pages' imports. "
+                "``notion`` enqueues an API export through the persistent "
+                "queue (requires a running worker). ``obsidian`` writes "
+                "notes into a local vault (``--vault`` or "
+                "DOCSCRAPER_OBSIDIAN_VAULT_PATH, or a ZIP with ``--out``). "
+                "``appflowy`` builds a Markdown tree for its importer "
+                "(ZIP, or a folder with ``--out-dir``)."
             ),
         ),
     ] = "notion-zip",
@@ -2569,6 +2725,41 @@ def export(
             ),
         ),
     ] = None,
+    vault: Annotated[
+        Path | None,
+        typer.Option(
+            "--vault",
+            help="Obsidian vault directory (overrides DOCSCRAPER_OBSIDIAN_VAULT_PATH).",
+        ),
+    ] = None,
+    out_dir: Annotated[
+        Path | None,
+        typer.Option(
+            "--out-dir",
+            help="AppFlowy: write the Markdown tree to a directory instead of a ZIP.",
+        ),
+    ] = None,
+    wikilinks: Annotated[
+        bool,
+        typer.Option(
+            "--wikilinks",
+            help="Obsidian: convert internal links to [[wikilinks]] instead of relative Markdown.",
+        ),
+    ] = False,
+    download_images: Annotated[
+        bool,
+        typer.Option(
+            "--download-images",
+            help="Download images into the export (instead of keeping absolute URLs).",
+        ),
+    ] = False,
+    prune: Annotated[
+        bool,
+        typer.Option(
+            "--prune",
+            help="Obsidian: delete notes from the previous export that no longer exist.",
+        ),
+    ] = False,
 ) -> None:
     """Export the converted Markdown corpus to a target (Fase 32/33/34)."""
     if target == "notion-zip":
@@ -2698,11 +2889,118 @@ def export(
             )
         )
         return
+    if target in {"obsidian", "appflowy"}:
+        from docscraper.export.appflowy import export_appflowy
+        from docscraper.export.obsidian import export_obsidian_zip, export_to_vault
+        from docscraper.export.options import ExportOptions
+        from docscraper.http.client import HttpClient
+        from docscraper.store import Store
+
+        settings = load_settings()
+        settings.ensure_paths()
+        resolved_version = version or "latest"
+        store = Store.open(settings.db_path)
+        try:
+            pages = [
+                p
+                for p in store.pages.list_for_tech_version(tech, resolved_version)
+                if p.markdown_path
+            ]
+            if not pages:
+                typer.echo(
+                    _json.dumps(
+                        {
+                            "ok": False,
+                            "error": (
+                                f"no converted pages for tech={tech!r} version={resolved_version!r}"
+                            ),
+                        }
+                    )
+                )
+                raise typer.Exit(code=1)
+            http = HttpClient.from_settings(settings) if download_images else None
+            payload: dict[str, object] = {
+                "ok": True,
+                "target": target,
+                "tech": tech,
+                "version": resolved_version,
+            }
+            if target == "obsidian":
+                options = ExportOptions(
+                    target="obsidian",
+                    tech=tech,
+                    version=resolved_version,
+                    keep_frontmatter=True,
+                    attachment_dir="_attachments",
+                    wikilinks=wikilinks,
+                    download_images=download_images,
+                    include_moc=True,
+                    prune=prune,
+                )
+                if out is not None:
+                    out_path = Path(out).expanduser().resolve()
+                    report, size = export_obsidian_zip(
+                        settings,
+                        tech,
+                        resolved_version,
+                        pages,
+                        options=options,
+                        out_path=out_path,
+                        http=http,
+                        assets=store.assets,
+                    )
+                    payload["out"] = str(out_path)
+                    payload["bytes"] = size
+                else:
+                    report = export_to_vault(
+                        settings,
+                        tech,
+                        resolved_version,
+                        pages,
+                        options=options,
+                        vault=vault,
+                        subdir=settings.obsidian_subdir,
+                        http=http,
+                        assets=store.assets,
+                    )
+                    payload["root"] = str(report.root)
+            else:
+                report, zip_path, size = export_appflowy(
+                    settings,
+                    tech,
+                    resolved_version,
+                    pages,
+                    out_dir=Path(out_dir).expanduser().resolve() if out_dir is not None else None,
+                    out_path=Path(out).expanduser().resolve() if out is not None else None,
+                    download_images=download_images,
+                    prune=prune,
+                    http=http,
+                    assets=store.assets,
+                )
+                if zip_path is not None:
+                    payload["out"] = str(zip_path)
+                    payload["bytes"] = size
+                else:
+                    payload["root"] = str(report.root)
+            payload.update(
+                {
+                    "pages": report.notes,
+                    "written": report.written,
+                    "skipped": report.skipped,
+                    "pruned": report.pruned,
+                }
+            )
+        finally:
+            store.close()
+        typer.echo(_json.dumps(payload))
+        return
     typer.echo(
         _json.dumps(
             {
                 "ok": False,
-                "error": f"unknown target {target!r}; valid: notion-zip, notion",
+                "error": (
+                    f"unknown target {target!r}; valid: notion-zip, notion, obsidian, appflowy"
+                ),
             }
         )
     )
@@ -2834,6 +3132,7 @@ def run(
                 typer.echo(f"error: {exc.message}", err=True)
                 raise typer.Exit(code=exc.status) from exc
             job = enqueue_run(store, run_obj)
+        announce_run(run_obj.id)
         typer.echo(
             _json.dumps(
                 {
@@ -3241,12 +3540,13 @@ def _worker_loop(
     lease_seconds: int,
     max_jobs: int | None,
     exit_on_empty: bool = False,
+    should_stop: Callable[[], bool] = lambda: False,
 ) -> int:
     """Single-worker process: claim jobs, dispatch them, exit when ``max_jobs`` is hit or shutdown is requested."""
     processed = 0
     executor = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix=worker_id)
     try:
-        while True:
+        while not should_stop():
             if max_jobs is not None and processed >= max_jobs:
                 break
             store = Store.open(Path(store_path))
@@ -3297,6 +3597,13 @@ def worker(
         startup_store.close()
     conc = max(1, concurrency or 1)
     worker_id = f"worker-{uuid.uuid4().hex[:8]}"
+    stop = {"flag": False}
+
+    def _signal(_signum: int, _frame: object) -> None:
+        stop["flag"] = True
+
+    signal.signal(signal.SIGINT, _signal)
+    signal.signal(signal.SIGTERM, _signal)
     typer.echo(
         _json.dumps(
             {
@@ -3308,13 +3615,6 @@ def worker(
             }
         )
     )
-    stop = {"flag": False}
-
-    def _signal(_signum: int, _frame: object) -> None:
-        stop["flag"] = True
-
-    signal.signal(signal.SIGINT, _signal)
-    signal.signal(signal.SIGTERM, _signal)
 
     deadline: datetime | None = utcnow() + timedelta(seconds=2) if max_jobs is None else None
     processed_total = 0
@@ -3328,6 +3628,7 @@ def worker(
                 concurrency=conc,
                 lease_seconds=lease_seconds,
                 max_jobs=cap,
+                should_stop=lambda: stop["flag"],
             )
         except Exception as exc:
             typer.echo(f"worker error: {exc}", err=True)

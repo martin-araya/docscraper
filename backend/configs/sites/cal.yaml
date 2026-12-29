@@ -1,0 +1,22 @@
+tech: cal
+name: Cal.com
+base_url: https://cal.com/docs
+start_urls:
+  - https://cal.com/docs/api-reference/v2/introduction
+discoverers:
+  - sitemap
+  - nav_crawl
+  - seeds
+adapter_config:
+  content_selector: "#content-area"
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - "#table-of-contents"
+    - "#page-context-menu"
+    - "#assistant-entry"
+    - "[class*='chat-assistant']"
+    - .feedback-toolbar
+    - script
+    - style

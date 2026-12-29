@@ -145,3 +145,16 @@ def test_build_notion_zip_produces_valid_archive(settings: Settings, store: Stor
 
 if __name__ == "__main__":  # pragma: no cover
     pytest.main([__file__, "-q"])
+
+
+def test_collect_archive_files_handles_absolute_markdown_path(
+    settings: Settings,
+) -> None:
+    """A stored absolute markdown_path (real DB) still maps to the layout."""
+    page = _make_page(md_relpath="intro/index.md", body="# hi")
+    path = settings.output_dir / page.markdown_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# hi", encoding="utf-8")
+    page = page.model_copy(update={"markdown_path": str(path)})
+    files = collect_archive_files(settings, "react", "1.0", [page], [])
+    assert "react/1.0/intro/index.md" in [arc for arc, _ in files]

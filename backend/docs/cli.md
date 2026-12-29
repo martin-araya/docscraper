@@ -113,6 +113,7 @@ Discover all associated links for documentation URLs, save inventories and optio
 | `--dedupe, --no-dedupe` | `boolean` | `true` | no | Remove Markdown files whose body is identical to an earlier plan entry. |
 | `--insecure, -k` | `boolean` | `false` | no | Disable SSL/TLS certificate verification. |
 | `--ca-bundle` | `path` | `—` | no | Path to custom CA certificate bundle for SSL verification. |
+| `--discovered-list` | `path` | `—` | no | Reuse a saved link list (see --save-lists) instead of discovering again. |
 
 ### `docscraper run-links`
 
@@ -222,8 +223,13 @@ Export the converted Markdown corpus to a target (Fase 32/33/34).
 | Flags | Tipo | Default | Requerido | Descripción |
 |---|---|---|---|---|
 | `--version, -V` | `str` | `—` | no | Concrete version to export. |
-| `--target, -t` | `str` | `notion-zip` | no | Export target. ``notion-zip`` builds a Notion-native ZIP for offline 'Convert ZIP to pages' imports (Fase 32). ``notion`` enqueues an API export through the persistent queue (Fase 33/34; requires a running worker). |
+| `--target, -t` | `str` | `notion-zip` | no | Export target. ``notion-zip`` builds a Notion-native ZIP for offline 'Convert ZIP to pages' imports. ``notion`` enqueues an API export through the persistent queue (requires a running worker). ``obsidian`` writes notes into a local vault (``--vault`` or DOCSCRAPER_OBSIDIAN_VAULT_PATH, or a ZIP with ``--out``). ``appflowy`` builds a Markdown tree for its importer (ZIP, or a folder with ``--out-dir``). |
 | `--out, -o` | `path` | `—` | no | Output file for the ZIP target. Defaults to ``./out/{tech}-{version}.notion.zip``. |
+| `--vault` | `path` | `—` | no | Obsidian vault directory (overrides DOCSCRAPER_OBSIDIAN_VAULT_PATH). |
+| `--out-dir` | `path` | `—` | no | AppFlowy: write the Markdown tree to a directory instead of a ZIP. |
+| `--wikilinks` | `boolean` | `false` | no | Obsidian: convert internal links to [[wikilinks]] instead of relative Markdown. |
+| `--download-images` | `boolean` | `false` | no | Download images into the export (instead of keeping absolute URLs). |
+| `--prune` | `boolean` | `false` | no | Obsidian: delete notes from the previous export that no longer exist. |
 
 ### `docscraper extract`
 
@@ -530,7 +536,7 @@ View and tail execution logs for a run or technology crawl.
 
 ### `docscraper menu`
 
-Launch the interactive terminal assistant and menu.
+Open the terminal app (same as running ``docscraper`` without arguments).
 
 ### `docscraper new-adapter`
 

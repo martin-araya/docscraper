@@ -1,0 +1,17 @@
+tech: drogon
+name: Drogon
+base_url: https://drogonframework.github.io/drogon-docs/
+start_urls:
+  - https://drogonframework.github.io/drogon-docs/#/ENG/ENG-01-Overview
+discoverers:
+  - seeds
+needs_js: true
+adapter_config:
+  content_selector: .markdown-section
+  remove_selectors:
+    - "h5[id^='other-languages']"
+    - .docsify-copy-code-button
+    - .sidebar-toggle
+    - .app-nav
+    - .search
+    - .progress

@@ -92,7 +92,7 @@ def walk(node: Any, state: ConvertState) -> None:
     if tag == "details":
         E.handle_details(node, state)
         return
-    if tag == "div":
+    if tag == "div" or "-" in tag:
         E.handle_div(node, state)
         return
     if tag == "section" or tag == "article":

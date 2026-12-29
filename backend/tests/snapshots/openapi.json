@@ -971,6 +971,84 @@
         }
       }
     },
+    "/v1/export/obsidian-zip/{tech}/{version}": {
+      "get": {
+        "summary": "download_obsidian_zip",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "tech",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "export"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/export/appflowy-zip/{tech}/{version}": {
+      "get": {
+        "summary": "download_appflowy_zip",
+        "description": "No description provided",
+        "parameters": [
+          {
+            "name": "tech",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "export"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/export/notion": {
       "post": {
         "summary": "create_notion_export",

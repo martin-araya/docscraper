@@ -12,12 +12,18 @@ subprocess env), so only error samples are isolated for them.
 
 from __future__ import annotations
 
+import signal
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from docscraper.core import reset_settings_cache
+
+# A shell starts background jobs with Ctrl+C ignored, and the commands
+# launched by the tests would inherit that and never stop.
+if signal.getsignal(signal.SIGINT) is signal.SIG_IGN:
+    signal.signal(signal.SIGINT, signal.default_int_handler)
 
 
 @pytest.fixture(autouse=True)

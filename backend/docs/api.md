@@ -30,11 +30,13 @@ docscraper control plane: discover, fetch, clean and convert technical documenta
 | `PATCH` | `/v1/errors/{error_id}` | yes |
 | `POST` | `/v1/errors/{error_id}/promote-fixture` | yes |
 | `GET` | `/v1/errors/{error_id}/sample` | yes |
+| `GET` | `/v1/export/appflowy-zip/{tech}/{version}` | yes |
 | `POST` | `/v1/export/notion` | yes |
 | `GET` | `/v1/export/notion-zip/{tech}/{version}` | yes |
 | `POST` | `/v1/export/notion/{run_id}/cancel` | yes |
 | `GET` | `/v1/export/notion/{run_id}/events` | yes |
 | `GET` | `/v1/export/notion/{run_id}/status` | yes |
+| `GET` | `/v1/export/obsidian-zip/{tech}/{version}` | yes |
 | `GET` | `/v1/meta/config` | yes |
 | `GET` | `/v1/meta/routes` | yes |
 | `GET` | `/v1/meta/services` | yes |
@@ -217,6 +219,13 @@ docscraper control plane: discover, fetch, clean and convert technical documenta
 - **Auth required:** yes
 
 
+### `GET /v1/export/appflowy-zip/{tech}/{version}`
+
+- **Summary:** download_appflowy_zip
+  - **Tags:** export
+- **Auth required:** yes
+
+
 ### `POST /v1/export/notion`
 
 - **Summary:** create_notion_export
@@ -248,6 +257,13 @@ docscraper control plane: discover, fetch, clean and convert technical documenta
 ### `GET /v1/export/notion/{run_id}/status`
 
 - **Summary:** notion_export_status
+  - **Tags:** export
+- **Auth required:** yes
+
+
+### `GET /v1/export/obsidian-zip/{tech}/{version}`
+
+- **Summary:** download_obsidian_zip
   - **Tags:** export
 - **Auth required:** yes
 

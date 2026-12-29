@@ -439,15 +439,25 @@ def handle_tablist(node: Any, state: ConvertState) -> None:
     state.flush_inline()
     state.emit_blank()
     for label, panel in zip(tab_labels + [None] * len(panels), panels, strict=False):
-        if label is None:
-            label = "default"
+        tab_label = label if label is not None else "default"
         # Each panel may contain one or more <pre> blocks.
         pre_nodes = panel.css("pre") if hasattr(panel, "css") else []
+        if not pre_nodes:
+            from docscraper.convert.walker import walk
+
+            state.emit_line(f"<!-- tab: {tab_label} -->")
+            for child in _iter_block_children(panel):
+                walk(child, state)
+            continue
         for pre in pre_nodes:
-            state.emit_line(f"<!-- tab: {label} -->")
+            state.emit_line(f"<!-- tab: {tab_label} -->")
             lines, lang = extract_code_text(pre)
             if not lines:
                 continue
+            if lang is None:
+                from docscraper.convert.mintlify import infer_language_from_content
+
+                lang = infer_language_from_content(lines, tab_label=tab_label)
             state.open_pre(lang)
             for ln in lines:
                 state.append_pre_line(ln)
@@ -608,7 +618,15 @@ def _is_tablist(node: Any) -> bool:
     cls = (attrs.get("class") or "").lower()
     if role == "tablist":
         return True
-    return bool("tablist" in cls.split() or "tabs" in cls.split())
+    if "tablist" in cls.split() or "tabs" in cls.split():
+        return True
+    tag = _tag(node)
+    if tag == "starlight-tabs":
+        return True
+    # Generic custom elements (e.g. <my-tabs>) wrapping a ARIA tablist + panels.
+    if "-" in tag and hasattr(node, "css"):
+        return bool(node.css('[role="tablist"]') and node.css('[role="tabpanel"]'))
+    return False
 
 
 def _tab_labels(node: Any) -> list[str]:

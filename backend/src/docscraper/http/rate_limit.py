@@ -88,10 +88,11 @@ class _HostBucket:
     refill_rate: float
     tokens: float
     last_refill: float
-    # Overrides applied via ``set_delay`` (e.g. ``Retry-After``). The
-    # next ``acquire`` consults the active override; the bucket is
-    # rebuilt lazily so we don't pay the cost on every request.
+    # Temporary overrides applied via ``set_delay`` (e.g. ``Retry-After``).
+    # The next ``acquire`` consumes them and the host returns to the
+    # configured refill rate.
     delay_override: float | None = None
+    delay_until: float = 0.0
     capacity_override: float | None = None
 
 
@@ -152,20 +153,18 @@ class TokenBucketRateLimiter:
         return bucket
 
     def set_delay(self, host: str, delay_s: float) -> None:
-        """Override the refill rate for ``host`` (e.g. ``Retry-After``).
+        """Apply a temporary delay for ``host`` (e.g. ``Retry-After``).
 
-        Sets a minimum delay between tokens for subsequent acquires;
-        the bucket's capacity is not changed. The override is
-        permanent until the next call or :meth:`reset`.
+        The next acquire on that host waits at least ``delay_s`` seconds.
+        The override is consumed by that acquire: afterwards the host goes
+        back to the configured ``crawl_delay_s`` rate. A permanent override
+        would penalise the whole run for a single transient error.
         """
         host = host.lower()
         delay_s = max(0.0, delay_s)
         bucket = self._bucket_for(host)
-        # Rebuild the refill rate and clamp tokens to the new rate's
-        # equilibrium (1 token) so a fresh override doesn't grant a
-        # burst.
-        bucket.refill_rate = 1.0 / delay_s if delay_s > 0 else float("inf")
         bucket.delay_override = delay_s
+        bucket.delay_until = time.monotonic() + delay_s
         bucket.tokens = min(bucket.tokens, 1.0 if delay_s > 0 else bucket.capacity)
         bucket.last_refill = time.monotonic()
 
@@ -175,6 +174,8 @@ class TokenBucketRateLimiter:
         bucket = self._hosts.get(host)
         if bucket is None:
             return self._default_delay_s
+        if bucket.delay_override is not None:
+            return bucket.delay_override
         if bucket.refill_rate == float("inf") or bucket.refill_rate <= 0:
             return 0.0
         return 1.0 / bucket.refill_rate
@@ -188,19 +189,18 @@ class TokenBucketRateLimiter:
 
     @asynccontextmanager
     async def for_host(self, host: str) -> AsyncIterator[None]:
-        """Acquire a token for ``host`` and yield while the request runs."""
+        """Acquire a token for ``host`` and yield while the request runs.
+
+        The per-host lock only protects the token bookkeeping: it is
+        released once the token is granted, so ``concurrent_per_host``
+        requests may be in flight at the same time. The bucket keeps the
+        *start rate* at ``1 / crawl_delay_s``.
+        """
         host = host.lower()
         lock = self._lock_for(host)
         async with lock:
             await self._acquire(host)
-            try:
-                yield
-            finally:
-                # Tokens are not returned on release: the bucket
-                # represents "outstanding concurrent requests", not
-                # "available capacity". The refill rate handles
-                # recovery.
-                pass
+        yield
 
     async def _acquire(self, host: str) -> None:
         bucket = self._bucket_for(host)
@@ -221,6 +221,11 @@ class TokenBucketRateLimiter:
             bucket.last_refill = now
             if bucket.tokens >= 1.0:
                 bucket.tokens -= 1.0
+                override_until = bucket.delay_until
+                bucket.delay_override = None
+                bucket.delay_until = 0.0
+                if override_until > time.monotonic():
+                    await asyncio.sleep(override_until - time.monotonic())
                 return
             # Wait until the next token is available.
             if bucket.refill_rate == float("inf") or bucket.refill_rate <= 0:

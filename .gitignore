@@ -1,2 +1,5 @@
 .kilo/
 site/
+# Datos locales
+.DS_Store
+.data/

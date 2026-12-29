@@ -41,7 +41,9 @@ markdown_extensions:
 nav:
   - Inicio: index.md
   - Empezar: getting-started.md
+  - La app: app.md
   - Uso: usage.md
+  - Exportar: export-targets.md
   - Configuracion: configuration.md
   - Problemas: troubleshooting.md
   - FAQ: faq.md

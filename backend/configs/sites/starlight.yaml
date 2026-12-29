@@ -1,0 +1,35 @@
+tech: starlight
+name: Starlight
+base_url: https://starlight.astro.build/
+canonical_url: https://starlight.astro.build/
+needs_js: false
+start_urls:
+  - https://starlight.astro.build/
+discoverers:
+  - sitemap
+max_pages: 2000
+adapter_config:
+  content_selector: "main"
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - header
+    - button
+    - script
+    - style
+    - noscript
+    - template
+    - iframe
+    - form[role=search]
+    - "[class*=cookie]"
+    - "[class*=consent]"
+    - "[role=banner]"
+    - "[role=navigation]"
+    - "[role=contentinfo]"
+    # Starlight adds an anchor-link with screen-reader-only text next to every
+    # heading ("Section titled ..."); both are pure UI cruft.
+    - ".sl-anchor-link"
+    - ".sr-only"
+    - 'a[href*="edit"]'
+    - 'a[href*="/edit/"]'

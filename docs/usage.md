@@ -3,6 +3,9 @@
 Todas las rutas asumen que estas en `backend/` y que ejecutas con `uv run
 docscraper ...` (o `docscraper` si lo instalaste global).
 
+`docscraper` sin argumentos abre [la app](app.md). Esta pagina describe los
+comandos, pensados para scripts y automatizacion.
+
 ## Mapa de comandos
 
 | Grupo | Comandos |
@@ -105,6 +108,19 @@ curl -sS -X POST http://127.0.0.1:8080/v1/export/notion \
 ```
 
 Detalle: `docs/notion-setup.md`.
+
+Obsidian y AppFlowy:
+
+```bash
+export DOCSCRAPER_OBSIDIAN_VAULT_PATH="$HOME/Obsidian/MiVault"
+uv run docscraper export emdash --version adhoc --target obsidian
+uv run docscraper export emdash --version adhoc --target appflowy --out emdash.appflowy.zip
+```
+
+Obsidian escribe en el vault (notas con nombre unico, `_MOC.md`, enlaces
+relativos y `--prune` opcional); AppFlowy genera un ZIP/carpeta para
+**Import > Markdown** con el frontmatter eliminado.
+Detalle: [Exportar a Notion, Obsidian y AppFlowy](export-targets.md).
 
 ## API y workers
 

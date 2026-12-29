@@ -2,6 +2,7 @@ tech: swift
 name: Swift
 base_url: https://docs.swift.org/
 needs_js: true
+adapter: docc
 discoverers:
   - seeds
 adapter_config:

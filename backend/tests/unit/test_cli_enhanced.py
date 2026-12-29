@@ -59,8 +59,8 @@ def test_cli_no_args_non_interactive() -> None:
 
 
 def test_cli_menu_subcommand() -> None:
-    """Invoking 'docscraper menu' calls show_main_menu."""
-    with patch("docscraper.menu.show_main_menu") as mock_menu:
+    """Invoking 'docscraper menu' opens the terminal app."""
+    with patch("docscraper.tui.run_tui") as mock_menu:
         res = runner.invoke(app, ["menu"])
         assert res.exit_code == 0
         mock_menu.assert_called_once()

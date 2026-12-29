@@ -56,6 +56,7 @@ async def test_sitemap_decompresses_gzipped_xml(stub_http) -> None:
 async def test_sitemap_handles_404_quietly(stub_http) -> None:
     for path in (
         "/sitemap.xml",
+        "/sitemap-index.xml",
         "/sitemap_index.xml",
         "/sitemap.xml.gz",
     ):
@@ -63,7 +64,7 @@ async def test_sitemap_handles_404_quietly(stub_http) -> None:
     d = SitemapDiscoverer()
     result = await d.discover(_site(), stub_http)
     assert result.urls == {}
-    assert len(result.warnings) == 3
+    assert len(result.warnings) == 4
 
 
 async def test_sitemap_records_parse_errors(stub_http) -> None:
@@ -86,7 +87,25 @@ async def test_sitemap_handles_sitemap_index_basic(stub_http) -> None:
     stub_http._responses["https://example.com/sitemap.xml"] = _StubResponse(404)
     stub_http._responses["https://example.com/sitemap_index.xml"] = _StubResponse(200, body=body)
     stub_http._responses["https://example.com/sitemap.xml.gz"] = _StubResponse(404)
+    stub_http._responses["https://example.com/sub.xml"] = _StubResponse(200, body=URLSET)
     d = SitemapDiscoverer()
     result = await d.discover(_site(), stub_http)
-    # First iteration: just records the index URL itself, not recursive.
-    assert "https://example.com/sub.xml" in result.urls
+    assert "https://example.com/sub.xml" not in result.urls
+    assert "https://example.com/" in result.urls
+    assert "https://example.com/about" in result.urls
+
+
+async def test_sitemap_follows_hyphenated_sitemap_index(stub_http) -> None:
+    index = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        "<sitemap><loc>https://example.com/sitemap-0.xml</loc></sitemap>"
+        "</sitemapindex>"
+    )
+    stub_http._responses["https://example.com/sitemap.xml"] = _StubResponse(404)
+    stub_http._responses["https://example.com/sitemap-index.xml"] = _StubResponse(200, body=index)
+    stub_http._responses["https://example.com/sitemap-0.xml"] = _StubResponse(200, body=URLSET)
+    d = SitemapDiscoverer()
+    result = await d.discover(_site(), stub_http)
+    assert "https://example.com/" in result.urls
+    assert "https://example.com/about" in result.urls

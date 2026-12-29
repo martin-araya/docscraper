@@ -1,0 +1,21 @@
+tech: polar
+name: Polar
+base_url: https://polar.sh/docs
+start_urls:
+  - https://polar.sh/docs/introduction
+discoverers:
+  - nav_crawl
+  - seeds
+adapter_config:
+  content_selector: "#content-area"
+  remove_selectors:
+    - nav
+    - footer
+    - aside
+    - "#table-of-contents"
+    - "#page-context-menu"
+    - "#assistant-entry"
+    - "[class*='chat-assistant']"
+    - .feedback-toolbar
+    - script
+    - style

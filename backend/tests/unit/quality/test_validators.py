@@ -84,6 +84,18 @@ def test_text_html_ratio_empty_body_suspicious() -> None:
     assert v.validate(page, "---\nfoo: bar\n---\n") == ValidatorStatus.SUSPICIOUS
 
 
+def test_text_html_ratio_ignores_placeholders_and_comments() -> None:
+    v = TextHtmlRatioValidator()
+    page = _page()
+    body = (
+        "# Export Orders\n\n"
+        "<!-- tab: CLI -->\n\n"
+        "The response uses <uuid4\\> and <string\\> placeholders.\n"
+        "It also mentions <date-time\\> values. " + ("More text. " * 30) + "\n"
+    )
+    assert v.validate(page, body) == ValidatorStatus.OK
+
+
 # ---------------------------------------------------------------------------
 # SingleH1Validator
 # ---------------------------------------------------------------------------
@@ -164,7 +176,7 @@ def test_no_ui_leftovers_clean_body_ok() -> None:
 def test_no_ui_leftovers_with_navigation_suspicious() -> None:
     v = NoUiLeftoversValidator()
     page = _page()
-    assert v.validate(page, "Some Navigation cruft\n") == ValidatorStatus.SUSPICIOUS
+    assert v.validate(page, "Navigation menu\n") == ValidatorStatus.SUSPICIOUS
 
 
 def test_no_ui_leftovers_with_edit_link_suspicious() -> None:
@@ -187,6 +199,30 @@ def test_no_ui_leftovers_ignores_fenced_code() -> None:
     v = NoUiLeftoversValidator()
     page = _page()
     body = "# Title\n\n```bash\n# Navigation helper\necho ok\n```\n"
+    assert v.validate(page, body) == ValidatorStatus.OK
+
+
+def test_no_ui_leftovers_prose_mentioning_navigation_ok() -> None:
+    v = NoUiLeftoversValidator()
+    page = _page()
+    body = (
+        "- **Navigate:** Set up your sidebar with the "
+        "[“Sidebar Navigation”](/guides/sidebar/) guide.\n"
+    )
+    assert v.validate(page, body) == ValidatorStatus.OK
+
+
+def test_no_ui_leftovers_prose_mentioning_edit_label_ok() -> None:
+    v = NoUiLeftoversValidator()
+    page = _page()
+    body = "Enable “Edit this page” links by setting the base URL.\n"
+    assert v.validate(page, body) == ValidatorStatus.OK
+
+
+def test_no_ui_leftovers_ignores_headings() -> None:
+    v = NoUiLeftoversValidator()
+    page = _page()
+    body = "### Navigation & UX Improvements\n\nFixed navigation highlighting on mobile.\n"
     assert v.validate(page, body) == ValidatorStatus.OK
 
 
@@ -219,8 +255,8 @@ def test_common_mark_unclosed_code_fence_failed() -> None:
 def test_aggregator_picks_worst_status() -> None:
     page = _page()
     # Body is long enough and has a single H1, but contains
-    # Navigation.
-    body = "# Title\n\n" + ("x" * 200) + "\nNavigation\n"
+    # Navigation cruft.
+    body = "# Title\n\n" + ("x" * 200) + "\nNavigation menu\n"
     result = validate_page(page, body)
     assert result.status == ValidatorStatus.SUSPICIOUS
     assert result.page_id == page.id

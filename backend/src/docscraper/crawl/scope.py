@@ -33,6 +33,32 @@ ANGULAR_DOC_PREFIXES = (
     "/errors",
 )
 
+# Mintlify on OpenRouter splits "API Reference" in the UI across two URL trees:
+# guides (overview, auth, …) under /docs/api_reference/… and generated OpenAPI
+# endpoint pages under /docs/api/api-reference/….
+OPENROUTER_API_REF_GUIDE_PREFIX = "/docs/api_reference"
+OPENROUTER_OPENAPI_DOC_PREFIX = "/docs/api/api-reference"
+
+
+def _openrouter_api_reference_seed(seed_path: str) -> bool:
+    norm = seed_path.rstrip("/")
+    return norm == OPENROUTER_API_REF_GUIDE_PREFIX or norm.startswith(
+        OPENROUTER_API_REF_GUIDE_PREFIX + "/"
+    )
+
+
+def _openrouter_openapi_doc_path(url_path: str) -> bool:
+    norm = url_path.rstrip("/")
+    return norm == OPENROUTER_OPENAPI_DOC_PREFIX or norm.startswith(
+        OPENROUTER_OPENAPI_DOC_PREFIX + "/"
+    )
+
+
+def _strip_doc_extension(rel: str) -> str:
+    rel = re.sub(r"\.(?:html?|php|asp|jsp)$", "", rel, flags=re.IGNORECASE)
+    parts = [p.strip() for p in rel.split("/") if p.strip()]
+    return "/".join(parts)
+
 
 def is_url_in_seed_scope(url: str, seed_url: str) -> bool:
     """Check if candidate URL belongs strictly to the seed URL scope.
@@ -72,6 +98,10 @@ def is_url_in_seed_scope(url: str, seed_url: str) -> bool:
             url_path == p or url_path.startswith(p + "/") for p in ANGULAR_DOC_PREFIXES
         )
 
+    if s_host == "openrouter.ai" and _openrouter_api_reference_seed(seed_path):
+        if _openrouter_openapi_doc_path(url_path):
+            return True
+
     if not seed_path:
         # Seed is at domain root (e.g. https://nextjs.org or /)
         return True
@@ -104,10 +134,11 @@ def get_relative_path(url: str, seed_url: str) -> str | None:
     url_path = u.path.rstrip("/")
 
     if s_host == "angular.dev" and seed_path in ("/overview", ""):
-        rel = url_path.lstrip("/")
-        rel = re.sub(r"\.(?:html?|php|asp|jsp)$", "", rel, flags=re.IGNORECASE)
-        parts = [p.strip() for p in rel.split("/") if p.strip()]
-        return "/".join(parts)
+        return _strip_doc_extension(url_path.lstrip("/"))
+
+    if s_host == "openrouter.ai" and _openrouter_api_reference_seed(seed_path):
+        if _openrouter_openapi_doc_path(url_path):
+            return _strip_doc_extension(url_path[len("/docs/") :])
 
     if url_path == seed_path:
         return ""
@@ -117,12 +148,7 @@ def get_relative_path(url: str, seed_url: str) -> str | None:
     else:
         rel = url_path.lstrip("/")
 
-    # Strip document extensions (.html, .htm, .php, etc.)
-    rel = re.sub(r"\.(?:html?|php|asp|jsp)$", "", rel, flags=re.IGNORECASE)
-
-    # Clean double slashes if any
-    parts = [p.strip() for p in rel.split("/") if p.strip()]
-    return "/".join(parts)
+    return _strip_doc_extension(rel)
 
 
 __all__ = ["is_url_in_seed_scope", "get_relative_path"]

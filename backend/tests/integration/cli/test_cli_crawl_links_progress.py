@@ -10,6 +10,16 @@ from bench.server import local_http_server
 from typer.testing import CliRunner
 
 from docscraper.cli import app
+from docscraper.core import reset_settings_cache
+
+
+@pytest.fixture(autouse=True)
+def _own_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Crawls are recorded as runs: keep them out of the real store."""
+    monkeypatch.setenv("DOCSCRAPER_DB_PATH", str(tmp_path / "store.sqlite"))
+    reset_settings_cache()
+    yield
+    reset_settings_cache()
 
 
 @pytest.fixture

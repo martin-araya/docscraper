@@ -1,10 +1,9 @@
 tech: openrouter
 name: OpenRouter
 base_url: https://openrouter.ai/docs
-canonical_url: https://openrouter.ai/docs/api-reference
+canonical_url: https://openrouter.ai/docs/api_reference
 needs_js: true
 start_urls:
-  - https://openrouter.ai/docs/api-reference
   - https://openrouter.ai/docs/api_reference
   - https://openrouter.ai/docs
 include_patterns:
@@ -24,6 +23,8 @@ discoverers:
   - sitemap
 max_pages: 2000
 adapter_config:
+  # Cada pagina en <ruta>/index.md (evita carpetas intermedias sin archivo visible).
+  crawl_layout: nested
   content_selector: "#content, main, article"
   remove_selectors:
     - nav

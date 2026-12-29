@@ -1,0 +1,100 @@
+#main { height: 1fr; }
+
+#sidebar {
+    width: 20;
+    background: $surface;
+    border-right: solid $panel;
+}
+#brand { padding: 1 2; text-style: bold; color: $primary; }
+#menu { height: 1fr; border: none; background: $surface; padding: 0 1; }
+.-narrow #sidebar { width: 15; }
+.-narrow #brand { padding: 1 1; }
+.-narrow #menu { padding: 0; }
+
+#modes { width: 1fr; height: 1fr; }
+Pane { padding: 1 2; height: 1fr; }
+.-narrow Pane { padding: 0 1; }
+
+* { scrollbar-size-vertical: 1; scrollbar-size-horizontal: 1; }
+Button { padding: 0 1; }
+
+.pane-title { text-style: bold; color: $primary; }
+.section-title { text-style: bold; margin-top: 1; }
+.hint, .empty { color: $text-muted; }
+.hint { margin-bottom: 1; }
+.empty { color: $warning; margin-bottom: 1; }
+
+Field { height: auto; width: 1fr; }
+.field-label { color: $text-muted; padding: 0 1; }
+.row { height: auto; }
+.row > Field, .row > Vertical { margin-right: 1; width: 1fr; height: auto; }
+.row > Field:first-child { width: 2fr; }
+.row > :last-child { margin-right: 0; }
+
+Checkbox { border: none; background: transparent; padding: 0 1; height: 1; }
+Checkbox:focus { border: none; background: $panel; }
+/* An unticked box must look empty, not like a dim X. */
+Checkbox > .toggle--button { color: $panel; background: $panel; }
+Checkbox.-on > .toggle--button { color: $accent; background: $panel; text-style: bold; }
+SelectionList > .selection-list--button,
+SelectionList > .selection-list--button-highlighted { color: $panel; background: $panel; }
+SelectionList > .selection-list--button-selected,
+SelectionList > .selection-list--button-selected-highlighted {
+    color: $accent;
+    background: $panel;
+    text-style: bold;
+}
+.checks { height: auto; margin: 1 0; }
+Collapsible { background: transparent; border: none; padding: 0; margin: 0; }
+CollapsibleTitle { padding: 0 1; }
+#urls { height: 7; }
+#stages { height: 8; }
+
+.buttons, .inline { height: auto; margin-top: 1; }
+.buttons Button, .inline Button { margin-right: 1; }
+.inline Field { width: 16; margin-right: 1; }
+.inline Button { margin-top: 1; }
+.toolbar { height: 3; }
+.toolbar .pane-title { width: 1fr; padding: 1 0; }
+.toolbar Button { margin-left: 1; }
+
+#preview { margin-top: 1; height: auto; }
+
+RunTracker { height: auto; margin-top: 1; padding: 0 1; border-left: outer $primary; }
+.tracker-title { text-style: bold; }
+RunTracker ProgressBar { width: 100%; }
+RunTracker Bar { width: 1fr; }
+
+/* These two fill the screen instead of scrolling as a whole. */
+#runs-empty { color: $text-muted; }
+RunsPane, CorpusPane { overflow: hidden; }
+#run-list { height: 1fr; }
+#run-tabs { height: 1fr; margin-top: 1; }
+#run-tabs ContentSwitcher { height: 1fr; }
+#run-tabs TabPane { height: 1fr; padding: 1 0 0 0; }
+#run-errors, #run-log { height: 1fr; }
+
+#corpus-status { height: auto; margin: 0; }
+#corpus-body { height: 1fr; margin-top: 1; }
+#corpus-lists { width: 40; margin-right: 1; }
+#corpora { height: auto; max-height: 40%; }
+#pages { height: 1fr; border: none; text-wrap: nowrap; text-overflow: ellipsis; }
+#paths { margin-top: 1; }
+#reader { width: 1fr; background: $surface; padding: 0 1; }
+.-narrow #corpus-lists { width: 28; }
+
+#activity { height: 1; padding: 0 1; background: $panel; color: $text-muted; text-overflow: ellipsis; text-wrap: nowrap; }
+#activity.-busy { color: $accent; }
+
+ModalScreen { align: center middle; }
+.dialog {
+    width: 64;
+    max-width: 90%;
+    height: auto;
+    max-height: 90%;
+    padding: 1 2;
+    background: $surface;
+    border: round $primary;
+}
+.dialog-title { text-style: bold; margin-bottom: 1; }
+.dialog Checkbox { margin: 1 0; }

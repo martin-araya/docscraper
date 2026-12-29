@@ -28,6 +28,7 @@ def install(app: Robyn, settings: Settings) -> None:
         errors,
         events,
         export,
+        export_targets,
         health,
         meta,
         notion_zip,
@@ -45,6 +46,7 @@ def install(app: Robyn, settings: Settings) -> None:
     events.install(app, settings)
     corpus.install(app, settings)
     notion_zip.install(app, settings)
+    export_targets.install(app, settings)
     export.install(app, settings)
     pages.install(app, settings)
     diff.install(app, settings)

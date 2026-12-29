@@ -29,7 +29,9 @@ from docscraper.core.run_logger import (
     classify_failure,
     get_or_create_run_logger,
 )
+from docscraper.core.sites import site_config_path
 from docscraper.crawl.plan import CrawlPlan, PlannedPage, generate_summary_markdown
+from docscraper.crawl.recorder import PageOutcome
 from docscraper.extract.generic import GenericAdapter
 from docscraper.extract.registry import get_adapter_for
 from docscraper.http.client import HttpClient
@@ -65,7 +67,7 @@ class CrawlExecutionResult:
         return self.failed_count == 0 and self.successful_count > 0
 
 
-def _load_site_config(tech: str | None) -> SiteConfig | None:
+def load_site_config(tech: str | None) -> SiteConfig | None:
     """Load SiteConfig from configs/sites/<tech>.yaml, supporting aliases like next -> nextjs."""
     if not tech:
         return None
@@ -80,7 +82,7 @@ def _load_site_config(tech: str | None) -> SiteConfig | None:
         candidates = [f"{norm_tech}.yaml"]
 
     for cand in candidates:
-        cfg_file = Path("configs") / "sites" / cand
+        cfg_file = site_config_path(cand.removesuffix(".yaml"))
         if cfg_file.is_file():
             try:
                 raw = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
@@ -91,6 +93,9 @@ def _load_site_config(tech: str | None) -> SiteConfig | None:
             except Exception:
                 continue
     return None
+
+
+_load_site_config = load_site_config
 
 
 async def _scrape_one_page(
@@ -104,6 +109,7 @@ async def _scrape_one_page(
     link_index: int | None = None,
     total_links: int | None = None,
     render_getter: Callable[[], Awaitable[RenderClient | None]] | None = None,
+    titles: dict[str, str] | None = None,
 ) -> tuple[bool, str, str | None]:
     """Scrape, convert, and persist a single page within the global semaphore limit.
 
@@ -209,6 +215,8 @@ async def _scrape_one_page(
             # 2. Extract content using tech adapter or generic fallback
             adapter = get_adapter_for(site) if site is not None else GenericAdapter()
             extracted = await adapter.extract(html_text, page.url)
+            if titles is not None and extracted.title:
+                titles[page.url] = extracted.title
             effective_html = (
                 extracted.content
                 if extracted.content and len(extracted.content.strip()) > 50
@@ -230,6 +238,11 @@ async def _scrape_one_page(
             if mermaid_tables:
                 body = parse_and_convert_markdown_tables(body)
                 mermaid_count = body.count("```mermaid")
+
+            if site is not None and site.tech == "openrouter":
+                from docscraper.convert.mintlify import postprocess_mintlify_markdown
+
+                body = postprocess_mintlify_markdown(body)
 
             # 4. Save to planned target path
             target_path.parent.mkdir(parents=True, exist_ok=True)
@@ -290,6 +303,13 @@ def _apply_crawl_dedupe(
     return duplicates
 
 
+def crawl_root_dir(output_base_dir: Path, root_folder_name: str) -> Path:
+    """Directory a crawl writes to: the base itself when the names match."""
+    if output_base_dir.name == root_folder_name:
+        return output_base_dir
+    return output_base_dir / root_folder_name
+
+
 async def execute_crawl_plan(
     plan: CrawlPlan,
     output_base_dir: Path,
@@ -303,16 +323,13 @@ async def execute_crawl_plan(
     log_path: Path | str | None = None,
     bundle: bool = False,
     dedupe: bool = True,
+    on_page: Callable[[PageOutcome], None] | None = None,
 ) -> CrawlExecutionResult:
     """Execute the crawl plan with strict global concurrency enforcement and exhaustive logging."""
     start_time = time.perf_counter()
     base_settings = settings or load_settings()
 
-    root_dir = (
-        output_base_dir
-        if output_base_dir.name == plan.root_folder_name
-        else output_base_dir / plan.root_folder_name
-    )
+    root_dir = crawl_root_dir(output_base_dir, plan.root_folder_name)
     root_dir.mkdir(parents=True, exist_ok=True)
 
     # Resolve pages to execute (honoring limit if specified)
@@ -335,7 +352,7 @@ async def execute_crawl_plan(
     concurrency_limit = max(1, plan.concurrency)
     semaphore = asyncio.Semaphore(concurrency_limit)
 
-    site_config = _load_site_config(tech)
+    site_config = load_site_config(tech)
 
     close_client = False
     if client is None:
@@ -372,6 +389,7 @@ async def execute_crawl_plan(
 
     try:
         completed_count = 0
+        titles: dict[str, str] = {}
 
         async def _scrape_and_track(idx: int, p: PlannedPage) -> tuple[bool, str, str | None]:
             nonlocal completed_count
@@ -386,8 +404,20 @@ async def execute_crawl_plan(
                 link_index=idx,
                 total_links=total_to_scrape,
                 render_getter=_get_render_client,
+                titles=titles,
             )
             completed_count += 1
+            if on_page is not None:
+                ok, target, error = res
+                on_page(
+                    PageOutcome(
+                        url=p.url,
+                        ok=ok,
+                        target_file=target if ok else None,
+                        title=titles.get(p.url),
+                        error=error,
+                    )
+                )
             if progress_callback and callable(progress_callback):
                 with contextlib.suppress(Exception):
                     progress_callback(completed_count, total_to_scrape, str(p.target_file), res[0])
@@ -485,4 +515,4 @@ async def execute_crawl_plan(
             await client.aclose()
 
 
-__all__ = ["CrawlExecutionResult", "execute_crawl_plan"]
+__all__ = ["CrawlExecutionResult", "crawl_root_dir", "execute_crawl_plan"]

@@ -92,6 +92,17 @@ class TextHtmlRatioValidator:
 
     name = "text_html_ratio"
 
+    # Only count real HTML tags; API type placeholders such as
+    # ``<uuid4\\>`` and Markdown comments such as ``<!-- tab: CLI -->``
+    # are legitimate content, not converter leftovers.
+    _HTML_TAG_RE = re.compile(
+        r"</?(?:a|abbr|article|aside|b|blockquote|br|button|code|div|em|"
+        r"footer|form|h[1-6]|header|hr|i|iframe|img|input|label|li|main|"
+        r"nav|ol|option|p|pre|script|section|select|small|span|strong|"
+        r"style|svg|table|tbody|td|th|thead|tr|ul)\b[^>]*>",
+        re.IGNORECASE,
+    )
+
     def __init__(self, max_tag_ratio: float = 0.05) -> None:
         self._max_ratio = max_tag_ratio
 
@@ -103,11 +114,12 @@ class TextHtmlRatioValidator:
 
         clean_body = _strip_fenced_code_blocks(body)
         clean_body = re.sub(r"`[^`\n]+`", "", clean_body)
+        clean_body = re.sub(r"<!--.*?-->", "", clean_body, flags=re.DOTALL)
         clean_body = re.sub(r'<a\s+id="[^"]*">\s*</a>', "", clean_body)
         if not clean_body.strip():
             return ValidatorStatus.OK
 
-        tag_chars = sum(len(m.group()) for m in re.finditer(r"<[^>]+>", clean_body))
+        tag_chars = sum(len(m.group()) for m in self._HTML_TAG_RE.finditer(clean_body))
         ratio = tag_chars / len(clean_body)
         if ratio > self._max_ratio:
             return ValidatorStatus.SUSPICIOUS
@@ -143,7 +155,10 @@ class NoUiLeftoversValidator:
     name = "no_ui_leftovers"
 
     DEFAULT_PATTERNS: tuple[str, ...] = (
-        "Navigation",
+        "Navigation menu",
+        "Main navigation",
+        "Toggle navigation",
+        "Skip to content",
         "Edit this page",
         "© Meta",
         "© Google",
@@ -158,9 +173,18 @@ class NoUiLeftoversValidator:
 
         clean_body = _strip_fenced_code_blocks(body)
         clean_body = re.sub(r"`[^`\n]+`", "", clean_body)
-        for needle in self._patterns:
-            if needle in clean_body:
-                return ValidatorStatus.SUSPICIOUS
+        for line in clean_body.splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            # Only flag lines that *start* with the UI label (optionally
+            # wrapped in list/quote/emphasis/link markers). Prose that
+            # merely mentions "Navigation" or "Edit this page" is content.
+            candidate = re.sub(r"^[\s>*+\-_\[\]~]+", "", line).strip()
+            if not candidate:
+                continue
+            for needle in self._patterns:
+                if candidate.startswith(needle):
+                    return ValidatorStatus.SUSPICIOUS
         return ValidatorStatus.OK
 
 

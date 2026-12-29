@@ -26,48 +26,20 @@ from pathlib import Path
 
 from docscraper.core.config import Settings
 from docscraper.core.models import Asset, Page
+from docscraper.core.output_paths import corpus_relative, resolve_output_file
 
 logger = logging.getLogger("docscraper.notion.zip_export")
 
 
-def _arcname_for_page(tech: str, version: str, page: Page) -> str:
-    """Return the archive name for a converted page.
-
-    ``page.markdown_path`` already contains the on-disk relative path
-    (Fase 11 layout: ``{tech}/{version}/<relpath>/index.md``); we
-    strip the ``{tech}/{version}/`` prefix when present so the
-    archive doesn't double the prefix.
-    """
-    if not page.markdown_path:
-        return ""
-    rel = page.markdown_path.replace("\\", "/")
-    prefix = f"{tech}/{version}/"
-    if rel.startswith(prefix):
-        rel = rel[len(prefix) :]
-    return f"{tech}/{version}/{rel}"
-
-
-def _arcname_for_asset(tech: str, version: str, page: Page, asset: Asset) -> str:
-    """Return the archive name for an asset.
-
-    Assets live alongside the page that referenced them, under
-    ``images/``. The asset's ``local_path`` is the on-disk filename;
-    we put it under ``{tech}/{version}/<relpath>/images/<name>`` so
-    relative ``images/foo.png`` links from the Markdown body resolve.
-    """
-    page_prefix = f"{tech}/{version}/"
-    rel = page.markdown_path.replace("\\", "/") if page.markdown_path else ""
-    if rel.startswith(page_prefix):
-        rel = rel[len(page_prefix) :]
-    if rel.endswith("/index.md"):
-        rel = rel[: -len("index.md")]
-    elif rel.endswith(".md"):
-        rel = rel[: -len(".md")]
-    page_dir = rel.rstrip("/")
-    asset_name = Path(asset.local_path).name
-    if page_dir:
-        return f"{tech}/{version}/{page_dir}/images/{asset_name}"
-    return f"{tech}/{version}/images/{asset_name}"
+def _page_source(
+    settings: Settings, tech: str, version: str, page: Page
+) -> tuple[Path | None, Path]:
+    """Return ``(source_path, path_relative_to_tech_version)`` for a page."""
+    md_path = resolve_output_file(settings.output_dir, page.markdown_path)
+    if md_path is None:
+        return None, Path()
+    rel = corpus_relative(settings.output_dir, page.markdown_path, tech, version)
+    return md_path, rel or Path(md_path.name)
 
 
 def collect_archive_files(
@@ -82,22 +54,16 @@ def collect_archive_files(
     Pages with no Markdown on disk are skipped (with a warning).
     Assets whose file is missing on disk are skipped (with a warning).
     """
-    page_arcnames: set[str] = set()
     files: list[tuple[str, Path]] = []
     pages_list = list(pages)
-    # Index page arcnames so assets can sit under the right page dir.
-    page_dir_to_arc: dict[str, str] = {}
+    page_rel: dict[str, Path] = {}
     for page in pages_list:
-        if not page.markdown_path:
+        md_path, rel = _page_source(settings, tech, version, page)
+        if md_path is None:
+            logger.warning("notion-zip: missing markdown on disk: %s", page.markdown_path)
             continue
-        md_path = settings.output_dir / page.markdown_path
-        if not md_path.is_file():
-            logger.warning("notion-zip: missing markdown on disk: %s", md_path)
-            continue
-        arc = _arcname_for_page(tech, version, page)
-        page_arcnames.add(arc)
-        page_dir = arc[: -len("index.md")].rstrip("/")
-        page_dir_to_arc[page.id] = page_dir
+        arc = f"{tech}/{version}/{rel.as_posix()}"
+        page_rel[page.id] = rel
         files.append((arc, md_path))
 
     assets_list = list(assets)
@@ -106,13 +72,13 @@ def collect_archive_files(
         if not local.is_file():
             logger.warning("notion-zip: missing asset on disk: %s", local)
             continue
-        # Place the asset under the first page whose body references
-        # the asset's URL; if no match, place it under the
-        # version-level ``images/`` directory (Notion imports will
-        # still find it via the URL inside the Markdown).
         host_page = _find_page_for_asset(pages_list, asset, settings)
-        if host_page is not None:
-            arc = _arcname_for_asset(tech, version, host_page, asset)
+        if host_page is not None and host_page.id in page_rel:
+            page_dir = page_rel[host_page.id].parent
+            if page_dir == Path("."):
+                arc = f"{tech}/{version}/images/{local.name}"
+            else:
+                arc = f"{tech}/{version}/{page_dir.as_posix()}/images/{local.name}"
         else:
             arc = f"{tech}/{version}/images/{local.name}"
         files.append((arc, local))
@@ -129,10 +95,8 @@ def _find_page_for_asset(pages: list[Page], asset: Asset, settings: Settings) ->
     asset_url = str(asset.source_url)
     basename = local_image_basename(asset)
     for page in pages:
-        if not page.markdown_path:
-            continue
-        md_path = settings.output_dir / page.markdown_path
-        if not md_path.is_file():
+        md_path = resolve_output_file(settings.output_dir, page.markdown_path)
+        if md_path is None:
             continue
         try:
             text = md_path.read_text(encoding="utf-8")

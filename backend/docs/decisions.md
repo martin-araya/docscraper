@@ -161,5 +161,11 @@
 - **Normalización y robots:** se mantiene `normalize_url` (quita barra final salvo `/`) y robots 404 = permitido; ambos comportamientos se documentan en README/instructions en lugar de cambiar la red.
 - **Documentación generada:** `docs/cli.md` se genera desde Typer con `tests/scripts/render_cli_md.py`; `just docs-check` falla si queda desincronizado.
 
+## App de terminal 2026-12-28
 
-
+- **Procesos hijos, no llamadas:** `docscraper.tui` lanza `python -m docscraper ...` y lee el progreso de SQLite. Convertir es CPU y congelaría la pantalla; además así hay una sola implementación. Cancelar: primero la corrida en SQLite, a los 8 s `SIGINT`, a los 16 s `SIGKILL` al grupo.
+- **`crawl-links` registra corridas:** versión `crawl`, `config_ref = source_type=crawl;pid=...;root=...;name=<seed>`. Es *best effort*: sin base de datos el rastreo continúa. Al repetir un rastreo, los archivos pasan a la corrida nueva para no exportarlos dos veces. `reconcile_running_runs` ignora estas corridas (no usan la cola) y la app cancela las que quedaron sin proceso.
+- **`--discovered-list`:** reutiliza un descubrimiento previo; evita repetirlo entre "Descubrir" e "Iniciar".
+- **`worker` atiende señales:** sin `--max-jobs`, el bucle interno nunca consultaba la señal y no se podía detener con Ctrl+C ni `SIGTERM`.
+- **Configuraciones empaquetadas:** `configs/` se instala como datos del wheel (`<entorno>/sites`); `./configs/sites` tiene prioridad (`core/sites.py`).
+- **Homebrew:** Robyn solo publica wheels, así que la fórmula usa `uv sync --frozen` en lugar de `resource` por dependencia. Lleva `preserve_rpath` porque Homebrew no puede reescribir los identificadores de esos wheels (sin él, `brew install` falla en `orjson`). Homebrew 7 no carga fórmulas de taps ajenos sin `brew trust`.

@@ -5,10 +5,10 @@
 ## 1. Resumen ejecutivo
 
 - **API base:** `http://127.0.0.1:8080` (dev). Production: TBD vía reverse proxy (Fase 36).
-- **Versión del backend:** `0.0.1` (commit `7d997b7`).
+- **Versión del backend:** `0.0.1` (commit `d1eec5c`).
 - **Spec OpenAPI:** `docscraper API` v`0.0.1` en `http://127.0.0.1:8080/openapi.json` (runtime) y `docs/openapi.json` (versionado).
 - **Esquema de seguridad declarado:** `bearerAuth`.
-- **Catálogo de rutas:** 54 registradas, 50 protegidas con bearer, 4 públicas o de infra.
+- **Catálogo de rutas:** 56 registradas, 52 protegidas con bearer, 4 públicas o de infra.
 
 El cliente debe tratar este documento como **la** fuente de verdad;
 los tipos TypeScript se derivan del OpenAPI versionado (§7).
@@ -224,6 +224,8 @@ Endpoints que streamean body (`/v1/corpus/...`, `/v1/errors/export.ndjson`):
 | List pages | `GET` | `/v1/pages` | Bearer | filters: tech/version/status/q |
 | Page detail (MD + frontmatter) | `GET` | `/v1/pages/{page_id}` | Bearer | renders frontmatter |
 | Notion ZIP download | `GET` | `/v1/export/notion-zip/{tech}/{version}` | Bearer | Notion import-ready |
+| Obsidian ZIP download | `GET` | `/v1/export/obsidian-zip/{tech}/{version}` | Bearer | vault-ready Markdown tree |
+| AppFlowy ZIP download | `GET` | `/v1/export/appflowy-zip/{tech}/{version}` | Bearer | Import > Markdown tree |
 | Diff runs | `GET` | `/v1/diff` | Bearer | ?a=RUN_A&b=RUN_B |
 | Quality report | `GET` | `/v1/quality/{run_id}` | Bearer | summary + per-status list |
 | List errors | `GET` | `/v1/errors` | Bearer | filtros + cursor; status/category/stage |
@@ -517,4 +519,4 @@ curl -sS -o /dev/null -w '%{http_code}' \
 
 ---
 
-_Generado por `tests/scripts/render_frontend_contract.py` (commit `7d997b7`, backend `0.0.1`)._
+_Generado por `tests/scripts/render_frontend_contract.py` (commit `d1eec5c`, backend `0.0.1`)._

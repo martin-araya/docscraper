@@ -23,6 +23,7 @@ def test_openrouter_yaml_adapter_loads(openrouter_config: SiteConfig) -> None:
     assert openrouter_config.tech == "openrouter"
     assert openrouter_config.name == "OpenRouter"
     assert str(openrouter_config.base_url) == "https://openrouter.ai/docs"
+    assert openrouter_config.adapter_config.get("crawl_layout") == "nested"
     adapter = get_adapter_for(openrouter_config)
     assert isinstance(adapter, YAMLAdapter)
     assert adapter.name == "openrouter"

@@ -24,7 +24,22 @@ uv run docscraper --version
 uv run docscraper paths
 ```
 
-Primer corpus desde una lista:
+Abrir la app de terminal ([guia](docs/app.md)):
+
+```bash
+uv run docscraper
+```
+
+O instalarla con Homebrew:
+
+```bash
+brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
+brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posterior
+brew install --HEAD docscraper
+docscraper
+```
+
+Tambien se puede usar por comandos. Primer corpus desde una lista:
 
 ```bash
 uv run docscraper run-links ../lista.txt -t demo -o ./out \
@@ -45,6 +60,11 @@ Exportar:
 
 ```bash
 uv run docscraper export react --version 1.0 --target notion-zip --out react.zip
+
+# Obsidian (vault local) y AppFlowy (ZIP para Import > Markdown)
+export DOCSCRAPER_OBSIDIAN_VAULT_PATH="$HOME/Obsidian/MiVault"
+uv run docscraper export emdash --version adhoc --target obsidian
+uv run docscraper export emdash --version adhoc --target appflowy --out emdash.appflowy.zip
 ```
 
 API + worker:
@@ -79,6 +99,7 @@ curl -fsS http://127.0.0.1:8080/health
 
 - [Guia de inicio](docs/getting-started.md): tres rutas de instalacion y checklist.
 - [Uso](docs/usage.md): recetas de CLI, API, workers y exportacion.
+- [Exportar](docs/export-targets.md): Notion, Obsidian y AppFlowy.
 - [Configuracion](docs/configuration.md): variables, rutas, SSL, Notion.
 - [Solucion de problemas](docs/troubleshooting.md): diagnostico y arreglos.
 - [FAQ](docs/faq.md): dudas frecuentes.

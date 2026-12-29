@@ -233,3 +233,17 @@ def test_extract_anchors_from_file(tmp_path: Path) -> None:
     )
     anchors = extract_anchors_from_file(p)
     assert anchors == {"intro": "intro"}
+
+
+def test_resolve_same_directory_uses_actual_filename(tmp_path: Path) -> None:
+    """Sibling notes keep their real name (not the hard-coded ``index.md``)."""
+    m = _map_with(
+        [
+            ("https://actix.rs/docs/a/", str(tmp_path / "a.md")),
+            ("https://actix.rs/docs/b/", str(tmp_path / "b.md")),
+        ],
+        base_url="https://actix.rs",
+    )
+    resolved = m.resolve("https://actix.rs/docs/b/", from_md=tmp_path / "a.md")
+    assert resolved is not None
+    assert resolved.relative_path == "b.md"

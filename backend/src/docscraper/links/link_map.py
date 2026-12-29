@@ -251,7 +251,7 @@ def _relative_path(from_dir: Path, to_md: Path) -> str:
     from_dir = from_dir.resolve()
     to_md = to_md.resolve()
     if to_md.parent == from_dir:
-        return "index.md"
+        return to_md.name
     rel = os.path.relpath(str(to_md), str(from_dir))
     return Path(rel).as_posix()
 

@@ -66,6 +66,22 @@ uv tool install --force /ruta/a/docscraper/backend
 uv tool uninstall docscraper
 ```
 
+### Con Homebrew (macOS y Linux)
+
+```bash
+brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
+brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posterior
+brew install --HEAD docscraper
+docscraper
+```
+
+Actualizar o desinstalar:
+
+```bash
+brew upgrade --fetch-HEAD docscraper
+brew uninstall docscraper
+```
+
 ## Ruta C - Docker (sin Python local)
 
 ```bash

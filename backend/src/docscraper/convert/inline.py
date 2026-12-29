@@ -243,6 +243,8 @@ def _render_a(node: Any, state: ConvertState) -> str:
     if not href:
         return inner
     if href.startswith("#"):
+        if not inner.strip():
+            return ""
         # Internal anchor — resolve via the state's anchor map so the
         # link points at the canonical id.
         raw = href[1:]
@@ -278,7 +280,7 @@ def _render_code_inline(node: Any) -> str:
     raw = raw.replace("\n", " ").strip()
     if not raw:
         return ""
-    if " " in raw or "`" in raw:
+    if "`" in raw:
         return f"`` {raw} ``"
     return f"`{raw}`"
 

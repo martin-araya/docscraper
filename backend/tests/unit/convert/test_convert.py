@@ -249,6 +249,26 @@ def test_convert_tabs_two_variants() -> None:
     assert "npm install foo" in r.markdown
 
 
+def test_convert_custom_element_tabs() -> None:
+    html = (
+        "<starlight-tabs>"
+        '<div class="tablist-wrapper"><ul role="tablist">'
+        '<li role="presentation"><a role="tab" href="#tab-panel-0-0">npm</a></li>'
+        '<li role="presentation"><a role="tab" href="#tab-panel-0-1">pnpm</a></li>'
+        "</ul></div>"
+        '<div id="tab-panel-0-0" role="tabpanel"><pre><code class="language-sh">'
+        "npm create astro@latest</code></pre></div>"
+        '<div id="tab-panel-0-1" role="tabpanel"><p>Usa pnpm</p></div>'
+        "</starlight-tabs>"
+    )
+    r = convert(html)
+    assert "<!-- tab: npm -->" in r.markdown
+    assert "<!-- tab: pnpm -->" in r.markdown
+    assert "npm create astro@latest" in r.markdown
+    assert "Usa pnpm" in r.markdown
+    assert "- [npm]" not in r.markdown
+
+
 def test_convert_nested_lists() -> None:
     html = "<ul><li>outer 1<ul><li>inner 1</li><li>inner 2</li></ul></li><li>outer 2</li></ul>"
     r = convert(html)

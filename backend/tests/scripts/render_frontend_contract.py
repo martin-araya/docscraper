@@ -195,6 +195,20 @@ SCREENS: tuple[Screen, ...] = (
         "bearer",
         "Notion import-ready",
     ),
+    Screen(
+        "Obsidian ZIP download",
+        "GET",
+        "/v1/export/obsidian-zip/{tech}/{version}",
+        "bearer",
+        "vault-ready Markdown tree",
+    ),
+    Screen(
+        "AppFlowy ZIP download",
+        "GET",
+        "/v1/export/appflowy-zip/{tech}/{version}",
+        "bearer",
+        "Import > Markdown tree",
+    ),
     # --- diff / quality ---
     Screen("Diff runs", "GET", "/v1/diff", "bearer", "?a=RUN_A&b=RUN_B"),
     Screen("Quality report", "GET", "/v1/quality/{run_id}", "bearer", "summary + per-status list"),

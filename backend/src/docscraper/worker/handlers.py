@@ -48,6 +48,7 @@ from docscraper.core.models import (
     utcnow,
 )
 from docscraper.core.run_logger import classify_failure, find_run_logger
+from docscraper.core.sites import site_config_path
 from docscraper.frontmatter import build_frontmatter, prepend
 from docscraper.http import HttpClient
 from docscraper.http.client import conditional_headers_for_page, content_hash
@@ -670,18 +671,14 @@ def _load_site(tech: str) -> object:
 
     from docscraper.core.models import SiteConfig
 
-    candidates = [
-        Path("configs") / "sites" / f"{tech}.yaml",
-        Path(".") / "configs" / "sites" / f"{tech}.yaml",
-    ]
-    for path in candidates:
-        if path.exists():
-            try:
-                raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-                return SiteConfig(**raw)
-            except Exception:
-                return None
-    return None
+    path = site_config_path(tech)
+    if not path.is_file():
+        return None
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        return SiteConfig(**raw)
+    except Exception:
+        return None
 
 
 def _append_event(

@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 import yaml
 
 from docscraper.core.models import SiteConfig
+from docscraper.core.sites import load_site_configs
 from docscraper.discover.pipeline import DiscovererPipeline
 from docscraper.extract.common import DEFAULT_REMOVE_SELECTORS
 from docscraper.extract.trafilatura_adapter import TrafilaturaAdapter
@@ -57,7 +58,9 @@ def _load_domain_configs(
     configs_dir: Path | None = None,
 ) -> list[SiteConfig]:
     """Scan configs/sites/*.yaml and return list of SiteConfigs."""
-    root = configs_dir if configs_dir is not None else Path("configs") / "sites"
+    if configs_dir is None:
+        return load_site_configs()
+    root = configs_dir
     configs: list[SiteConfig] = []
     if not root.is_dir():
         return configs

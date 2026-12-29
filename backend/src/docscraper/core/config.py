@@ -90,6 +90,13 @@ class Settings(BaseSettings):
     error_sample_retention_days: int = 30
     config_dir: Path = Path("./configs")
 
+    # --- export targets ---
+    # Obsidian export writes notes straight into this vault (a local
+    # directory). ``obsidian_subdir`` keeps docscraper notes in their
+    # own subtree so a re-export never touches the user's notes.
+    obsidian_vault_path: Path | None = None
+    obsidian_subdir: str = "docscraper"
+
     # --- logging ---
     log_level: str = "INFO"
     log_format: LogFormat = LogFormat.JSON

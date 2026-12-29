@@ -53,6 +53,7 @@ uv run docscraper validate demo --version adhoc \
 
 - [Empezar](getting-started.md): instalacion, verificacion y primer corpus.
 - [Uso](usage.md): recetas de CLI, API, workers y Notion.
+- [Exportar](export-targets.md): Notion, Obsidian y AppFlowy.
 - [Configuracion](configuration.md): variables, rutas, SSL y limites.
 - [Solucion de problemas](troubleshooting.md): diagnostico y arreglos.
 - [FAQ](faq.md): dudas frecuentes.
