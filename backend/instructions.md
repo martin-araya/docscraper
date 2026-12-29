@@ -33,13 +33,13 @@ quita con `uv tool uninstall docscraper`.
 ```bash
 brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
 brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posterior
-brew install --HEAD docscraper
+brew install docscraper
 docscraper init
 ```
 
 - La primera apertura puede tardar varios segundos; las siguientes son inmediatas.
 - Homebrew puede cambiar la versión de `openssl@3`.
-- Actualizar: `brew upgrade --fetch-HEAD docscraper`. Quitar:
+- Actualizar: `brew update && brew upgrade docscraper`. Quitar:
   `brew uninstall docscraper`.
 
 Certificados y redes corporativas: [docs/installation.md](docs/installation.md).

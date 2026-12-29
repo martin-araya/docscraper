@@ -1,6 +1,8 @@
 class Docscraper < Formula
   desc "Turn documentation sites into Markdown, from a terminal app"
   homepage "https://github.com/martin-araya/docscraper"
+  url "https://github.com/martin-araya/docscraper/archive/refs/tags/v0.1.0.tar.gz"
+  sha256 "f5c9cda42cc349b7fd07bc15b4c3ff321b00b7a9a8e1a833755add5cd04fe344"
   license "Apache-2.0"
   head "https://github.com/martin-araya/docscraper.git", branch: "dev"
 

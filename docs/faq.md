@@ -129,7 +129,7 @@ uv sync
 # o si lo instalaste global:
 uv tool install --force /ruta/a/docscraper/backend
 # o con Homebrew:
-brew upgrade --fetch-HEAD docscraper
+brew update && brew upgrade docscraper
 ```
 
 ## Como limpio?

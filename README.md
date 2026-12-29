@@ -34,12 +34,12 @@ O instalala con Homebrew (macOS y Linux), sin clonar el repositorio:
 ```bash
 brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
 brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posterior
-brew install --HEAD docscraper
+brew install docscraper
 docscraper init
 ```
 
 La primera apertura puede tardar varios segundos. Homebrew puede cambiar la
-version de `openssl@3`. Actualizar: `brew upgrade --fetch-HEAD docscraper`.
+version de `openssl@3`. Actualizar: `brew update && brew upgrade docscraper`.
 
 Tambien funciona escrito con dos "p": `docscrapper init`.
 

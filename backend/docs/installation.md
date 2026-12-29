@@ -50,19 +50,21 @@ uv tool install C:\ruta\a\docscraper\backend
 ```bash
 brew tap martin-araya/docscraper https://github.com/martin-araya/docscraper.git
 brew trust --formula martin-araya/docscraper/docscraper   # Homebrew 7 o posterior
-brew install --HEAD docscraper
+brew install docscraper
 docscraper init
 ```
 
 La fórmula (`Formula/docscraper.rb`) instala las versiones exactas de `uv.lock`
-en un entorno propio. Mientras no haya una versión etiquetada solo existe
-`--HEAD` (la rama `dev`). Para publicar una estable, crea la etiqueta en GitHub
-y añade a la fórmula:
+en un entorno propio. `brew install --HEAD docscraper` instala lo último de la
+rama `dev`.
 
-```ruby
-url "https://github.com/martin-araya/docscraper/archive/refs/tags/v0.1.0.tar.gz"
-sha256 "<salida de: curl -L URL | shasum -a 256>"
-```
+Para publicar otra versión:
+
+1. Cambia la versión en `pyproject.toml` y en `src/docscraper/__init__.py`, y
+   ejecuta `uv lock` y `just docs`.
+2. Sube el commit y su etiqueta (`git tag -a vX.Y.Z -m "docscraper X.Y.Z"`).
+3. En la fórmula, cambia `url` a la nueva etiqueta y `sha256` a la salida de
+   `curl -L <url> | shasum -a 256`.
 
 ---
 
