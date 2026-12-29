@@ -1,0 +1,23 @@
+
+# addTask(priority:operation:)
+
+Adds a child task to the group.
+```swift
+mutating func addTask(priority: TaskPriority? = nil, operation: sending @escaping () async -> ChildTaskResult)
+```
+
+## Parameters
+
+The priority of the operation task. Omit this parameter or pass `nil` to inherit the task group’s base priority.
+The operation to execute as part of the task group.
+## Adding Tasks to a Task Group
+
+- [addTask(name:priority:operation:)](https://docs.swift.org/latest/documentation/swift/taskgroup/addtask(name:priority:operation:))
+- [addTask(executorPreference:priority:operation:)](https://docs.swift.org/latest/documentation/swift/taskgroup/addtask(executorpreference:priority:operation:))
+- [addTask(name:executorPreference:priority:operation:)](https://docs.swift.org/latest/documentation/swift/taskgroup/addtask(name:executorpreference:priority:operation:))
+- [addTaskUnlessCancelled(name:executorPreference:priority:operation:)](https://docs.swift.org/latest/documentation/swift/taskgroup/addtaskunlesscancelled(name:executorpreference:priority:operation:))
+- [addTaskUnlessCancelled(executorPreference:priority:operation:)](https://docs.swift.org/latest/documentation/swift/taskgroup/addtaskunlesscancelled(executorpreference:priority:operation:))
+- [addTaskUnlessCancelled(name:priority:operation:)](https://docs.swift.org/latest/documentation/swift/taskgroup/addtaskunlesscancelled(name:priority:operation:))
+- [addTaskUnlessCancelled(priority:operation:)](https://docs.swift.org/latest/documentation/swift/taskgroup/addtaskunlesscancelled(priority:operation:))
+- [addImmediateTask(name:priority:executorPreference:operation:)](https://docs.swift.org/latest/documentation/swift/taskgroup/addimmediatetask(name:priority:executorpreference:operation:))
+- [addImmediateTaskUnlessCancelled(name:priority:executorPreference:operation:)](https://docs.swift.org/latest/documentation/swift/taskgroup/addimmediatetaskunlesscancelled(name:priority:executorpreference:operation:))

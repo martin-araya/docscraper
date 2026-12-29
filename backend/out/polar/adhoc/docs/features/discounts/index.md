@@ -1,0 +1,171 @@
+---
+title: Discounts - Polar
+source_url: https://polar.sh/docs/features/discounts
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:53.745427Z'
+content_hash: af2a2ba505978ad804f27ba4f746cd172a7d58e9826ed76f00576b94e623b577
+breadcrumbs: []
+parent: null
+order: 71
+license: null
+---
+
+Catalog
+
+# Discounts <a id="page-title"></a>
+
+Create percentage or fixed-amount discounts, limit who can redeem them, and apply them through codes, Checkout Links, the API or a subscription.
+A **discount** lowers the price of a one-time purchase or a subscription. It’s either a percentage or a fixed amount, can carry a code customers type at checkout, and can run once, for a number of months or forever.
+The code examples use API version `2026-10` and the sandbox.
+## Types <a id="types"></a>
+
+| Dashboard | API `type` | Value |
+|---|---|---|
+| **Percentage discount** | `percentage` | `basis_points` from 1 to 10000. A basis point is 1/100 of a percent, so 2550 is 25.5% |
+| **Fixed amount discount** | `fixed` | `amounts`: one amount in cents per currency, such as `{ "usd": 500, "eur": 450 }` |
+A fixed-amount discount only applies in the currencies it has an amount for.
+
+## Duration <a id="duration"></a>
+For subscriptions, `duration` sets how many billing cycles the discount covers. One-time purchases are discounted once either way.
+
+| Dashboard | API `duration` | Applies to |
+|---|---|---|
+| **Once** | `once` | The first invoice after it’s applied |
+| **Forever** | `forever` | Every invoice |
+| **For several months** | `repeating` with `duration_in_months` (1 to 999) | Invoices for that many months. For a yearly plan, multiply years by 12 |
+
+## Create a discount <a id="create-a-discount"></a>
+
+<!-- tab: CLI -->
+
+```bash
+polar discounts create --name "Launch" --code LAUNCH --type percentage \
+  --basis-points 2000 --duration repeating --duration-in-months 3 \
+  --max-redemptions-per-customer 1
+```
+<!-- tab: Prompt -->
+
+```text
+Create a 20% discount with code LAUNCH for the first 3 months, once per customer, in my Polar sandbox organization.
+```
+TypeScript
+Python
+cURL
+
+```javascript
+const discount = await polar.discounts.create({
+  name: "Launch",
+  code: "LAUNCH",
+  type: "percentage",
+  basis_points: 2000,
+  duration: "repeating",
+  duration_in_months: 3,
+  max_redemptions_per_customer: 1,
+});
+```
+
+```python
+discount = polar.discounts.create(
+    name="Launch",
+    code="LAUNCH",
+    type="percentage",
+    basis_points=2000,
+    duration="repeating",
+    duration_in_months=3,
+    max_redemptions_per_customer=1,
+)
+```
+
+```bash
+export DISCOUNT_ID=$(curl -s -X POST https://sandbox-api.polar.sh/v1/discounts/ \
+  -H "Authorization: Bearer $POLAR_ACCESS_TOKEN" \
+  -H "Polar-Version: 2026-10" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Launch",
+    "code": "LAUNCH",
+    "type": "percentage",
+    "basis_points": 2000,
+    "duration": "repeating",
+    "duration_in_months": 3,
+    "max_redemptions_per_customer": 1
+  }' | jq -r .id)
+```
+
+### Fields <a id="fields"></a>
+
+| Dashboard | API field | Notes |
+|---|---|---|
+| **Name** | `name` | Shown to the customer when the discount is applied |
+| **Code** | `code` | 3 to 256 letters and digits, case-insensitive. Without a code, the discount can only be applied through a Checkout Link or the API |
+| **Products** | `products` | Limit the discount to these products. Empty means every product, including ones created later |
+| **Starts at**, **Ends at** | `starts_at`, `ends_at` | The window in which it can be redeemed |
+| **Maximum number of redemptions** | `max_redemptions` | Across all customers |
+| **Maximum redemptions per customer** | `max_redemptions_per_customer` | See [Per-customer limits](#per-customer-limits) |
+The product restriction is checked when the discount is redeemed, at checkout or when it’s applied to a subscription. Once on a subscription, the discount stays through plan changes, including to products outside the restriction, so a change never raises the price unexpectedly. **Once** covers the first billing cycle after it’s applied, so its value follows that cycle’s length: after a switch from monthly to yearly, it covers a yearly charge.
+
+## Per-customer limits <a id="per-customer-limits"></a>
+A per-customer limit caps how many times one buyer can redeem a code, while the code stays open to everyone else. Share it publicly, set the limit to 1, and each buyer gets one redemption.
+Polar matches a customer on any one of three signals:
+
+- The customer ID or external customer ID on the checkout or subscription.
+- The email address, ignoring plus-aliases: `jane+polar@example.com` matches `jane@example.com`.
+- The payment card, so a new email on the same card still counts. Free products and 100% forever discounts never ask for a card, so those match on ID and email only.
+Fully refunding an order frees the customer’s slot, so they can use the code again. A partial refund doesn’t. [Refunds Polar issues to prevent chargebacks](/docs/features/refunds#refunds-issued-by-polar) don’t free the slot either.
+
+## Apply a discount <a id="apply-a-discount"></a>
+
+- **Checkout Link.** Preset a discount on a [Checkout Link](/docs/features/checkout/links) and it’s applied when customers land on checkout, no code needed.
+- **Query parameter.** Add `?discount_code=LAUNCH` to a Checkout Link URL to prefill the code. The customer still sees it in the form.
+- **Checkout Session.** Pass `discount_id` when you [create a Checkout Session](/docs/features/checkout/session).
+- **Subscription.** Set `discount_id` on an existing subscription. It applies from the next billing cycle. Set it to `null` to remove the discount. See [Manage subscriptions](/docs/features/subscriptions/manage).
+To apply a discount to a subscription in the dashboard:
+
+- Open **Sales → Subscriptions** and select the subscription
+- Click **Update Subscription**
+- On the **Plan** tab, pick the **Discount**, or remove the current one
+- Click **Update Subscription**
+TypeScript
+Python
+cURL
+
+```javascript
+await polar.subscriptions.update(subscriptionId, { discount_id: discount.id });
+```
+
+```python
+polar.subscriptions.update(subscription_id, discount_id=discount.id)
+```
+
+```bash
+curl -X PATCH "https://sandbox-api.polar.sh/v1/subscriptions/$SUBSCRIPTION_ID" \
+  -H "Authorization: Bearer $POLAR_ACCESS_TOKEN" \
+  -H "Polar-Version: 2026-10" \
+  -H "Content-Type: application/json" \
+  -d '{ "discount_id": "'"$DISCOUNT_ID"'" }'
+```
+From the CLI: `polar subscriptions update <subscription_id> --discount-id <discount_id>`.
+On subscriptions with metered prices, a fixed-amount discount isn’t applied to separate [meter cycle](/docs/features/usage-based-billing/billing#meter-cycle) orders. A percentage discount is.
+
+## Edit a discount <a id="edit-a-discount"></a>
+You can rename a discount and change its code, restrictions and limits at any time. Once it has been redeemed (`redemptions_count` above 0), its value and length are locked: `basis_points`, `amounts` (or `amount` and `currency`) and `duration_in_months` can’t change. The dashboard also locks the duration after creation. To offer different terms, create a new discount.
+
+## From the CLI or your agent <a id="from-the-cli-or-your-agent"></a>
+
+| Task | CLI | MCP operation |
+|---|---|---|
+| List discounts | `polar discounts list` | `discounts_list` |
+| Create a discount | `polar discounts create` | `discounts_create` |
+| Get a discount | `polar discounts get <id>` | `discounts_get` |
+| Update a discount | `polar discounts update <id>` | `discounts_update` |
+| Delete a discount | `polar discounts delete <id>` | `discounts_delete` |
+| Apply to a subscription | `polar subscriptions update <id> --discount-id <discount_id>` | `subscriptions_update` |
+
+## Learn more <a id="learn-more"></a>
+
+| Resource | Description |
+|---|---|
+| [Checkout Links](/docs/features/checkout/links) | Preset a discount on a shareable link |
+| [Manage subscriptions](/docs/features/subscriptions/manage) | Apply or remove a discount on a subscription |
+| [Discounts API](/docs/api-reference/current/discounts/list-discounts) | Create and manage discounts programmatically |

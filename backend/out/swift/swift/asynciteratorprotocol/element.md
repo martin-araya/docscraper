@@ -1,0 +1,6 @@
+
+# Element
+
+```swift
+associatedtype Element
+```

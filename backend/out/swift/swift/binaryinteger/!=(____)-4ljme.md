@@ -1,0 +1,7 @@
+
+# !=(\_:\_:)
+
+Inherited from `Equatable.!=(_:_:)`.
+```swift
+static func != (lhs: Self, rhs: Self) -> Bool
+```

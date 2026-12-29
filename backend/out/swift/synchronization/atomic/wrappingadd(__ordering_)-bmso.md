@@ -1,0 +1,18 @@
+
+# wrappingAdd(\_:ordering:)
+
+Perform an atomic wrapping add operation and return the old and new value, applying the specified memory ordering.
+```swift
+@discardableResult func wrappingAdd(_ operand: UInt, ordering: AtomicUpdateOrdering) -> (oldValue: UInt, newValue: UInt)
+```
+
+## Parameters
+
+An integer value.
+The memory ordering to apply on this operation.
+## Return Value
+
+A tuple containing the original value before the operation and the new value after the operation.
+## Discussion
+
+This operation silently wraps around on overflow, like the `&+` operator does on `UInt` values.

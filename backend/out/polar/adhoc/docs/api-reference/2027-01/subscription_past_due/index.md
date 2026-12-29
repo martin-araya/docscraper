@@ -1,0 +1,324 @@
+---
+title: subscription.past_due - Polar
+source_url: https://polar.sh/docs/api-reference/2027-01/subscription_past_due
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:02.543109Z'
+content_hash: 01edf8e664f3c5501a6e8aa005417b31e02f058867385d753ecf3c7c09975ae1
+breadcrumbs: []
+parent: null
+order: 777
+license: null
+---
+
+Subscriptions
+
+# subscription.past\_due <a id="page-title"></a>
+
+Sent when a subscription payment fails and the subscription enters `past_due` status.
+This is a recoverable state - the customer can update their payment method to restore the subscription.
+Benefits may be revoked depending on the organization’s grace period settings.
+If payment retries are exhausted, a `subscription.revoked` event will be sent.
+**Discord & Slack support:** Full
+WEBHOOK
+subscription.past_due
+Example
+```json
+{
+  "type": "subscription.past_due",
+  "timestamp": "2026-01-01T00:00:00.000000Z",
+  "api_version": "<string>",
+  "data": {
+    "created_at": "2026-01-01T00:00:00.000000Z",
+    "modified_at": "2026-01-01T00:00:00.000000Z",
+    "id": "<string>",
+    "amount": 10000,
+    "currency": "usd",
+    "recurring_interval": "month",
+    "recurring_interval_count": 123,
+    "status": "active",
+    "current_period_start": "2026-01-01T00:00:00.000000Z",
+    "current_period_end": "2026-01-01T00:00:00.000000Z",
+    "current_meter_period_start": "2026-01-01T00:00:00.000000Z",
+    "current_meter_period_end": "2026-01-01T00:00:00.000000Z",
+    "trial_start": "2026-01-01T00:00:00.000000Z",
+    "trial_end": "2026-01-01T00:00:00.000000Z",
+    "cancel_at_period_end": true,
+    "canceled_at": "2026-01-01T00:00:00.000000Z",
+    "started_at": "2026-01-01T00:00:00.000000Z",
+    "ends_at": "2026-01-01T00:00:00.000000Z",
+    "ended_at": "2026-01-01T00:00:00.000000Z",
+    "pause_at_period_end": true,
+    "paused_at": "2026-01-01T00:00:00.000000Z",
+    "resumes_at": "2026-01-01T00:00:00.000000Z",
+    "customer_id": "<string>",
+    "product_id": "<string>",
+    "discount_id": "<string>",
+    "checkout_id": "<string>",
+    "units": 123,
+    "customer_cancellation_comment": "<string>",
+    "metadata": {},
+    "customer": {
+      "id": "992fae2a-2a17-4b7a-8d9e-e287cf90131b",
+      "created_at": "2026-01-01T00:00:00.000000Z",
+      "modified_at": "2026-01-01T00:00:00.000000Z",
+      "metadata": {},
+      "email_verified": true,
+      "type": "individual",
+      "name": "John Doe",
+      "billing_name": "John Doe",
+      "billing_address": {
+        "country": "US",
+        "line1": "<string>",
+        "line2": "<string>",
+        "postal_code": "<string>",
+        "city": "<string>",
+        "state": "<string>"
+      },
+      "tax_id": {
+        "[0]": "<string>"
+      },
+      "organization_id": "1dbfc517-0bbf-4301-9ba8-555ca42b9737",
+      "deleted_at": "2026-01-01T00:00:00.000000Z",
+      "first_user_event_at": "2026-01-01T00:00:00.000000Z",
+      "avatar_url": "https://www.gravatar.com/avatar/xxx?d=404",
+      "external_id": "usr_1337",
+      "email": "customer@example.com",
+      "locale": "<string>",
+      "default_payment_method_id": "<string>"
+    },
+    "product": {
+      "id": "<string>",
+      "created_at": "2026-01-01T00:00:00.000000Z",
+      "modified_at": "2026-01-01T00:00:00.000000Z",
+      "trial_interval_count": 123,
+      "name": "<string>",
+      "description": "<string>",
+      "recurring_interval_count": 123,
+      "meter_interval_count": 123,
+      "is_recurring": true,
+      "is_archived": true,
+      "organization_id": "<string>",
+      "trial_payment_setup_required": true,
+      "catalog_id": "<string>",
+      "is_current": true,
+      "external_id": "ext_1337",
+      "metadata": {},
+      "is_deletable": true,
+      "prices": [
+        {
+          "created_at": "2026-01-01T00:00:00.000000Z",
+          "modified_at": "2026-01-01T00:00:00.000000Z",
+          "id": "<string>",
+          "amount_type": "fixed",
+          "price_currency": "<string>",
+          "is_archived": true,
+          "product_id": "<string>",
+          "price_amount": 123
+        }
+      ],
+      "benefits": [
+        {
+          "id": "<string>",
+          "created_at": "2026-01-01T00:00:00.000000Z",
+          "modified_at": "2026-01-01T00:00:00.000000Z",
+          "type": "custom",
+          "description": "<string>",
+          "selectable": true,
+          "deletable": true,
+          "is_deleted": true,
+          "organization_id": "<string>",
+          "external_id": "ext_1337",
+          "metadata": {},
+          "catalog_id": "<string>",
+          "is_current": true,
+          "properties": {
+            "note": "<string>"
+          }
+        }
+      ],
+      "medias": [
+        {
+          "id": "<string>",
+          "organization_id": "<string>",
+          "name": "<string>",
+          "path": "<string>",
+          "mime_type": "<string>",
+          "size": 123,
+          "storage_version": "<string>",
+          "checksum_etag": "<string>",
+          "checksum_sha256_base64": "<string>",
+          "checksum_sha256_hex": "<string>",
+          "last_modified_at": "2026-01-01T00:00:00.000000Z",
+          "version": "<string>",
+          "service": "product_media",
+          "is_uploaded": true,
+          "created_at": "2026-01-01T00:00:00.000000Z"
+        }
+      ],
+      "attached_custom_fields": [
+        {
+          "custom_field_id": "<string>",
+          "custom_field": {
+            "created_at": "2026-01-01T00:00:00.000000Z",
+            "modified_at": "2026-01-01T00:00:00.000000Z",
+            "id": "<string>",
+            "metadata": {},
+            "type": "text",
+            "slug": "<string>",
+            "name": "<string>",
+            "organization_id": "1dbfc517-0bbf-4301-9ba8-555ca42b9737",
+            "catalog_id": "<string>",
+            "is_current": true,
+            "properties": {
+              "form_label": "<string>",
+              "form_help_text": "<string>",
+              "form_placeholder": "<string>",
+              "textarea": true,
+              "min_length": 1073741823,
+              "max_length": 1073741823
+            }
+          },
+          "order": 123,
+          "required": true
+        }
+      ]
+    },
+    "discount": {
+      "amounts": {
+        "eur": 900,
+        "usd": 1000
+      },
+      "created_at": "2026-01-01T00:00:00.000000Z",
+      "modified_at": "2026-01-01T00:00:00.000000Z",
+      "id": "<string>",
+      "metadata": {},
+      "name": "<string>",
+      "code": "<string>",
+      "starts_at": "2026-01-01T00:00:00.000000Z",
+      "ends_at": "2026-01-01T00:00:00.000000Z",
+      "max_redemptions": 123,
+      "max_redemptions_per_customer": 123,
+      "redemptions_count": 123,
+      "organization_id": "1dbfc517-0bbf-4301-9ba8-555ca42b9737"
+    },
+    "prices": [
+      {
+        "created_at": "2026-01-01T00:00:00.000000Z",
+        "modified_at": "2026-01-01T00:00:00.000000Z",
+        "id": "<string>",
+        "amount_type": "fixed",
+        "price_currency": "<string>",
+        "is_archived": true,
+        "product_id": "<string>",
+        "price_amount": 123
+      }
+    ],
+    "meters": [
+      {
+        "created_at": "2026-01-01T00:00:00.000000Z",
+        "modified_at": "2026-01-01T00:00:00.000000Z",
+        "id": "<string>",
+        "consumed_units": 25,
+        "credited_units": 100,
+        "amount": 0,
+        "meter_id": "d498a884-e2cd-4d3e-8002-f536468a8b22",
+        "meter": {
+          "external_id": "ext_1337",
+          "metadata": {},
+          "created_at": "2026-01-01T00:00:00.000000Z",
+          "modified_at": "2026-01-01T00:00:00.000000Z",
+          "id": "<string>",
+          "name": "<string>",
+          "filter": {
+            "clauses": [
+              {
+                "property": "<string>",
+                "value": "<string>"
+              }
+            ]
+          },
+          "aggregation": {
+            "func": "count"
+          },
+          "organization_id": "<string>",
+          "catalog_id": "<string>",
+          "is_current": true,
+          "custom_label": "<string>",
+          "custom_multiplier": 123,
+          "archived_at": "2026-01-01T00:00:00.000000Z"
+        }
+      }
+    ],
+    "pending_update": {
+      "created_at": "2026-01-01T00:00:00.000000Z",
+      "modified_at": "2026-01-01T00:00:00.000000Z",
+      "id": "<string>",
+      "applies_at": "2026-01-01T00:00:00.000000Z",
+      "product_id": "<string>",
+      "seats": 123,
+      "units": 123,
+      "discount_id": "<string>",
+      "discount_unset": true
+    },
+    "past_due_at": "2026-01-01T00:00:00.000000Z",
+    "seats": 123,
+    "custom_field_data": {}
+  },
+  "event_id": "3c90c3cc-0d44-4b50-8888-8dd25736052a"
+}
+```
+422
+
+```json
+{
+  "detail": [
+    {
+      "loc": [
+        "<string>"
+      ],
+      "msg": "<string>",
+      "type": "<string>",
+      "input": "<unknown>",
+      "ctx": {}
+    }
+  ]
+}
+```
+
+#### Body
+application/json
+
+Sent when a subscription payment fails and the subscription enters `past_due` status.
+This is a recoverable state - the customer can update their payment method to restore the subscription.
+Benefits may be revoked depending on the organization's grace period settings.
+If payment retries are exhausted, a `subscription.revoked` event will be sent.
+Discord & Slack support: Full
+type
+string
+required
+Allowed value: 
+`"subscription.past_due"`
+Example:
+`"subscription.past_due"`
+timestamp
+string\<date-time\>
+required
+Example:
+`"2026-01-01T00:00:00.000000Z"`
+api_version
+string
+required
+data
+Subscription · object
+required
+> **Show child attributes**
+event_id
+string\<uuid\>
+
+The ID of the event. Use it to discard duplicate deliveries.
+#### Response
+200
+application/json
+
+Successful Response

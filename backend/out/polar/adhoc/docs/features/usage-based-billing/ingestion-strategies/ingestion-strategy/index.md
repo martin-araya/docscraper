@@ -1,0 +1,243 @@
+---
+title: Ingestion strategies - Polar
+source_url: https://polar.sh/docs/features/usage-based-billing/ingestion-strategies/ingestion-strategy
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:19.731443Z'
+content_hash: 77a4b968d257af70950c587104628d9f3b1283c2338000a544ae92d733058b9e
+breadcrumbs: []
+parent: null
+order: 65
+license: null
+---
+
+Track usage
+
+# Ingestion strategies <a id="page-title"></a>
+
+Send usage events automatically from TypeScript with @polar-sh/ingestion: LLM calls, S3 uploads, streams, elapsed time and OpenTelemetry traces.
+An **ingestion strategy** wraps a client you already use, like an LLM client, an S3 client or a stream, and sends a usage event each time it does metered work. You don’t write `events.ingest` calls yourself. Strategies come from the `@polar-sh/ingestion` package, for TypeScript only.
+| Strategy | Wraps | Sends |
+|---|---|---|
+| [LLM](/docs/features/usage-based-billing/ingestion-strategies/llm-strategy) | An AI SDK model, a TanStack AI adapter, or an OpenAI or Anthropic client | Input, output and total tokens |
+| [S3](#s3) | An AWS SDK v3 `S3Client` | Bytes uploaded |
+| [Stream](#stream) | A web stream, or a Node.js stream through `pipeline()` | Bytes that pass through |
+For Python, or for events no strategy covers, send events with the SDK. See [Send events](/docs/features/usage-based-billing/event-ingestion).
+The examples on this page use the sandbox and API version `2026-10`.
+
+> [!NOTE]
+> Strategies run in your application code. There’s no dashboard, CLI or MCP equivalent.
+
+## Install <a id="install"></a>
+
+```bash
+pnpm add @polar-sh/ingestion @polar-sh/sdk@^1.4.0
+```
+The package requires Node.js 24 or later and `@polar-sh/sdk` 1.4.0 or later.
+
+## Set up a strategy <a id="set-up-a-strategy"></a>
+Create one Polar client and share it across your app. It queues events and sends them to Polar in batches, so a busy route doesn’t make one request per event.
+polar.ts
+
+```javascript
+import { createPolar } from "@polar-sh/sdk/2026-10";
+
+export const polar = createPolar({
+  accessToken: process.env.POLAR_ACCESS_TOKEN!,
+  environment: "sandbox",
+});
+```
+Every strategy then follows the same pattern:
+
+1. `Ingestion(polar)` connects the strategy to your client.
+2. `.strategy(...)` picks what to measure.
+3. `.ingest("event_name")` names the events it sends.
+4. `.client({ external_customer_id: "user_123" })` returns the wrapped client for one customer. Use it like the original.
+Identify the customer with your own user ID as `external_customer_id`, or with Polar’s customer ID as `customer_id`. When the customer is a team, add `external_member_id` or `member_id` to attribute the usage to one member. Keys are snake\_case, as in the Polar API. See [Identify the customer](/docs/features/usage-based-billing/event-ingestion#identify-the-customer).
+To attach what each event cost you, add `.cost()`. It receives what the strategy measured, like `bytes`, and returns an amount in cents:
+
+```javascript
+const s3Ingestion = Ingestion(polar)
+  .strategy(new S3Strategy(s3Client))
+  .cost((ctx) => ({ amount: ctx.bytes * 0.000002, currency: "usd" }))
+  .ingest("s3_upload");
+```
+See [Cost insights](/docs/features/cost-insights/introduction#cost-events) for where Polar shows costs.
+
+## Send queued events <a id="send-queued-events"></a>
+Make sure the client sends queued events before your process stops. In a serverless function, flush before you return. The examples on this page do it with `after(() => polar.flush())`, which runs after a Next.js route handler responds. On a server, call `await polar.close()` when it shuts down.
+See [Send queued events before your process stops](/docs/features/usage-based-billing/event-ingestion#send-queued-events-before-your-process-stops) for delivery errors, and for keeping events through a crash.
+A strategy never throws. If it can’t queue an event, it logs the error with `console.error` and your request carries on.
+
+## S3 <a id="s3"></a>
+Wrap an `S3Client` to send the bytes of every upload.
+
+```bash
+pnpm add @aws-sdk/client-s3
+```
+
+```javascript
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { Ingestion } from "@polar-sh/ingestion";
+import { S3Strategy } from "@polar-sh/ingestion/strategies/S3";
+import { after } from "next/server";
+import { polar } from "./polar";
+
+const s3Client = new S3Client({ region: process.env.AWS_REGION });
+
+const s3Ingestion = Ingestion(polar)
+  .strategy(new S3Strategy(s3Client))
+  .ingest("s3_upload");
+
+export async function POST(request: Request) {
+  const s3 = s3Ingestion.client({ external_customer_id: "user_123" });
+
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: process.env.AWS_BUCKET_NAME,
+      Key: crypto.randomUUID(),
+      Body: new Uint8Array(await request.arrayBuffer()),
+      ContentType: request.headers.get("content-type") ?? "application/octet-stream",
+    }),
+  );
+
+  after(() => polar.flush());
+
+  return Response.json({});
+}
+```
+Each request with a body sends one event. Requests without one, like reads, send nothing. The wrapped client is a copy, so the original `S3Client` stays untracked.
+Event
+
+```json
+{
+  "name": "s3_upload",
+  "external_customer_id": "user_123",
+  "metadata": {
+    "bytes": 2048,
+    "bucket": "my-bucket",
+    "key": "reports/user_123.json",
+    "contentType": "application/json",
+    "strategy": "S3"
+  }
+}
+```
+`bucket`, `key` and `contentType` are included when the command sets them.
+**Meter:** filter `name` equals `s3_upload`, **Sum** over `bytes`. To display prices per gigabyte, use a **Custom** unit labeled `GB`. See [Meters](/docs/features/usage-based-billing/meters#unit).
+
+## Stream <a id="stream"></a>
+Pipe a stream through a meter to send the bytes that pass through it. The meter is a web `TransformStream`, so it works with `fetch` and `Response` bodies on Node.js, Bun, Deno and Cloudflare Workers.
+
+```javascript
+import { Ingestion } from "@polar-sh/ingestion";
+import { StreamStrategy } from "@polar-sh/ingestion/strategies/Stream";
+import { after } from "next/server";
+import { polar } from "./polar";
+
+const streamIngestion = Ingestion(polar)
+  .strategy(new StreamStrategy())
+  .ingest("file_streamed");
+
+export async function GET() {
+  const file = await fetch("https://storage.example.com/report.pdf");
+
+  if (!file.ok || !file.body) {
+    await file.body?.cancel();
+    return new Response(null, { status: 502 });
+  }
+
+  const meter = streamIngestion.client({ external_customer_id: "user_123" });
+
+  after(() => meter.done.then(() => polar.flush()));
+
+  return new Response(file.body.pipeThrough(meter), {
+    headers: { "Content-Type": "application/pdf" },
+  });
+}
+```
+Set up the strategy once and call `.client()` for each stream. Each stream sends one event when it ends, also when it’s cut short. A stream with no bytes sends nothing.
+The event is queued after your handler returns. `meter.done` resolves once it’s handed to the client, so flush after it: `after(() => meter.done.then(() => polar.flush()))` in Next.js, or `ctx.waitUntil(meter.done.then(() => polar.flush()))` on Cloudflare Workers.
+For a Node.js stream, pass the meter to `pipeline()`. A chain of `.pipe()` calls doesn’t notice a client disconnect.
+
+```javascript
+import { createReadStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+
+await pipeline(createReadStream("./report.pdf"), meter, res);
+```
+Event
+
+```json
+{
+  "name": "file_streamed",
+  "external_customer_id": "user_123",
+  "metadata": {
+    "bytes": 1048576,
+    "strategy": "Stream"
+  }
+}
+```
+**Meter:** filter `name` equals `file_streamed`, **Sum** over `bytes`.
+
+## OpenTelemetry <a id="opentelemetry"></a>
+If you already trace your application with OpenTelemetry, `PolarTraceExporter` turns spans into events. Add a `customerId` or `externalCustomerId` attribute to the spans you want to send. The exporter skips spans without one.
+`@polar-sh/ingestion` doesn’t install OpenTelemetry. The exporter needs these packages in your app:
+
+```bash
+pnpm add @opentelemetry/api @opentelemetry/sdk-trace-base @opentelemetry/sdk-trace-node
+```
+
+```javascript
+import { trace } from "@opentelemetry/api";
+import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
+import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
+import { PolarTraceExporter } from "@polar-sh/ingestion/opentelemetry";
+import { polar } from "./polar";
+
+const provider = new NodeTracerProvider({
+  spanProcessors: [new BatchSpanProcessor(new PolarTraceExporter(polar))],
+});
+provider.register();
+
+const tracer = trace.getTracer("my-app");
+
+await tracer.startActiveSpan("agent_run", async (span) => {
+  span.setAttributes({ externalCustomerId: "user_123", steps: 4 });
+  // ...
+  span.end();
+});
+```
+On serverless platforms, call `provider.forceFlush()` before the function is frozen, then `polar.flush()`.
+Each span becomes one event:
+
+- `name` is the span name.
+- `metadata` holds the span’s string, number and boolean attributes.
+- `external_id` is the span ID, and `parent_id` is the parent span’s ID.
+Parent and child spans become parent and child events, which group a request’s costs into a [trace](/docs/features/cost-insights/introduction#traces).
+
+> [!NOTE]
+> Set the customer attribute on the root span too. A child span’s event points at its parent with `parent_id`. If the parent span is skipped, Polar never receives the parent, and the child event stays unresolved and isn’t processed further. See [Group events with a parent](/docs/features/usage-based-billing/event-ingestion#group-events-with-a-parent).
+Attribute names with dots, like `gen_ai.usage.input_tokens`, are stored as they are. Meter paths read dots as nesting, so set plain attribute names for anything you want to meter on.
+
+## With an access token <a id="with-an-access-token"></a>
+You can pass an access token to `Ingestion()` and `PolarTraceExporter` instead of the client. It sends every event in its own request, right when it happens.
+
+```javascript
+const s3Ingestion = Ingestion({ accessToken: process.env.POLAR_ACCESS_TOKEN, server: "sandbox" })
+  .strategy(new S3Strategy(s3Client))
+  .ingest("s3_upload");
+```
+`accessToken` defaults to the `POLAR_ACCESS_TOKEN` environment variable. To switch to batching, create the client and pass `polar` instead. The rest of your code stays the same.
+
+> [!NOTE]
+> Use an [organization access token](/docs/integrate/oat) here. A token for several organizations gets a `403`.
+
+## Learn more <a id="learn-more"></a>
+
+| Resource | Description |
+|---|---|
+| [Track LLM tokens](/docs/features/usage-based-billing/ingestion-strategies/llm-strategy) | The LLM strategy for the AI SDK, TanStack AI, OpenAI and Anthropic, and Python |
+| [Send events](/docs/features/usage-based-billing/event-ingestion) | Send events with the SDK, batching and field limits |
+| [Meters](/docs/features/usage-based-billing/meters) | Filter and aggregate the events a strategy sends |
+| [Cost insights](/docs/features/cost-insights/introduction) | Track what each event costs you |
+| [`@polar-sh/ingestion` source](https://github.com/polarsource/polar/tree/main/clients/packages/ingestion) | Package source, README and runnable examples |

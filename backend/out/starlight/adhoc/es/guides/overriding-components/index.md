@@ -1,0 +1,96 @@
+---
+title: Sobreescribiendo Componentes | Starlight
+source_url: https://starlight.astro.build/es/guides/overriding-components
+tech: starlight
+version: adhoc
+scraped_at: '2026-12-16T22:50:34.062041Z'
+content_hash: 1bb21d8b6486ce76a3275538f632da4b0887bdde6947fff393f4e1840c2a7f4d
+breadcrumbs: []
+parent: null
+order: 105
+license: null
+---
+
+# Sobreescribiendo Componentes <a id="_top"></a>
+
+La UI por defecto de Starlight y las opciones de configuración están diseñadas para ser flexibles y funcionar para una variedad de contenidos. Gran parte de la apariencia predeterminada de Starlight se puede personalizar con [CSS](/es/guides/css-and-tailwind/) y [opciones de configuración](/es/guides/customization/).
+Cuando necesites más de lo que es posible por defecto, Starlight soporta la construcción de tus propios componentes personalizados para extender o sobreescribir (reemplazar completamente) sus componentes por defecto.
+## Cuando sobreescribir <a id="cuando-sobreescribir"></a>
+
+Sobreescribir los componentes por defecto de Starlight puede ser útil cuando:
+- Quieres cambiar como una parte de la UI de Starlight se ve de una manera que no es posible con [CSS personalizado](/es/guides/css-and-tailwind/).
+- Quieres cambiar como una parte de la UI de Starlight se comporta.
+- Quieres agregar partes adicionales de la UI junto a la UI existente de Starlight.
+
+## Cómo sobreescribir <a id="cómo-sobreescribir"></a>
+
+1. Escoge el componente de Starlight que quieres sobreescribir.
+Puedes encontrar una lista completa de componentes en la [Referencia de Personalización de Componentes](/es/reference/overrides/).
+
+Este ejemplo sobreescribe el componente [`SocialIcons`](/es/reference/overrides/#socialicons) de Starlight en la barra de navegación de la página.
+2. Crea un componente de Astro para reemplazar el componente de Starlight.
+Este ejemplo renderiza un enlace de contacto.
+
+*src/components/EmailLink.astro*
+
+```text
+---const email = '[email protected]';---
+<a href=`mailto:${email}`>Escríbeme</a>
+```
+3. Dile a Starlight que use tu componente personalizado en la opción de configuración [`components`](/es/reference/configuration/#components) en `astro.config.mjs`:
+
+*astro.config.mjs*
+
+```js
+import { defineConfig } from 'astro/config';import starlight from '@astrojs/starlight';
+export default defineConfig({  integrations: [    starlight({      title: 'My Docs with Overrides',      components: {        // Sobreescribe el componente `SocialIcons` por defecto.        SocialIcons: './src/components/EmailLink.astro',      },    }),  ],});
+```
+
+## Reusa un componente integrado <a id="reusa-un-componente-integrado"></a>
+
+Puedes construir con los componentes de UI por defecto de Starlight de la misma manera que lo harías con los tuyos: importándolos y renderizándolos en tus propios componentes personalizados. Esto te permite mantener toda la UI básica de Starlight dentro de tu diseño, mientras agregas UI adicional junto a ellos.
+El ejemplo a continuación muestra un componente personalizado que renderiza un enlace de correo electrónico junto con el componente `SocialIcons` por defecto:
+*src/components/EmailLink.astro*
+
+```text
+---import Default from '@astrojs/starlight/components/SocialIcons.astro';---
+<a href="mailto:[email protected]">E-mail Me</a><Default><slot /></Default>
+```
+
+Cuando renderizas un componente integrado dentro de un componente personalizado, añade un [`<slot />`](https://docs.astro.build/en/basics/astro-components/#slots) dentro del componente predeterminado. Esto gratantiza que, si se le pasan elementos hijos al componente, Astro sepa dónde renderizarlos.
+Si reutilizas los componentes [`PageFrame`](/es/reference/overrides/#pageframe) o [`TwoColumnContent`](/es/reference/overrides/#twocolumncontent) que contienen [slots con nombre](https://docs.astro.build/es/basics/astro-components/#slots-con-nombre), también debes de [transferir](https://docs.astro.build/es/basics/astro-components/#transferir-slots) esos slots.
+El siguiente ejemplo muestra un componente personalizado que reutiliza el componente `TwoColumnContent`, el cual contiene un slot con nombre adicional, `right-sidebar`, que debe transferirse:
+*src/components/CustomContent.astro*
+
+```text
+---import Default from '@astrojs/starlight/components/TwoColumnContent.astro';---
+<Default>  <slot />  <slot name="right-sidebar" slot="right-sidebar" /></Default>
+```
+
+## Usa los datos de la página <a id="usa-los-datos-de-la-página"></a>
+
+Cuando sobreescribes un componente de Starlight, puedes acceder al objeto global [`starlightRoute`](/es/guides/route-data/) que contiene todos los datos de la página actual.
+Esto te permite usar estos valores para controlar como se renderiza tu plantilla de componente.
+En el siguiente ejemplo, un componente [`PageTitle`](/es/reference/overrides/#pagetitle) de reemplazo muestra el título de la página actual tal como se establece en el frontmatter del contenido:
+*src/components/Title.astro*
+
+```text
+---const { title } = Astro.locals.starlightRoute.entry.data;---
+<h1 id="_top">{title}</h1>
+<style>  h1 {    font-family: 'Comic Sans';  }</style>
+```
+
+Aprende más sobre todas las propiedades disponibles en la [Referencia de los Datos de Ruta](/es/reference/route-data/).
+### Solo sobreescribe en páginas específicas <a id="solo-sobreescribe-en-páginas-específicas"></a>
+
+Los cambios de componentes se aplican a todas las páginas. Sin embargo, puedes renderizar condicionalmente usando los valores de `Astro.props` para determinar cuando mostrar tu UI personalizada, cuando mostrar la UI por defecto de Starlight, o incluso cuando mostrar algo completamente diferente.
+En el siguiente ejemplo, un componente que sobreescribe el [`Footer`](/es/reference/overrides/#footer) de Starlight muestra “Construido con Starlight 🌟” solo en la página de inicio, y de otra manera muestra el footer por defecto en todas las otras páginas:
+*src/components/ConditionalFooter.astro*
+
+```text
+---import Default from '@astrojs/starlight/components/Footer.astro';
+const isHomepage = Astro.locals.starlightRoute.id === '';---
+{isHomepage ? (  <footer>Construido con Starlight 🌟</footer>) : (  <Default><slot /></Default>)}
+```
+
+Aprende más sobre el renderizado condicional en la [Guía de Sintaxis de Astro](https://docs.astro.build/es/core-concepts/astro-syntax/#html-dinamico).

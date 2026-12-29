@@ -1,0 +1,6 @@
+
+# DereferenceResult
+
+```swift
+associatedtype DereferenceResult
+```

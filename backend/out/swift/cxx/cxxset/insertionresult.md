@@ -1,0 +1,6 @@
+
+# InsertionResult
+
+```swift
+associatedtype InsertionResult
+```

@@ -1,0 +1,759 @@
+OpenRouter’s request and response schemas are very similar to OpenAI’s APIs, with a few small differences. At a high level, **OpenRouter normalizes the schema across models and providers** so you only need to learn one.
+OpenRouter supports two text-generation request shapes: the [Responses API](/docs/api_reference/responses/overview) (`` POST /api/v1/responses ``) and the Chat Completions API (`` POST /api/v1/chat/completions ``). Where this page shows both, the Responses API comes first. The TypeScript schemas below describe Chat Completions; the Responses API schema is in the [Responses API reference](/docs/api_reference/responses/overview).
+
+## Endpoints by modality and task <a id="endpoints-by-modality-and-task"></a>
+Beyond text chat and responses, OpenRouter provides dedicated endpoints for specialized models and workloads:
+
+```mermaid
+block-beta
+columns 4
+  h_0["<b>Task</b>"]
+  h_1["<b>Endpoint</b>"]
+  h_2["<b>Model discovery</b>"]
+  h_3["<b>Guide</b>"]
+  c_0_0["**Decisions** (typed `choice`, `noul`, `score`, `box` judgments with probabilities)"]
+  c_0_1["`` POST /api/alpha/decisions ``"]
+  c_0_2["`` GET /api/v1/models?output_modalities=decisions ``"]
+  c_0_3["Decisions API"]
+  c_1_0["**Extractions** (structured field extraction)"]
+  c_1_1["`` POST /api/alpha/extractions ``"]
+  c_1_2["`` GET /api/v1/models?endpoints=/api/alpha/extractions ``"]
+  c_1_3["Extractions API"]
+  c_2_0["**Embeddings** (semantic search and retrieval)"]
+  c_2_1["`` POST /api/v1/embeddings ``"]
+  c_2_2["`` GET /api/v1/embeddings/models ``"]
+  c_2_3["Embeddings"]
+  c_3_0["**Images** (generation and editing)"]
+  c_3_1["`` POST /api/v1/images/generations ``"]
+  c_3_2["`` GET /api/v1/models?output_modalities=image ``"]
+  c_3_3["Image Generation"]
+  c_4_0["**Speech / TTS** (text-to-speech)"]
+  c_4_1["`` POST /api/v1/audio/speech ``"]
+  c_4_2["`` GET /api/v1/audio/speech/models ``"]
+  c_4_3["Text-to-Speech"]
+  c_5_0["**Transcription / STT** (speech-to-text)"]
+  c_5_1["`` POST /api/v1/audio/transcriptions ``"]
+  c_5_2["`` GET /api/v1/models?output_modalities=transcription ``"]
+  c_5_3["Speech-to-Text"]
+  c_6_0["**Videos** (async video generation)"]
+  c_6_1["`` POST /api/v1/videos ``"]
+  c_6_2["`` GET /api/v1/videos/models ``"]
+  c_6_3["Video Generation"]
+  c_7_0["**Batch** (async high-volume jobs)"]
+  c_7_1["`` POST /api/v1/batches ``"]
+  c_7_2["—"]
+  c_7_3["Batch API"]
+```text
+
+| Task | Endpoint | Model discovery | Guide |
+|---|---|---|---|
+| **Decisions** (typed `choice`, `noul`, `score`, `box` judgments with probabilities) | `` POST /api/alpha/decisions `` | `` GET /api/v1/models?output_modalities=decisions `` | [Decisions API](/docs/guides/features/decisions) |
+| **Extractions** (structured field extraction) | `` POST /api/alpha/extractions `` | `` GET /api/v1/models?endpoints=/api/alpha/extractions `` | [Extractions API](/docs/guides/community/extractions) |
+| **Embeddings** (semantic search and retrieval) | `` POST /api/v1/embeddings `` | `` GET /api/v1/embeddings/models `` | [Embeddings](/docs/api_reference/embeddings) |
+| **Images** (generation and editing) | `` POST /api/v1/images/generations `` | `` GET /api/v1/models?output_modalities=image `` | [Image Generation](/docs/guides/overview/multimodal/image-generation) |
+| **Speech / TTS** (text-to-speech) | `` POST /api/v1/audio/speech `` | `` GET /api/v1/audio/speech/models `` | [Text-to-Speech](/docs/guides/overview/multimodal/tts) |
+| **Transcription / STT** (speech-to-text) | `` POST /api/v1/audio/transcriptions `` | `` GET /api/v1/models?output_modalities=transcription `` | [Speech-to-Text](/docs/guides/overview/multimodal/stt) |
+| **Videos** (async video generation) | `` POST /api/v1/videos `` | `` GET /api/v1/videos/models `` | [Video Generation](/docs/guides/overview/multimodal/video-generation) |
+| **Batch** (async high-volume jobs) | `` POST /api/v1/batches `` | — | [Batch API](/docs/batch-quickstart) |
+
+
+> [!NOTE]
+> `` GET /api/v1/models `` returns text/chat models by default. Pass `?output_modalities=all` — or a specific modality such as `?output_modalities=decisions`, `image`, or `transcription` — to discover decision and non-text models.
+
+## OpenAPI specification <a id="openapi-specification"></a>
+The complete OpenRouter API is documented using the OpenAPI specification. You can access the specification in either YAML or JSON format:
+
+- **YAML**: [https://openrouter.ai/openapi.yaml](https://openrouter.ai/openapi.yaml)
+- **JSON**: [https://openrouter.ai/openapi.json](https://openrouter.ai/openapi.json)
+These specifications can be used with tools like [Swagger UI](https://swagger.io/tools/swagger-ui/), [Postman](https://www.postman.com/), or any OpenAPI-compatible code generator to explore the API or generate client libraries.
+
+## Requests <a id="requests"></a>
+
+### Responses API request format <a id="responses-api-request-format"></a>
+A Responses API request takes `input` (a string or an array of input items), optional `instructions`, and the same routing fields as Chat Completions (`models`, `provider`, `plugins`, `user`). The full request schema is in the [Responses API reference](/docs/api_reference/responses/overview) and the [OpenAPI specification](#openapi-specification).
+
+```text
+{
+  "model": "openai/gpt-5.2",
+  "instructions": "Answer in one sentence.",
+  "input": "What is the meaning of life?",
+  "max_output_tokens": 256
+}
+```text
+
+### Completions request format <a id="completions-request-format"></a>
+Here is the Chat Completions request schema as a TypeScript type. This will be the body of your `POST` request to the `/api/v1/chat/completions` endpoint. The Responses API request format is above.
+For a complete list of parameters, see the [Parameters](/docs/api_reference/parameters).
+
+```text
+// Definitions of subtypes are below
+type Request = {
+  // Either "messages" or "prompt" is required
+  messages?: Message[];
+  prompt?: string;
+
+  // If "model" is unspecified, uses the user's default
+  model?: string; // See "Supported Models" section
+
+  // Allows to force the model to produce specific output format.
+  // See "Structured Outputs" section below and models page for which models support it.
+  response_format?: ResponseFormat;
+
+  stop?: string | string[];
+  stream?: boolean; // Enable streaming
+
+  // Plugins to extend model capabilities (PDF parsing, response healing)
+  // See "Plugins" section: openrouter.ai/docs/guides/features/plugins
+  plugins?: Plugin[];
+
+  // See LLM Parameters (openrouter.ai/docs/api_reference/parameters)
+  max_tokens?: number; // Range: [1, context_length)
+  temperature?: number; // Range: [0, 2]
+
+  // Tool calling
+  // Will be passed down as-is for providers implementing OpenAI's interface.
+  // For providers with custom interfaces, we transform and map the properties.
+  // Otherwise, we transform the tools into a YAML template. The model responds with an assistant message.
+  // See models supporting tool calling: openrouter.ai/models?supported_parameters=tools
+  tools?: Tool[];
+  tool_choice?: ToolChoice;
+
+  // Advanced optional parameters
+  seed?: number; // Integer only
+  top_p?: number; // Range: (0, 1]
+  top_k?: number; // Range: [1, Infinity) Not available for OpenAI models
+  frequency_penalty?: number; // Range: [-2, 2]
+  presence_penalty?: number; // Range: [-2, 2]
+  repetition_penalty?: number; // Range: (0, 2]
+  logit_bias?: { [key: number]: number };
+  top_logprobs: number; // Integer only
+  min_p?: number; // Range: [0, 1]
+  top_a?: number; // Range: [0, 1]
+
+  // Reduce latency by providing the model with a predicted output
+  // https://platform.openai.com/docs/guides/latency-optimization#use-predicted-outputs
+  prediction?: { type: 'content'; content: string };
+
+  // OpenRouter-only parameters
+  // See "Model Routing" section: openrouter.ai/docs/guides/features/model-routing
+  models?: string[];
+  route?: 'fallback';
+  // See "Provider Routing" section: openrouter.ai/docs/guides/routing/provider-selection
+  provider?: ProviderPreferences;
+  user?: string; // A stable identifier for your end-users, included in the upstream identity on endpoints that require one.
+
+  // Debug options (streaming only)
+  debug?: {
+    echo_upstream_body?: boolean; // If true, returns the transformed request body sent to the provider
+  };
+};
+
+// Subtypes:
+
+type TextContent = {
+  type: 'text';
+  text: string;
+};
+
+type ImageContentPart = {
+  type: 'image_url';
+  image_url: {
+    url: string; // URL or base64 encoded image data
+    detail?: string; // Optional, defaults to "auto"
+  };
+};
+
+type ContentPart = TextContent | ImageContentPart;
+
+type Message =
+  | {
+      role: 'user' | 'assistant' | 'system';
+      // ContentParts are only for the "user" role:
+      content: string | ContentPart[];
+      // If "name" is included, it will be prepended like this
+      // for non-OpenAI models: `{name}: {content}`
+      name?: string;
+    }
+  | {
+      role: 'tool';
+      content: string;
+      tool_call_id: string;
+      name?: string;
+    };
+
+type FunctionDescription = {
+  description?: string;
+  name: string;
+  parameters: object; // JSON Schema object
+};
+
+type Tool = {
+  type: 'function';
+  function: FunctionDescription;
+};
+
+type ToolChoice =
+  | 'none'
+  | 'auto'
+  | {
+      type: 'function';
+      function: {
+        name: string;
+      };
+    };
+
+// Response format for structured outputs
+type ResponseFormat =
+  | { type: 'json_object' }
+  | {
+      type: 'json_schema';
+      json_schema: {
+        name: string;
+        strict?: boolean;
+        schema: object; // JSON Schema object
+      };
+    };
+
+// Plugin configuration
+type Plugin = {
+  id: string; // 'web', 'file-parser', 'response-healing', 'context-compression'
+  enabled?: boolean;
+  // Additional plugin-specific options
+  [key: string]: unknown;
+};
+```text
+
+### Structured outputs <a id="structured-outputs"></a>
+The `response_format` parameter allows you to enforce structured JSON responses from the model. OpenRouter supports two modes:
+
+- `` { type: 'json_object' } ``: Basic JSON mode - the model will return valid JSON
+- `` { type: 'json_schema', json_schema: { ... } } ``: Strict schema mode - the model will return JSON matching your exact schema
+For detailed usage and examples, see [Structured Outputs](/docs/guides/features/structured-outputs). To find models that support structured outputs, check the [models page](https://openrouter.ai/models?supported_parameters=structured_outputs).
+
+### Plugins <a id="plugins"></a>
+OpenRouter plugins extend model capabilities with features like web search, PDF processing, response healing, and context compression. Enable plugins by adding a `plugins` array to your request:
+
+```text
+{
+  "plugins": [
+    { "id": "web" },
+    { "id": "response-healing" }
+  ]
+}
+```text
+Available plugins include `web` (real-time web search), `file-parser` (PDF processing), `response-healing` (automatic JSON repair), and `context-compression` (middle-out prompt compression). For detailed configuration options, see [Plugins](/docs/guides/features/plugins)
+
+### Headers <a id="headers"></a>
+OpenRouter allows you to specify some optional headers to identify your app and make it discoverable to users on our site.
+
+- `HTTP-Referer`: Identifies your app on openrouter.ai
+- `X-OpenRouter-Title`: Sets/modifies your app’s title (`X-Title` also accepted)
+- `X-OpenRouter-Categories`: Assigns marketplace categories (see [App Attribution](/docs/app-attribution))
+
+```text
+fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    Authorization: 'Bearer <OPENROUTER_API_KEY>',
+    'HTTP-Referer': '<YOUR_SITE_URL>', // Optional. Site URL for rankings on openrouter.ai.
+    'X-OpenRouter-Title': '<YOUR_SITE_NAME>', // Optional. Site title for rankings on openrouter.ai.
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-5.2',
+    input: 'What is the meaning of life?',
+  }),
+});
+```text
+
+```text
+const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+  method: 'POST',
+  headers: {
+    Authorization: 'Bearer <OPENROUTER_API_KEY>',
+    'HTTP-Referer': '<YOUR_SITE_URL>', // Optional. Site URL for rankings on openrouter.ai.
+    'X-OpenRouter-Title': '<YOUR_SITE_NAME>', // Optional. Site title for rankings on openrouter.ai.
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-5.2',
+    messages: [
+      {
+        role: 'user',
+        content: 'What is the meaning of life?',
+      },
+    ],
+  }),
+});
+
+console.log('Status:', response.status);
+const data = await response.json();
+console.log(JSON.stringify(data, null, 2));
+```text
+
+```text
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': 'Bearer <OPENROUTER_API_KEY>',
+        'HTTP-Referer': '<YOUR_SITE_URL>',  # Optional. Site URL for rankings on openrouter.ai.
+        'X-OpenRouter-Title': '<YOUR_SITE_NAME>',  # Optional. Site title for rankings on openrouter.ai.
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-5.2',
+        'input': 'What is the meaning of life?',
+    },
+)
+```text
+
+```text
+body := strings.NewReader(`{"model": "openai/gpt-5.2", "input": "What is the meaning of life?"}`)
+req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", body)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+req.Header.Set("HTTP-Referer", "<YOUR_SITE_URL>")         // Optional. Site URL for rankings on openrouter.ai.
+req.Header.Set("X-OpenRouter-Title", "<YOUR_SITE_NAME>") // Optional. Site title for rankings on openrouter.ai.
+req.Header.Set("Content-Type", "application/json")
+resp, err := http.DefaultClient.Do(req)
+```text
+
+```text
+curl -sS https://openrouter.ai/api/v1/responses \
+  -o response.json \
+  -w "Status: %{http_code}\n" \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "HTTP-Referer: <YOUR_SITE_URL>" \
+  -H "X-OpenRouter-Title: <YOUR_SITE_NAME>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-5.2",
+    "input": "What is the meaning of life?"
+  }'
+
+jq . response.json
+```text
+Output
+
+```text
+Status: 200
+{
+  "id": "gen-1794947561-lErZowkClrPNycYNs17c",
+  "object": "response",
+  "created_at": 1794947561,
+  "model": "openai/gpt-5.2",
+  "status": "completed",
+  "completed_at": 1794947570,
+  "output": [
+    {
+      "id": "rs_04c0a1456b3e4c66016afcb9f1f9f887d1be35c915ee85f388",
+      "type": "reasoning",
+      "status": "completed",
+      "summary": [
+        {
+          "type": "summary_text",
+          "text": "**Crafting meaningful reflections**\n\nI'm thinking about how to approach the topic with a concise and meaningful perspective. It’s important to keep it philosophical, without getting too verbose. I want to present multiple viewpoints and highlight ideas like constructing meaning, well-being, relationships, personal growth, contribution, and curiosity. I also need to emphasize that there’s no single answer and provide actionable reflection prompts for deeper thinking. This way, I can guide the user in exploring the subject more thoughtfully."
+        }
+      ],
+      "encrypted_content": "gAAAAABq_LnxW5uxuX_otngGFsSO5p_FFv06S3YJXOWsaacGZuNGVtn-N4_Z_16z_ahi4VBHLNC7MLGdRkokwsCIeWYlv-4CiTfR5Nf0ko3elo5fRw1d_u981YDpqyHsUVBW7janQNSl70Sb7YG8tpEgejH5xC9jgrbekiclP1t1lg62fA8k6M8bKOrvVfJZw1wLbw1rtWyrVRUibdI-6TBxPoaOv22RuWh3D6881zpvbJac2m89O2oYci3JLvoKChjBZHY7jffAGrbgrA_RM-3F_wjVUN1z84eFn3gP1-yX7QQVLdgMNwySTXnA3VQPEqC9yO-SNrmvOL8y4QJOuGmAOCSx69FXk5LR24bcJd6d-rXruRTgSPC50p8liY_oa71i0PGzJSo-UKrZA1ff5PJStvxXfdAX7Bzik5eusqdA9bps9k3xs3DljTOmAduJMwwuxEAcIvHjb9tQZ4MzbPe99CUpT3SEKgBE6vcCCZjf8iJqcjVVK5Uw8IcShDL77aqMPkWozM9J62DKGo-lwKntYm1KWP4ElwLnpc8USPHP8hGhCZyscsVxBeauREpzl7102BO3Yf19dpzG7hUV8kZ2SL82zYQt3VfuFTeqca7voNdBeML7CGAUWC0uNKXHAb7MFiossXokqsJSwOVrXZvVlDntcyVeDbfHcRwsKwXPDHw3WvhODvw9rhfcHpSfJWQnIy1WRbSRFeInsvEIF3xUCY-FfawJFWVo4w1ttaIWPy4Rj_fY05HRVH1gsh0HVzFrcKVE31Jk2-jkWvUUa63HLkx14wpC4fKK1fBtff8xnGBm8jhQoAfZUwcCi0VDh-UdSsrs174K-dy-XegJAdBNxqJ2_l-l85Dqp1Yo66b9e0INyAkbrLwfR5TSc_zXZQstnRD4nJPhN_3Aep88gOHh1mKmb7wdW0KzR3yOV09j5fCsAg0H_JuJzK1Raxu9fFmUkBoXkIjfv2_M1NFvrT0urogIp5Gt7G7Qsr3NWwfCSrFvjg_ml75TdFuHWlq_9LhIvfY-avHRZihZ5ci-L5ze5MALd5bNQ9wXu6Kg941pTz_gRiHDtvVdRFlEEXJW_VvORanjBfB9enJuDj9zqQwZixKP-cqJXkhqstRFGfu5uySmw6qTLnHLjnqNy7xbcgc4BRkUHxWh3wcFmon061w3EL60mZvathxZTl8kGGovLvWoNh8rZhn5jl4rzGrx5L0KNz4jxBcNWAawC-eqWehhL3UM5I3sQUsRKj5ZNIM7-xWBL7UazjH1URVpjpfNKiHpc3IEyeR54SLwtdnVFH6grOJm3WXi4j6l-KN10_3YGwoCVI0PDCE0TFtuNOcqmeUVOkwGrTK7VlZnLPfTFFr75cG79gGeUi4JXWYben_mp3lRXQT4VqX76U8qXjjDHSKFIerMvwTbQgGxDOkYJLpDQHifqG0WM1sglnffvVZcKZbCmPjjjWW9bNiuH7AztTgjyxORbg0PrduNqnVd6kaGIhvnSocHWXVgOo0_Ve4r3dGBJTu5XnSOEzRBZ0WtoPr58Jd-HDvlrmlnP4y6Nr6xWyib7Nu5UC4lXuel16CLxlBQcZWBk767pk7aJVjdCwwAEooesovtIBSsNb7I9WUXs5VvDzBs8eC39neeKU1kbY2ZHA_PLtihWits73tMXYD3XIcV-x3fBkCnIBvNEWIOLhp3CpVE6B68BsuxtGXiCE268mhiAN5BSdYQDahC7jT7x__3cmI5Cfv9Z9I05Xb4CA3RL4IoITjt92pDeIiFtvPDAZCOP51OctQyXhRgzG6RRpcR0ZEkif4ElGS8MS8riCXxsKpX2VeKfmicur0ZrL6U7gtQC4gE0TOzLGlal9S49yxaq-4ssO9IBMt4Kr7lZ0I4YRTtI5OAkYH2TFTDgXc5_G4zH07XZ2KgZYsY2FQ0uS4a2Z36QlGKpMCwf0dx2c1cm-YMYSl7QaVt9w6dqNijq3gdY54czPO6JhDzFRjWL05fVqQEOj4qMV6YgicrTYPajtmOrQk79C0GrH26SgXb-JB-APf1IHH-_ki8JVf9isgq9F8tVDrTsy9X-0DvUkSp-LFoGHtzKJew4MjgSIat3RcczT0VH_yS8X3XPyUpzVSeX3wAfAZQe2MwuP3s_1siDroGr7g--ekMDAkB4QL7fKb2yl5w_5PZ7FagtrCxFvvfsC86FIEhI_ZWqMMH_cPLzJCd5QM4WtZecxmcJo5PQhF3KzidAspouCPU7CJ454eFW4SvtfoslwbuzIbIbE8TiaIwnRXroSZ5L_MvVOY3gK4IwTu7JBABbDxMAmZRRAjts7FWYrpfbkx1FmmeZh0GsC5bvEMHuHwSBubmriW2a3AShqWvg3-UwYQKzQ45nGVnCarBzsf5axYkHzjn1PH0Xlvl619PPyyD8byn8CLU8SW7TA1JQhRkdv2jRncTvw8jfw5cutKsXtRLgCkBCyZftXbgLE0JugNecApTxRe-q7I79ys=.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC01LjItMjAyNTEyMTF8b3BlbmFpIn0"
+    },
+    {
+      "id": "msg_tmp_sthg0k9a4qs",
+      "type": "message",
+      "role": "assistant",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "There isn’t a single, universally agreed “meaning of life.” Different traditions answer it differently, and a lot of modern thought treats meaning as something you *make* rather than something you *find*. Here are a few of the main ways people understand it:\n\n- **Biological/evolutionary:** Life’s “purpose” is to survive and reproduce—meaning is an emergent story we add on top of that.\n- **Religious/spiritual:** Meaning comes from relationship to the divine, fulfilling moral duties, awakening, salvation, or aligning with a sacred order.\n- **Philosophical (existentialist):** The universe doesn’t hand you meaning; you create it through choices, responsibility, and authenticity.\n- **Humanistic/psychological:** Meaning tends to come from **relationships**, **mastery/growth**, **contributing beyond yourself**, and **living by values** (e.g., compassion, honesty, curiosity).\n\nIf you want a practical synthesis many people find satisfying:  \n**The meaning of life is to live in a way that’s aligned with your values, deepens connection, reduces needless suffering (yours and others’), and helps you grow—while appreciating the fact that you’re here at all.**\n\nIf you tell me what lens you’re asking from (religious, philosophical, scientific, personal), I can tailor an answer—and if you want, we can turn it into a concrete “meaning statement” for your life based on what you care about.",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": {
+```text
+
+> [!NOTE]
+> **Model routing**
+> If the `model` parameter is omitted, the user or payer’s default is used. Otherwise, remember to select a value for `model` from the [supported models](/docs/guides/overview/models) or [API](/docs/api/api-reference/models/list-all-models-and-their-properties), and include the organization prefix. OpenRouter will select the least expensive and best GPUs available to serve the request, and fall back to other providers or GPUs if it receives a 5xx response code or if you are rate-limited.
+
+> [!NOTE]
+> **Streaming**
+> [Server-Sent Events (SSE)](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events#event_stream_format) are supported as well, to enable streaming *for all models*. Simply send `` stream: true `` in your request body. The SSE stream will occasionally contain a “comment” payload, which you should ignore (noted below).
+
+> [!NOTE]
+> **Non-standard parameters**
+> If the chosen model doesn’t support a request parameter (such as `logit_bias` in non-OpenAI models, or `top_k` for OpenAI), then the parameter is ignored. The rest are forwarded to the underlying model API.
+
+### Assistant prefill <a id="assistant-prefill"></a>
+OpenRouter supports asking models to complete a partial response. This can be useful for guiding models to respond in a certain way.
+To use this feature, simply include a message with `` role: "assistant" `` at the end of your `input` array (Responses API) or `messages` array (Chat Completions).
+
+```text
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    Authorization: 'Bearer <OPENROUTER_API_KEY>',
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-5.2',
+    input: [
+      { role: 'user', content: 'What is the meaning of life?' },
+      { role: 'assistant', content: "I'm not sure, but my best guess is" },
+    ],
+  }),
+});
+```text
+
+```text
+const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+  method: 'POST',
+  headers: {
+    Authorization: 'Bearer <OPENROUTER_API_KEY>',
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-5.2',
+    messages: [
+      { role: 'user', content: 'What is the meaning of life?' },
+      { role: 'assistant', content: "I'm not sure, but my best guess is" },
+    ],
+  }),
+});
+
+console.log('Status:', response.status);
+const data = await response.json();
+console.log(JSON.stringify(data, null, 2));
+```text
+
+```text
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': 'Bearer <OPENROUTER_API_KEY>',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-5.2',
+        'input': [
+            {'role': 'user', 'content': 'What is the meaning of life?'},
+            {'role': 'assistant', 'content': "I'm not sure, but my best guess is"},
+        ],
+    },
+)
+```text
+
+```text
+body := strings.NewReader(`{
+  "model": "openai/gpt-5.2",
+  "input": [
+    {"role": "user", "content": "What is the meaning of life?"},
+    {"role": "assistant", "content": "I'm not sure, but my best guess is"}
+  ]
+}`)
+req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", body)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+req.Header.Set("Content-Type", "application/json")
+resp, err := http.DefaultClient.Do(req)
+```text
+
+```text
+curl -sS https://openrouter.ai/api/v1/responses \
+  -o response.json \
+  -w "Status: %{http_code}\n" \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-5.2",
+    "input": [
+      { "role": "user", "content": "What is the meaning of life?" },
+      { "role": "assistant", "content": "I'\''m not sure, but my best guess is" }
+    ]
+  }'
+```text
+Output
+
+```text
+Status: 200
+{
+  "id": "gen-1795430642-6gWd5yqNOcR4rpmZj49T",
+  "object": "chat.completion",
+  "created": 1795430642,
+  "model": "openai/gpt-5.2",
+  "provider": "OpenAI",
+  "system_fingerprint": null,
+  "service_tier": "default",
+  "choices": [
+    {
+      "index": 0,
+      "logprobs": null,
+      "finish_reason": "stop",
+      "native_finish_reason": "completed",
+      "message": {
+        "role": "assistant",
+        "content": "There isn’t a single objective, universally agreed “meaning of life” that everyone must share. What you can have—very solidly—is a *workable meaning*: a set of values and aims that make life feel worth living and guide your choices.\n\nHere are a few common lenses people use:\n\n- **Biological:** to survive and reproduce; to continue the chain of life. True, but it rarely feels *sufficient* as a personal meaning.\n- **Philosophical/existential:** there may be no pre-given meaning, so the task is to **create** meaning through commitments you choose (relationships, work, art, service).\n- **Religious/spiritual:** meaning comes from connection to something transcendent (God, dharma, enlightenment, moral law), often with an ethical path.\n- **Psychological (what tends to work in practice):** meaning often comes from a mix of  \n  1) **belonging/love**,  \n  2) **purpose** (goals that matter),  \n  3) **growth/mastery**, and  \n  4) **contribution** (making things better for someone else).\n\nIf you want a compact, usable answer: **the meaning of life is to build a life you can stand behind—by loving, learning, and helping—according to values you endorse.**\n\nIf you tell me a bit about you—what you care about, what feels empty or meaningful lately—I can help you narrow this into something specific and actionable.",
+        "refusal": null,
+        "reasoning": "**Exploring the meaning of life**\n\nThe user wants a thoughtful answer about the meaning of life. I think it’s essential to include various perspectives, like philosophical, existential, biological, and psychological. It’s also important to mention that meaning is subjective. I could propose a framework for finding meaning through relationships, purpose, growth, contribution, and values. To keep the conversation going, I think I should ask a follow-up question to engage the user further.",
+        "reasoning_details": [
+          {
+            "type": "reasoning.summary",
+            "summary": "**Exploring the meaning of life**\n\nThe user wants a thoughtful answer about the meaning of life. I think it’s essential to include various perspectives, like philosophical, existential, biological, and psychological. It’s also important to mention that meaning is subjective. I could propose a framework for finding meaning through relationships, purpose, growth, contribution, and values. To keep the conversation going, I think I should ask a follow-up question to engage the user further.",
+            "index": 0
+          },
+          {
+            "type": "reasoning.encrypted",
+            "data": "gAAAAABrBBj5-gX9f5kMRAaZHjjM8_g4YNso4GuKeajbs6KUEgPIci9yW-0pRiMpv3R2ySon_HE9Xs-miXNxV5PCvfTYYlbrc9DEDkMJPbk50z4Yfmv7y2c5ccJUHZx88cosyrw4_qjYcWw1Pu-SgvuHTv7Ba02CidaC8J6rLudwjnjEgYckBOWNOViVIck8k00TJjxPtb_pgAqn2WcIWXo5vphBOi8M7mNIe3j2P-hIe8u1hNQiPNtbY2Ma8oob2rQyM8qvm_l5OWK8eJe-ODuuLYs0knfHrnU5JheMzm3fZI9S6TAHZXhcZmA6uKQuDDH8qWhr5ZdtimiHsCGI1AazhXMiJtDqrlN-3q8qO9wQhqTBcl3VZvoz0AM9JiglnYDFMFIF-lIc5CYrb4Cd4CKhGowCtbfktG7nZjDfwyjvnzcDFqqGtumb9whEr0EAxnSWVfw9klNG5StXFEPyJkP5rwds3y1PVXoDC2nBVhmz13-90ZWOgwoBrA6Q3kVwVN9J0fis6ylfxmztHBZtpPr6uuJoMeFU4jArGEP_atv1QcAETEcWj6yYaa8gPd5UKcY5FNiSJdFiOw8CvRXEk-hT1IxJ2fk_8dz9tmsNQ_bPVwohMyqctDL9DbddgYVmASvKjDEzA6cCGbv1KiMFnAMbWzavt6zaj4ALYVW9sGpqMsqFCt96k0xp7vIEoZWvqihckvkA7IysM4VKGeN6w6WeUrFvNHo35UP_1bgQpA0XysRw9SnqLlhD2Ar7P3pTHdFNt6GOxkSYH5Svwu_xpx74scCjCWM_xEzWHqztd4mAGKhB4fs4tfr2bLOuYWf_Zq2qNh6fpWUtzeLU0N2wpRPv0SgKy3hJZFVqRuuBQBJYrBQ6T1J2DrdZ-JOQiuUxYLRpsvwxOth8NziwJyfO-edsWNKE8nOYskYOV8VkBB4HA7plzO4UB150FzlN_0J0Jk9GETH7-8qXebvuDwXBuzncBjRrDbm6KIzUnOb1wb7PMbvmRwk9VvBcMDYMyp5lle0QuXNwA1c_6663IjgZ-beJaGund-IYS7PLiTlkmFLScCKA39PdFET2CjeqLCN5uW5AhOCq4uoSE42zonxoHvfa160HgynO-u9rJV1pZzDiM-g1UIUvwqrRFEXGK4-54QVh0xc903cjY2AKplse6o5bcNjef3zmRBG8f_3dqa1da7li_Rq5Dfy5GxTvOTCUhv__o0iKhPhTZYF9f1qDEJA3WeDmRMcbt2fB7MkHyf41-xWFopFpFDhNHuHSiSXbtNhmWTEdpGJ6QJWT6PHaxIZXjgMMkBOfpYmdnVt6F-zJncX23HitCq0GRSLADHYgi0OZDMqvtNJ531zQUKkrkcAAhxPbt0UfRepuODkmX29ivckpTTZaR4nlY2QNvYZJ-cVsn6jS_VN2WPJFCqEOr0kzC3Utx4tTJVxyJ8vZY3T6NqlarLT7V3xSYSiXb3Nxh8FbqIxaxVFI6Q9nW74q-c7wcYkhpAgleY6WjtcR3JJFNm9-ZpmQLtpDNuaBsEp9ZYC-C2GljzEOPiSsbvvGnheETMf5RlbcJLtI11Spq-1_rm78Q7xNiwe7fT_463mD6luOLcV9a6ydkV2XFPR3ounhKenuMVwaSazNm4DGm5-LuXwe0IXuyDaRv1MiXOlf0uhMW6pxgbTYk07EApAic5Sp0Tf3jpUV-637zKGnSPn7rNLS7-hVpFiQEKfl_K-Nl_gZ1VWM8OqkDy0NQHV4AI93c6rzobmwyNTFUQXrNaK7kwehi4p_28xMdeOlKmK1xKGnj6VeAp5DAl0Z6sT_hUuyBiDZ_eEabNuwrrMmbFMnwg_2soqQJoEivCiy4WitItnVBKtY3HEfl5fWsbUrW1bBfJZpoMSiZg76NpPD1x_GpQ5FSfOcQH8xTCXa1yYYn3AmSurIz1N13KC2j4lp_vGmE_78QdiZiNwh8K0qIP5bw19XVyNR8RJ4HY2Het1XGTWFO_2kv_LTLjst5qn-6MJa2Lyxro4Q59cHSpOgK4rP29m51otbCQGJBFsDX8Gu_nw-HjK1Vp-8Nj5EkhdL-oppRlm6QJZQMyfKuRBcu_rhqAIQbLsrF9lvdEefJ4ahgyHxZ6JovXFWY0vnQAbu79tfLod_V9BtYI-KvchszvKr199nUs-OBd3hMtioSQ6Rn0xZaH7e0Icj5PnyVH2-bI-YWWdoJJstLIPBbfu5dsxOt2mIC864keKfSabcIS2eVzv6XOA9R7p4jvZ9-QBkdex1afTL4y9Yt1jiXc1r3Zt9WYlqSDxWnSt6VfDfw5-bSnBxu9OXnJLVCnd4GWfZOV4hSHkMtc-GpWAzCzYp4UlwKgsIL_wd-Nqni0rZAF1-_rAF8Ikbmx9LWGvpDKiTpUfJdKVawxX9Lhq69fPTYNv0osdm124ahoLrlSEn13eu2mp8rcxeVndGpXkYgul4I-nh6bV-Ff_SP_QEcYD6XJmzWWkLPwo0sJUDUPlZlHHPkWWnBIvwicA4zj3iWnzOdWrKyLojazaIaorvzI7e-JU9cYhjSY3XJKrCUML_r7ZNdxGejrmYqNuD6SroGNr0OAGNl4IDoI6bhw==.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC01LjItMjAyNTEyMTF8b3BlbmFpIn0",
+            "id": "rs_0369e34373085216016b0418f2e28887d1af520a739f0ea683",
+            "index": 1
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 28,
+```text
+
+## Responses <a id="responses"></a>
+
+### Responses API response format <a id="responses-api-response-format"></a>
+A Responses API response carries the generated content as items in the `output` array: `message` items hold `output_text` content parts, and `reasoning`, `function_call`, and server-tool items (such as `openrouter:web_search`) appear as their own entries. Token counts are in `usage.input_tokens`, `usage.output_tokens`, and `usage.total_tokens`. The full schema is in the [Responses API reference](/docs/api_reference/responses/basic-usage#response-format).
+
+```text
+{
+  "id": "resp_1234567890",
+  "object": "response",
+  "created_at": 1234567890,
+  "model": "openai/gpt-5.2",
+  "status": "completed",
+  "output": [
+    {
+      "type": "message",
+      "id": "msg_abc123",
+      "status": "completed",
+      "role": "assistant",
+      "content": [{ "type": "output_text", "text": "The meaning of life is...", "annotations": [] }]
+    }
+  ],
+  "usage": { "input_tokens": 12, "output_tokens": 45, "total_tokens": 57 }
+}
+```text
+
+### CompletionsResponse format <a id="completionsresponse-format"></a>
+OpenRouter normalizes the schema across models and providers to comply with the [OpenAI Chat API](https://platform.openai.com/docs/api-reference/chat).
+This means that `choices` is always an array, even if the model only returns one completion. Each choice will contain a `delta` property if a stream was requested and a `message` property otherwise. This makes it easier to use the same code for all models.
+Here’s the response schema as a TypeScript type:
+TypeScript
+
+```text
+// Definitions of subtypes are below
+type Response = {
+  id: string;
+  // Depending on whether you set "stream" to "true" and
+  // whether you passed in "messages" or a "prompt", you
+  // will get a different output shape
+  choices: (NonStreamingChoice | StreamingChoice | NonChatChoice)[];
+  created: number; // Unix timestamp
+  model: string;
+  object: 'chat.completion' | 'chat.completion.chunk';
+
+  system_fingerprint?: string; // Only present if the provider supports it
+
+  // Usage data is always returned for non-streaming.
+  // When streaming, usage is returned exactly once in the final chunk
+  // before the [DONE] message. Unlike OpenAI's spec, this chunk contains
+  // a non-empty choices array: a choice with a content-free delta that
+  // repeats the finish_reason of the stream.
+  usage?: ResponseUsage;
+};
+```text
+
+```text
+// OpenRouter always returns detailed usage information.
+// Token counts are calculated using the model's native tokenizer.
+
+type ResponseUsage = {
+  /** Including images, input audio, and tools if any */
+  prompt_tokens: number;
+  /** The tokens generated */
+  completion_tokens: number;
+  /** Sum of the above two fields */
+  total_tokens: number;
+
+  /** Breakdown of prompt tokens (optional) */
+  prompt_tokens_details?: {
+    cached_tokens: number;        // Tokens cached by the endpoint
+    cache_write_tokens?: number;  // Tokens written to cache (models with explicit caching)
+    audio_tokens?: number;        // Tokens used for input audio
+    video_tokens?: number;        // Tokens used for input video
+  };
+
+  /** Breakdown of completion tokens (optional) */
+  completion_tokens_details?: {
+    reasoning_tokens?: number;    // Tokens generated for reasoning
+    audio_tokens?: number;        // Tokens generated for audio output
+    image_tokens?: number;        // Tokens generated for image output
+  };
+
+  /** Cost in credits (optional) */
+  cost?: number;
+  /** Whether request used Bring Your Own Key */
+  is_byok?: boolean;
+  /** Detailed cost breakdown (optional) */
+  cost_details?: {
+    upstream_inference_cost?: number;
+    upstream_inference_prompt_cost: number;
+    upstream_inference_completions_cost: number;
+    /** Metered server-tool execution cost (e.g. shell sandbox time), billed in USD */
+    server_tool_cost?: number | null;
+  };
+
+  /** Server-side tool usage; omitted when no server tool usage is recorded */
+  server_tool_use_details?: {
+    tool_calls_requested?: number;
+    tool_calls_executed?: number;
+    web_search_requests?: number;
+  };
+
+  /**
+   * Totals across every model turn with settled usage in a `universal` deferred-tools run;
+   * omitted on `portable` and standard requests. When present, native token fields reflect only
+   * the final upstream call while `cost` and `cost_details` sum every turn and any billable
+   * router-run tools in the run.
+   */
+  deferred_tools_details?: {
+    turns: number;              // Model turns with settled usage in the run (positive integer)
+    prompt_tokens: number;      // Prompt tokens summed over every settled model turn
+    completion_tokens: number;  // Completion tokens summed over every settled model turn
+    total_tokens: number;       // Sum of prompt_tokens and completion_tokens
+  };
+};
+```text
+
+```text
+// Subtypes:
+type NonChatChoice = {
+  finish_reason: string | null;
+  text: string;
+  error?: ErrorResponse;
+};
+
+type NonStreamingChoice = {
+  finish_reason: string | null;
+  native_finish_reason: string | null;
+  message: {
+    content: string | null;
+    role: string;
+    tool_calls?: ToolCall[];
+  };
+  error?: ErrorResponse;
+};
+
+type StreamingChoice = {
+  finish_reason: string | null;
+  native_finish_reason: string | null;
+  delta: {
+    content: string | null;
+    role?: string;
+    tool_calls?: ToolCall[];
+  };
+  error?: ErrorResponse;
+};
+
+type ErrorResponse = {
+  code: number; // See "Error Handling" section
+  message: string;
+  metadata?: Record<string, unknown>; // Contains additional error information such as provider details, the raw error message, etc.
+};
+
+type ToolCall = {
+  id: string;
+  type: 'function';
+  function: FunctionCall;
+};
+```text
+Here’s an example:
+
+```text
+{
+  "id": "gen-xxxxxxxxxxxxxx",
+  "choices": [
+    {
+      "finish_reason": "stop", // Normalized finish_reason
+      "native_finish_reason": "stop", // The raw finish_reason from the provider
+      "message": {
+        // will be "delta" if streaming
+        "role": "assistant",
+        "content": "Hello there!"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 10,
+    "completion_tokens": 4,
+    "total_tokens": 14,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "cost": 0.00014
+  },
+  "model": "openai/gpt-4o" // Could also be "anthropic/claude-sonnet-4.6", etc, depending on the "model" that ends up being used
+}
+```text
+
+### Finish reason <a id="finish-reason"></a>
+OpenRouter normalizes each model’s `finish_reason` to one of the following values: `tool_calls`, `stop`, `length`, `content_filter`, `error`.
+Some models and providers may have additional finish reasons. The raw finish\_reason string returned by the model is available via the `native_finish_reason` property.
+
+### Querying cost and stats <a id="querying-cost-and-stats"></a>
+The token counts returned in the API response are calculated using the model’s native tokenizer. Credit usage and model pricing are based on these native token counts.
+You can also use the returned `id` to query for the generation stats (including token counts and cost) after the request is complete via the `/api/v1/generation` endpoint. This is useful for auditing historical usage or when you need to fetch stats asynchronously.
+
+```text
+const generation = await fetch(
+  `https://openrouter.ai/api/v1/generation?id=${generationId}`,
+  { headers },
+);
+
+const stats = await generation.json();
+```text
+
+```text
+generation = requests.get(
+    'https://openrouter.ai/api/v1/generation',
+    params={'id': generation_id},
+    headers=headers,
+)
+
+stats = generation.json()
+```text
+
+```text
+req, _ := http.NewRequest("GET", "https://openrouter.ai/api/v1/generation?id="+generationId, nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+resp, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+
+var stats map[string]any
+json.NewDecoder(resp.Body).Decode(&stats)
+```text
+
+```text
+curl -sS -G https://openrouter.ai/api/v1/generation \
+  --data-urlencode "id=$GENERATION_ID" \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -o stats.json
+
+jq . stats.json
+```text
+Please see the [Generation](/docs/api/api-reference/generations/get-request-&-usage-metadata-for-a-generation) API reference for the full response shape.
+Note that token counts are also available in the `usage` field of the response body for non-streaming requests.

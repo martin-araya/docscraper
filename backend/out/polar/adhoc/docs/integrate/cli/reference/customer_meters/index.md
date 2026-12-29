@@ -1,0 +1,107 @@
+---
+title: polar customer_meters - Polar
+source_url: https://polar.sh/docs/integrate/cli/reference/customer_meters
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:37:13.509307Z'
+content_hash: ccfd7a1dc397344ecceb3ff6db9e4af7cae924daaad7ef6d9ffda3bd8ed32128
+breadcrumbs: []
+parent: null
+order: 42
+license: null
+---
+
+API resources
+
+# polar customer\_meters <a id="page-title"></a>
+
+Arguments and flags for every polar customer\_meters command
+```bash
+polar customer_meters <subcommand> [flags]
+```
+**Subcommands**
+
+- [`polar customer_meters credits`](#polar-customer_meters-credits) Manually grant credits on a customer meter. (preview, API 2027-01)
+- [`polar customer_meters get`](#polar-customer_meters-get) Get a customer meter by ID.
+- [`polar customer_meters list`](#polar-customer_meters-list) List customer meters.
+- [`polar customer_meters reverse_credit`](#polar-customer_meters-reverse_credit) Reverse a manual credit, removing the units the customer hasn’t used yet. (preview, API 2027-01)
+
+## polar customer\_meters credits <a id="polar-customer_meters-credits"></a>
+Manually grant credits on a customer meter. (preview, API 2027-01)
+
+```bash
+polar customer_meters credits [flags]
+```
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--confirm`, `-c` | `boolean` | Skip the confirmation prompt for destructive requests |
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+| `--data`, `-d` | `string` | JSON object; explicitly supplied flags override its top-level keys |
+| `--units` | `integer` | Required. The number of units to credit. |
+| `--rollover` | `boolean` | Whether unused credits carry over to the next meter period. |
+| `--external-id` | `string` | Your unique identifier for this credit. Retrying with the same `external_id` doesn’t grant the credit twice. |
+| `--customer-id` | `string` | The ID of the customer. |
+| `--meter-id` | `string` | The ID of the meter. |
+| `--external-customer-id` | `string` | The external ID of the customer. |
+| `--external-meter-id` | `string` | The external ID of the meter, as set by config as code. |
+
+## polar customer\_meters get <a id="polar-customer_meters-get"></a>
+Get a customer meter by ID.
+
+```bash
+polar customer_meters get [flags] <id>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `id` | `string` |   |
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+
+## polar customer\_meters list <a id="polar-customer_meters-list"></a>
+List customer meters.
+
+```bash
+polar customer_meters list [flags]
+```
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--data`, `-d` | `string` | JSON object; explicitly supplied flags override its top-level keys |
+| `--organization-id`, `--org` | `string` | Filter by organization ID. Defaults to the active organization. |
+| `--customer-id` | `string` | Filter by customer ID. |
+| `--external-customer-id` | `string` | Filter by external customer ID. |
+| `--meter-id` | `string` | Filter by meter ID. |
+| `--external-meter-id` | `string` | Filter by meter external ID. |
+| `--page` | `integer` | Page number, defaults to 1. |
+| `--limit` | `integer` | Size of a page, defaults to 10. Maximum is 100. |
+| `--sorting` | `choice` | Sorting criterion. Several criteria can be used simultaneously and will be applied in order. Add a minus sign `-` before the criteria name to sort by descending order. (choices: created\_at, -created\_at, modified\_at, -modified\_at, customer\_id, -customer\_id, customer\_name, -customer\_name, meter\_id, -meter\_id, meter\_name, -meter\_name, consumed\_units, -consumed\_units, credited\_units, -credited\_units, balance, -balance) |
+
+## polar customer\_meters reverse\_credit <a id="polar-customer_meters-reverse_credit"></a>
+Reverse a manual credit, removing the units the customer hasn’t used yet. (preview, API 2027-01)
+
+```bash
+polar customer_meters reverse_credit [flags] <id>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `id` | `string` |   |
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--confirm`, `-c` | `boolean` | Skip the confirmation prompt for destructive requests |
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |

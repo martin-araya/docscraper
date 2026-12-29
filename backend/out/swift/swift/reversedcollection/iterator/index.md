@@ -1,0 +1,11 @@
+
+# ReversedCollection.Iterator
+
+Inherited from `Sequence.Iterator`.
+```swift
+@frozen struct Iterator
+```
+
+## Conforms To
+
+[Copyable](https://docs.swift.org/latest/documentation/swift/copyable) · [Escapable](https://docs.swift.org/latest/documentation/swift/escapable) · [IteratorProtocol](https://docs.swift.org/latest/documentation/swift/iteratorprotocol) · [Sendable](https://docs.swift.org/latest/documentation/swift/sendable) · [SendableMetatype](https://docs.swift.org/latest/documentation/swift/sendablemetatype) · [Sequence](https://docs.swift.org/latest/documentation/swift/sequence)

@@ -1,0 +1,223 @@
+---
+title: Send events - Polar
+source_url: https://polar.sh/docs/features/usage-based-billing/event-ingestion
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:24.551598Z'
+content_hash: 773e5769b75b04e81511c51d35fe7e852a1d217ef18094cd0a501ba7b750c342
+breadcrumbs: []
+parent: null
+order: 64
+license: null
+---
+
+Track usage
+
+# Send events <a id="page-title"></a>
+
+Send usage events from your application with the SDK or API, make sure queued events are delivered, and see the limits each event must meet.
+An **event** is a record of something a customer did in your application: an API call, 77 LLM tokens, a 3 MB upload. You send events to Polar, and [meters](/docs/features/usage-based-billing/meters) add them up into usage per customer. Reading usage and checking whether a customer has credits left happens on the meter: see [Monitor usage in your application](/docs/features/usage-based-billing/monitor-application). For how events, meters and prices fit together, see [Usage](/docs/concepts/usage).
+The examples on this page use the sandbox and API version `2026-10`.
+> [!NOTE]
+> Sending events is API only. It isn’t available from the dashboard, CLI or MCP server. Use the SDK or the [Ingest Events API](/docs/api-reference/current/events/ingest-events).
+
+## Send an event <a id="send-an-event"></a>
+Each event has a `name`, the customer it belongs to, and `metadata` with the numbers and labels you want to measure. With the SDK, call `track()`:
+TypeScript
+Python
+cURL
+
+```javascript
+import { createPolar } from "@polar-sh/sdk/2026-10";
+
+const polar = createPolar({
+  accessToken: process.env.POLAR_ACCESS_TOKEN!,
+  environment: "sandbox",
+});
+
+await polar.track({
+  name: "ai_usage",
+  external_customer_id: "user_123",
+  external_id: "req_01",
+  metadata: {
+    model: "gpt-4.1-nano",
+    total_tokens: 77,
+  },
+});
+
+await polar.flush();
+```
+
+```python
+import asyncio
+import os
+
+from polar.v2026_10 import PolarAsync
+
+async def main() -> None:
+    async with PolarAsync(os.environ["POLAR_ACCESS_TOKEN"], environment="sandbox") as polar:
+        await polar.track(
+            name="ai_usage",
+            external_customer_id="user_123",
+            external_id="req_01",
+            metadata={
+                "model": "gpt-4.1-nano",
+                "total_tokens": 77,
+            },
+        )
+
+asyncio.run(main())
+```
+
+```bash
+curl -X POST https://sandbox-api.polar.sh/v1/events/ingest \
+  -H "Authorization: Bearer $POLAR_ACCESS_TOKEN" \
+  -H "Polar-Version: 2026-10" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "events": [
+      {
+        "name": "ai_usage",
+        "external_customer_id": "user_123",
+        "external_id": "req_01",
+        "metadata": { "model": "gpt-4.1-nano", "total_tokens": 77 }
+      }
+    ]
+  }'
+```
+`track()` doesn’t wait for Polar. It adds the event to a queue and returns, and the SDK sends it in the background. `flush()` waits until queued events are sent. In Python, leaving the `async with` block does the same. See [Send events in batches](#send-events-in-batches).
+To verify events arrived and inspect raw payloads, see [Monitor usage in the dashboard](/docs/features/usage-based-billing/monitor-dashboard#raw-events).
+Send one event per thing that happened, like the tokens used by one request, not running totals. Meters do the counting, so the same events can feed several of them: one that sums `total_tokens`, another that counts requests per `model`.
+
+> [!NOTE]
+> Send events from your server only. The access token must never reach the browser or a mobile app.
+
+> [!NOTE]
+> In Python, `track()` is only on `PolarAsync`. With the synchronous `Polar` client, call `polar.events.ingest(events=[...])` instead.
+
+### Identify the customer <a id="identify-the-customer"></a>
+Every event needs exactly one of `external_customer_id`, your own user ID, or `customer_id`, Polar’s customer ID. Most integrations use `external_customer_id`.
+You don’t need to create the customer first. Polar stores an event for an `external_customer_id` that has no customer yet. Once a customer with that `external_id` exists, the event is linked to that customer.
+When the customer is a team, you can attribute the usage to one of its members with `external_member_id` (alongside `external_customer_id`) or `member_id` (alongside `customer_id`). The usage still counts toward the team’s meters. See [Customers](/docs/concepts/customers).
+
+### Avoid duplicates <a id="avoid-duplicates"></a>
+Set `external_id` to an idempotency key: an ID that stays the same every time you send the same usage, like the ID of the request or job that produced it. If Polar already has an event with that `external_id`, it skips the new one and counts it in `duplicates`. An `external_id` is unique per organization.
+This makes retries safe: if a request times out, send the same events again. Set it on every event, because events are immutable. Once ingested, an event can’t be changed or deleted, so a duplicate can only be offset by granting [credits](/docs/features/usage-based-billing/credits).
+`track()` generates an `external_id` when you leave it out. That covers the SDK’s own retries, but not your code tracking the same thing twice, so prefer an ID from your application.
+
+## Send events in batches <a id="send-events-in-batches"></a>
+With `track()`, the SDK collects events in a queue and sends them to Polar in batches in the background. Your own requests don’t wait on Polar, and you don’t need to build a queue yourself.
+
+### Send queued events before your process stops <a id="send-queued-events-before-your-process-stops"></a>
+Queued events wait in memory until their batch goes out, so make sure the SDK sends them before your process stops:
+
+- **On a server**, create one client when your application starts and share it between requests. On shutdown, call `await polar.close()` in TypeScript. In Python, keep one `async with PolarAsync(...)` block open for the application’s lifetime.
+- **In a serverless function**, call `await polar.flush()` before you return. The function can freeze as soon as it returns, with events still in the queue.
+TypeScript
+Python
+
+```bash
+export async function POST() {
+  await polar.track({ name: "ai_usage", external_customer_id: "user_123" });
+  await polar.flush();
+  return Response.json({ ok: true });
+}
+```
+
+```text
+async def handler() -> dict[str, bool]:
+    await polar.track(name="ai_usage", external_customer_id="user_123")
+    await polar.flush()
+    return {"ok": True}
+```
+The SDK retries failed requests on its own. If some events still can’t be delivered, `flush()` and `close()` throw a `MeteringDeliveryError` that lists them.
+
+### Keep events through a crash <a id="keep-events-through-a-crash"></a>
+By default, the queue lives in your process’s memory, so events still in it are lost if the process is killed. To keep them, store the queue in Redis instead:
+TypeScript
+Python
+
+```javascript
+import { RedisEventQueue } from "@polar-sh/sdk/metering/queue/redis";
+
+const polar = createPolar({
+  accessToken: process.env.POLAR_ACCESS_TOKEN!,
+  eventQueue: new RedisEventQueue(process.env.REDIS_URL!, {
+    stream: "my-app:production:events",
+  }),
+});
+```
+
+```python
+from polar.metering.queue.redis import RedisEventQueue
+
+polar = PolarAsync(
+    os.environ["POLAR_ACCESS_TOKEN"],
+    event_queue=RedisEventQueue(os.environ["REDIS_URL"], stream="my-app:production:events"),
+)
+```
+Give each queue a unique stream name. Several workers can share one stream.
+The SDK READMEs for [TypeScript](https://github.com/polarsource/polar/blob/main/sdk/typescript/README.md) and [Python](https://github.com/polarsource/polar/blob/main/sdk/python/README.md) cover the rest: batch size, retries, timeouts and delivery callbacks.
+
+### Without the SDK <a id="without-the-sdk"></a>
+Send a list of events to the [Ingest Events API](/docs/api-reference/current/events/ingest-events). Each call is one HTTP request, so in a busy request path collect events and send them together:
+
+```bash
+curl -X POST https://sandbox-api.polar.sh/v1/events/ingest \
+  -H "Authorization: Bearer $POLAR_ACCESS_TOKEN" \
+  -H "Polar-Version: 2026-10" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "events": [
+      { "name": "ai_usage", "external_customer_id": "user_123", "external_id": "req_01", "metadata": { "total_tokens": 77 } },
+      { "name": "ai_usage", "external_customer_id": "user_456", "external_id": "req_02", "metadata": { "total_tokens": 120 } }
+    ]
+  }'
+```
+The response counts what Polar stored: `{ "inserted": 2, "duplicates": 0 }`. If a request fails, retry it with the same events. Polar skips the ones it already stored, thanks to their `external_id`.
+If any event in a request is invalid, Polar rejects the whole request with a `422` and stores none of them. Validate events against the [event fields](#event-fields) before you send them.
+
+## Event fields <a id="event-fields"></a>
+
+| Field | Required | Description |
+|---|---|---|
+| `name` | Yes | Event name, up to 128 characters. Meters usually filter on it. |
+| `external_customer_id` or `customer_id` | Yes, one of them | Your user ID, or Polar’s customer ID (a UUID). |
+| `external_member_id` or `member_id` | No | The team member the usage belongs to. Must match the customer ID kind. |
+| `metadata` | No | Flat key-value pairs. See the rules below. |
+| `timestamp` | No | When it happened. Defaults to now. At most 5 seconds in the future. |
+| `external_id` | No | Your unique ID for the event. Polar skips an event whose `external_id` it already has. |
+| `parent_id` | No | A parent event’s Polar ID or `external_id`. Groups events into a trace. |
+| `organization_id` | Depends | Required unless you use an organization access token. |
+`metadata` holds everything a meter might filter or sum on:
+
+- Values are a string (1 to 500 characters), a number or a boolean. Numbers must be within ±2^53−1.
+- No nested objects, except two keys Polar reads specially: `_cost` for what the event cost you, and `_llm` for LLM token usage. See [Cost insights](/docs/features/cost-insights/introduction#cost-events).
+
+### Timestamps and billing periods <a id="timestamps-and-billing-periods"></a>
+You can set `timestamp` to any point in the past, for example when you replay events from your own queue. It doesn’t need to fall in the current billing cycle.
+Polar attributes events to billing periods by their `timestamp`. When an event arrives after its period was invoiced, what happens depends on the meter’s aggregation:
+
+- **Count** and **Sum**: the late event is billed on the customer’s **next** invoice.
+- **Average**, **Minimum**, **Maximum** and **Unique**: the late event isn’t billed. The invoiced period’s value is final, and a late reading can’t be added to it the way a count or sum can.
+Polar never reissues a closed invoice or credits it for late events.
+The `timestamp` also decides how the event is billed:
+
+- If it falls in a period where usage isn’t charged, such as a trial, the event isn’t billed.
+- If the customer changed products after the `timestamp`, a billed event is charged at the price that applied at the `timestamp`.
+Beyond billing, the `timestamp` places the event on the time series in the dashboard and the Customer Portal, and sets the date range shown on the metered line item of the next invoice.
+
+### Group events with a parent <a id="group-events-with-a-parent"></a>
+Set `parent_id` to the Polar ID or `external_id` of another event to make it a child, for example one event per LLM call under one event for the agent run. The parent can arrive in a later request. Until it does, the child is held back and isn’t processed. See [Cost insights](/docs/features/cost-insights/introduction#traces) for how traces roll up costs.
+
+## Learn more <a id="learn-more"></a>
+
+| Resource | Description |
+|---|---|
+| [Meters](/docs/features/usage-based-billing/meters) | Filter and aggregate events into usage |
+| [Ingestion strategies](/docs/features/usage-based-billing/ingestion-strategies/ingestion-strategy) | Send events for streams, S3 uploads and timings automatically (TypeScript) |
+| [Track LLM tokens](/docs/features/usage-based-billing/ingestion-strategies/llm-strategy) | Track token usage from the AI SDK, TanStack AI, OpenAI, Anthropic or PydanticAI |
+| [Monitor usage in the dashboard](/docs/features/usage-based-billing/monitor-dashboard) | Browse raw events, filter logs and label event types |
+| [Monitor usage in your application](/docs/features/usage-based-billing/monitor-application) | Read balances and meter quantities in code |
+| [Cost insights](/docs/features/cost-insights/introduction) | Record what each event costs you |
+| [Ingest Events API](/docs/api-reference/current/events/ingest-events) | API reference |

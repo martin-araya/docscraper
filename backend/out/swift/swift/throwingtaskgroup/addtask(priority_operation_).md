@@ -1,0 +1,26 @@
+
+# addTask(priority:operation:)
+
+Adds a child task to the group.
+```swift
+mutating func addTask(priority: TaskPriority? = nil, operation: sending @escaping () async throws -> ChildTaskResult)
+```
+
+## Parameters
+
+The priority of the operation task. Omit this parameter or pass `nil` to inherit the task group’s base priority.
+The operation to execute as part of the task group.
+## Discussion
+
+This method doesn’t throw an error, even if the child task does. Instead, the corresponding call to `ThrowingTaskGroup.next()` rethrows that error.
+## Adding Tasks to a Throwing Task Group
+
+- [addTask(executorPreference:priority:operation:)](https://docs.swift.org/latest/documentation/swift/throwingtaskgroup/addtask(executorpreference:priority:operation:))
+- [addTask(name:priority:operation:)](https://docs.swift.org/latest/documentation/swift/throwingtaskgroup/addtask(name:priority:operation:))
+- [addTask(name:executorPreference:priority:operation:)](https://docs.swift.org/latest/documentation/swift/throwingtaskgroup/addtask(name:executorpreference:priority:operation:))
+- [addTaskUnlessCancelled(priority:operation:)](https://docs.swift.org/latest/documentation/swift/throwingtaskgroup/addtaskunlesscancelled(priority:operation:))
+- [addTaskUnlessCancelled(name:executorPreference:priority:operation:)](https://docs.swift.org/latest/documentation/swift/throwingtaskgroup/addtaskunlesscancelled(name:executorpreference:priority:operation:))
+- [addTaskUnlessCancelled(executorPreference:priority:operation:)](https://docs.swift.org/latest/documentation/swift/throwingtaskgroup/addtaskunlesscancelled(executorpreference:priority:operation:))
+- [addTaskUnlessCancelled(name:priority:operation:)](https://docs.swift.org/latest/documentation/swift/throwingtaskgroup/addtaskunlesscancelled(name:priority:operation:))
+- [addImmediateTask(name:priority:executorPreference:operation:)](https://docs.swift.org/latest/documentation/swift/throwingtaskgroup/addimmediatetask(name:priority:executorpreference:operation:))
+- [addImmediateTaskUnlessCancelled(name:priority:executorPreference:operation:)](https://docs.swift.org/latest/documentation/swift/throwingtaskgroup/addimmediatetaskunlesscancelled(name:priority:executorpreference:operation:))

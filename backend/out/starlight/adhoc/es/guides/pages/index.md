@@ -1,0 +1,185 @@
+---
+title: Páginas | Starlight
+source_url: https://starlight.astro.build/es/guides/pages
+tech: starlight
+version: adhoc
+scraped_at: '2026-12-16T22:50:28.313157Z'
+content_hash: d1f9e8eb0c65f8ce661df07ba9694a98b39c0326cdb6bea383be29438744f1a3
+breadcrumbs: []
+parent: null
+order: 106
+license: null
+---
+
+# Páginas <a id="_top"></a>
+
+Starlight genera las páginas HTML de tu sitio basadas en tu contenido, con opciones flexibles proporcionadas a través del frontmatter de Markdown.
+Además, los proyectos de Starlight tienen acceso completo a las [herramientas de generación de páginas de Astro](https://docs.astro.build/es/basics/astro-pages/).
+Esta guía muestra cómo funciona la generación de páginas en Starlight.
+## Páginas de contenido <a id="páginas-de-contenido"></a>
+
+### Formatos de archivo <a id="formatos-de-archivo"></a>
+
+Starlight admite la creación de contenido en Markdown y MDX sin necesidad de configuración.
+Puedes agregar soporte para Markdoc siguiendo la [guía de “Markdoc”](/es/guides/authoring-content/#markdoc).
+### Agregar páginas <a id="agregar-páginas"></a>
+
+Añade nuevas páginas a tu sitio creando archivos `.md` o `.mdx` en `src/content/docs/`.
+Utiliza subcarpetas para organizar tus archivos y crear múltiples segmentos de ruta.
+Por ejemplo, la siguiente estructura de archivos generará páginas en `example.com/hello-world` y `example.com/reference/faq`:
+- 
+
+> **src/**
+
+  - 
+
+> **content/**
+
+    - 
+
+> **docs/**
+
+      - hello-world.md
+      - 
+
+> **reference/**
+
+        - faq.md
+
+### Frontmatter tipado <a id="frontmatter-tipado"></a>
+
+Todas las páginas de Starlight comparten un [conjunto común de propiedades de frontmatter personalizables](/es/reference/frontmatter/) para controlar cómo aparece la página:
+```md
+---title: ¡Hola, mundo!description: Esta es una página en mi sitio impulsado por Starlight---
+```
+
+Si olvidas algo importante, Starlight te lo hará saber.
+## Páginas personalizadas <a id="páginas-personalizadas"></a>
+
+Para casos de uso avanzados, puedes agregar páginas personalizadas creando un directorio `src/pages/`.
+El directorio `src/pages/` utiliza [enrutamiento basado en archivos de Astro](https://docs.astro.build/es/basics/astro-pages/#enrutamiento-basado-en-archivos) e incluye soporte para archivos `.astro` entre otros formatos de página.
+Esto es útil si necesitas construir páginas con un diseño completamente personalizado o generar una página desde una fuente de datos alternativa.
+Por ejemplo, este proyecto mezcla contenido Markdown en `src/content/docs/` con rutas de Astro y HTML en `src/pages/`:
+- 
+
+> **src/**
+
+  - 
+
+> **content/**
+
+    - 
+
+> **docs/**
+
+      - hello-world.md
+  - 
+
+> **pages/**
+
+    - custom.astro
+    - archived.html
+
+Lee más en la [Guía de Páginas en la documentación de Astro](https://docs.astro.build/es/basics/astro-pages/).
+### Usar el diseño de Starlight en páginas personalizadas <a id="usar-el-diseño-de-starlight-en-páginas-personalizadas"></a>
+
+Para usar el diseño de Starlight en páginas personalizadas, envuelve el contenido de tu página con el [componente `<StarlightPage>`](#componente-starlightpage).
+Esto puede ser útil si estás generando contenido dinámicamente pero aún quieres usar el diseño de Starlight.
+Para agregar enlaces de ancla a los encabezados que coincidan con los estilos de enlaces de ancla de Markdown de Starlight, puedes usar el [componente `<AnchorHeading>`](#componente-anchorheading) en tus páginas personalizadas.
+*src/pages/custom-page/example.astro*
+
+```text
+---import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';import CustomComponent from './CustomComponent.astro';---
+<StarlightPage frontmatter={{ title: 'Mi página personalizada' }}>  <p>Esta es una página personalizada con un componente personalizado:</p>  <CustomComponent />
+  <AnchorHeading level="2" id="learn-more">Más información</AnchorHeading>  <p>    <a href="https://starlight.astro.build/"      >Lee más en la documentación de Starlight</a    >  </p></StarlightPage>
+```
+
+#### Componente `<StarlightPage>` <a id="componente-starlightpage"></a>
+
+El componente `<StarlightPage />` renderiza una página completa de contenido utilizando el diseño y los estilos de Starlight.
+```text
+---import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';---
+<StarlightPage frontmatter={{ title: 'Mi página personalizada' }}>  <!-- Contenido de la página personalizada --></StarlightPage>
+```
+
+El componente `<StarlightPage />` acepta las siguientes props.
+##### `frontmatter` <a id="frontmatter"></a>
+
+**requerido**  
+
+**tipo:** `StarlightPageFrontmatter`
+Establece las [propiedades de frontmatter](/es/reference/frontmatter/) para esta página, similar al frontmatter en las páginas de Markdown.
+La propiedad [`title`](/es/reference/frontmatter/#title-requerido) es requerida y todas las demás propiedades son opcionales.
+Las siguientes propiedades difieren del frontmatter de Markdown:
+- La propiedad [`slug`](/es/reference/frontmatter/#slug) no es compatible y se establece automáticamente en función de la URL de la página personalizada.
+- La opción  requiere una URL para mostrar un enlace de edición.
+- La propiedad frontmatter [`sidebar`](/es/reference/frontmatter/#sidebar) para personalizar cómo aparece la página en [grupos de enlaces autogenerados](/es/reference/configuration/#sidebar) no está disponible. Las páginas que utilizan el componente `<StarlightPage />` no forman parte de una colección y no pueden ser agregadas a un grupo de barra lateral autogenerado.
+- La opción [`draft`](/es/reference/frontmatter/#draft) solo muestra un [aviso](/es/reference/overrides/#draftcontentnotice) de que la página es un borrador, pero no la excluye automáticamente de las compilaciones de producción.
+
+##### `sidebar` <a id="sidebar"></a>
+
+**tipo:** [`SidebarItem[]`](/es/reference/configuration/#sidebaritem)  
+
+**por defecto:** la barra lateral generada basada en la [configuración global de `sidebar`](/es/reference/configuration/#sidebar)
+Proporciona una barra lateral de navegación personalizada para esta página.
+Si no se establece, la página usará la barra lateral global predeterminada.
+Por ejemplo, la siguiente página reemplaza la barra lateral predeterminada con un enlace a la página de inicio y un grupo de enlaces a varias otras páginas personalizadas.
+```text
+<StarlightPage  frontmatter={{ title: 'Orion' }}  sidebar={[    { label: 'Home', link: '/' },    {      label: 'Constelaciones',      items: [        { label: 'Andromeda', link: '/andromeda/' },        { label: 'Orion', link: '/orion/' },        { label: 'Osa Menor', link: '/ursa-minor/', badge: 'Stub' },      ],    },  ]}  >Contenido de ejemplo.</StarlightPage>
+```
+
+Ver la guía [“Navegación de la barra lateral”](/es/guides/sidebar/) para obtener más información sobre las opciones disponibles para personalizar la barra lateral.
+##### `hasSidebar` <a id="hassidebar"></a>
+
+**tipo:** `boolean`  
+
+**por defecto:** `false` si [`frontmatter.template`](/es/reference/frontmatter/#template) es `'splash'`, de lo contrario `true`
+Controla si la barra lateral debe mostrarse en esta página o no.
+##### `headings` <a id="headings"></a>
+
+**tipo:** `{ depth: number; slug: string; text: string }[]`  
+
+**por defecto:** `[]`
+Proporciona un array de todos los encabezados en esta página.
+Starlight generará la tabla de contenidos de la página a partir de estos encabezados si se proporcionan.
+##### `dir` <a id="dir"></a>
+
+**tipo:** `'ltr' | 'rtl'`  
+
+**por defecto:** la dirección de escritura para la configuración regional actual
+Establece la dirección de escritura para el contenido de esta página.
+##### `lang` <a id="lang"></a>
+
+**tipo:** `string`  
+
+**por defecto:** el idioma de la configuración regional actual
+Establece la etiqueta de idioma BCP-47 para el contenido de esta página, por ejemplo, `en`, `zh-CN` o `pt-BR`.
+##### `isFallback` <a id="isfallback"></a>
+
+**tipo:** `boolean`  
+
+**por defecto:** `false`
+Indica si esta página está utilizando [contenido de respaldo](/es/guides/i18n/#contenido-de-respaldo) porque no hay traducción para el idioma actual.
+#### Componente `<AnchorHeading>` <a id="componente-anchorheading"></a>
+
+El componente `<AnchorHeading />` renderiza un elemento de encabezado HTML con un enlace de ancla clickeable que coincide con los estilos de Markdown de Starlight.
+```text
+---import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';---
+<AnchorHeading level="2" id="sub-encabezado">Sub-encabezado</AnchorHeading>
+```
+
+Acepta las siguientes props así como cualquier otro [atributo global de HTML](https://developer.mozilla.org/es/docs/Web/HTML/Global_attributes) válido.
+##### `level` <a id="level"></a>
+
+**requerido**  
+
+**tipo:** `1 | 2 | 3 | 4 | 5 | 6`
+El nivel de encabezado a renderizar.
+Por ejemplo, `level="1"` renderizaría un elemento `<h1>`.
+##### `id` <a id="id"></a>
+
+**requerido**  
+
+**tipo:** `string`
+El ID único para este encabezado.
+Esto se usará como el atributo `id` del encabezado renderizado y el ícono de ancla enlazará a él.

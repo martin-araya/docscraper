@@ -1,0 +1,7 @@
+
+# UInt.Words.SubSequence
+
+Inherited from `Collection.SubSequence`.
+```swift
+typealias SubSequence = Slice<UInt.Words>
+```

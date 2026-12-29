@@ -1,0 +1,1071 @@
+OpenRouter provides a dedicated asynchronous API for generating videos from text prompts, start and end frame images, and multimodal references. Because video generation takes significantly longer than text or image generation (typically 30 seconds to several minutes), requests follow an asynchronous submit-poll-download lifecycle.
+
+## Endpoints <a id="endpoints"></a>
+The Video Generation API consists of four endpoints:
+
+```mermaid
+block-beta
+columns 4
+  h_0["<b>Method</b>"]
+  h_1["<b>Endpoint</b>"]
+  h_2["<b>Description</b>"]
+  h_3["<b>Response</b>"]
+  c_0_0["`POST`"]
+  c_0_1["`/api/v1/videos`"]
+  c_0_2["Submits a video generation job"]
+  c_0_3["`` 202 Accepted `` with job ID and polling URL"]
+  c_1_0["`GET`"]
+  c_1_1["`/api/v1/videos/(jobId)`"]
+  c_1_2["Polls job status, progress, and download URLs"]
+  c_1_3["`` 200 OK `` with status and video URLs"]
+  c_2_0["`GET`"]
+  c_2_1["`/api/v1/videos/(jobId)/content`"]
+  c_2_2["Streams video binary bytes from the provider"]
+  c_2_3["`` 200 video/mp4 `` binary stream"]
+  c_3_0["`GET`"]
+  c_3_1["`/api/v1/videos/models`"]
+  c_3_2["Lists video generation models and capabilities"]
+  c_3_3["`` 200 OK `` with model parameter metadata"]
+```text
+
+| Method | Endpoint | Description | Response |
+|---|---|---|---|
+| `POST` | `/api/v1/videos` | Submits a video generation job | `` 202 Accepted `` with job ID and polling URL |
+| `GET` | `/api/v1/videos/{jobId}` | Polls job status, progress, and download URLs | `` 200 OK `` with status and video URLs |
+| `GET` | `/api/v1/videos/{jobId}/content` | Streams video binary bytes from the provider | `` 200 video/mp4 `` binary stream |
+| `GET` | `/api/v1/videos/models` | Lists video generation models and capabilities | `` 200 OK `` with model parameter metadata |
+
+
+## End-to-end workflow <a id="end-to-end-workflow"></a>
+Video generation follows three sequential steps:
+
+1. **Submit**: Send a generation request with a video model and prompt to `` POST /api/v1/videos ``. Receive a job ID (`id`) and an absolute polling URL (`polling_url`) on the job’s regional host; use it as returned.
+2. **Poll**: Send a GET to the returned `polling_url` every 10–30 seconds until the job is `completed`, `failed`, `cancelled`, or `expired`. Alternatively, supply a `callback_url` to receive a webhook notification.
+3. **Download**: When the job completes, use the returned `unsigned_urls` entry for the output you want, with your API key. If you use a signed link from `urls` instead, follow its redirect without sending your API key.
+Set `OPENROUTER_API_ORIGIN` to `https://eu.openrouter.ai` or `https://us.openrouter.ai` for regional routing, or leave it unset for `https://openrouter.ai`. Submit to that origin, then use the returned URLs without rebuilding them from the job ID. Before attaching your bearer token, verify that each polling or authenticated download URL matches your configured OpenRouter origin. The examples download the first output by default; set `VIDEO_OUTPUT_INDEX` to select a different zero-based entry.
+In a multi-user app, one API key can poll, download, and continue every job the app created. Record which end user owns each job ID, and check that ownership before you act on a job ID supplied by a client.
+
+### cURL example <a id="curl-example"></a>
+Install `jq` before running this Bash example.
+
+```text
+set -euo pipefail
+
+command -v jq >/dev/null || { echo "Install jq before submitting a video job" >&2; exit 1; }
+
+API_ORIGIN="${OPENROUTER_API_ORIGIN:-https://openrouter.ai}"
+case "$API_ORIGIN" in
+  https://openrouter.ai|https://eu.openrouter.ai|https://us.openrouter.ai) ;;
+  *) echo "Invalid OpenRouter API origin" >&2; exit 1 ;;
+esac
+OUTPUT_INDEX="${VIDEO_OUTPUT_INDEX:-0}"
+[[ "$OUTPUT_INDEX" =~ ^(0|[1-9][0-9]*)$ ]] || exit 1
+
+openrouter_get() {
+  case "$1" in
+    "$API_ORIGIN"/api/v1/videos/*) ;;
+    *) echo "Expected a video URL on $API_ORIGIN" >&2; return 1 ;;
+  esac
+  local body status
+  body=$(mktemp) || return 1
+  if ! status=$(
+    curl -q -fgsS -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+      --output "$body" --write-out '%{http_code}' "$1"
+  ) || [[ "$status" != 2?? ]]; then
+    rm -f -- "$body"
+    echo "OpenRouter request failed (HTTP ${status:-unknown})" >&2
+    return 1
+  fi
+  if [[ $# -eq 2 ]]; then
+    mv -- "$body" "$2"
+  else
+    cat -- "$body"
+    rm -f -- "$body"
+  fi
+}
+
+# Step 1: Submit a video generation job (Veo 3.1 supports durations: 4, 6, 8)
+SUBMIT_RESPONSE=$(curl -q -fsS -X POST "$API_ORIGIN/api/v1/videos" \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "google/veo-3.1",
+    "prompt": "A drone shot flying through a mist-shrouded redwood forest at sunrise, cinematic lighting, 4k",
+    "duration": 6,
+    "resolution": "720p",
+    "aspect_ratio": "16:9"
+  }')
+
+JOB_ID=$(jq -er '.id' <<< "$SUBMIT_RESPONSE")
+POLLING_URL=$(jq -er '.polling_url' <<< "$SUBMIT_RESPONSE")
+echo "Submitted job: $JOB_ID"
+
+# Step 2: Poll until completion (capped at 40 iterations = 10 minutes)
+POLL_COUNT=0
+while [ "$POLL_COUNT" -lt 40 ]; do
+  sleep 15
+  POLL_COUNT=$((POLL_COUNT + 1))
+  STATUS_RESPONSE=$(openrouter_get "$POLLING_URL")
+
+  STATUS=$(jq -er '.status' <<< "$STATUS_RESPONSE")
+  echo "Current status: $STATUS"
+
+  if [ "$STATUS" = "completed" ]; then
+    break
+  elif [ "$STATUS" = "failed" ] || [ "$STATUS" = "cancelled" ] || [ "$STATUS" = "expired" ]; then
+    echo "Job terminated with status $STATUS" >&2
+    exit 1
+  fi
+done
+
+if [ "$STATUS" != "completed" ]; then
+  echo "Timed out waiting for video generation" >&2
+  exit 1
+fi
+
+# Step 3: Download video using the authenticated content endpoint
+CONTENT_URL=$(jq -er --argjson index "$OUTPUT_INDEX" '.unsigned_urls[$index]' <<< "$STATUS_RESPONSE")
+openrouter_get "$CONTENT_URL" output.mp4
+
+echo "Saved video to output.mp4"
+```text
+
+### TypeScript example <a id="typescript-example"></a>
+
+```text
+const apiKey = process.env.OPENROUTER_API_KEY;
+if (!apiKey) {
+  throw new Error('OPENROUTER_API_KEY environment variable is required');
+}
+
+const headers = {
+  Authorization: `Bearer ${apiKey}`,
+  'Content-Type': 'application/json',
+};
+
+const apiOrigin = process.env.OPENROUTER_API_ORIGIN || 'https://openrouter.ai';
+if (!['https://openrouter.ai', 'https://eu.openrouter.ai', 'https://us.openrouter.ai'].includes(apiOrigin)) {
+  throw new Error('Invalid OpenRouter API origin');
+}
+
+function openrouterGet(link: string | undefined): Promise<Response> {
+  if (!link?.startsWith(`${apiOrigin}/api/v1/videos/`)) {
+    throw new Error(`Expected a video URL on ${apiOrigin}`);
+  }
+  return fetch(link, { headers, redirect: 'error' });
+}
+
+type VideoJobStatus = 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled' | 'expired';
+
+interface VideoJobResponse {
+  id: string;
+  generation_id?: string;
+  status: VideoJobStatus;
+  polling_url: string;
+  urls?: string[];
+  expires_at?: number;
+  unsigned_urls?: string[];
+  error?: string;
+  usage?: {
+    cost: number | null;
+    is_byok?: boolean;
+  };
+}
+
+// Step 1: Submit job (Veo 3.1 supports durations: 4, 6, 8)
+const submitRes = await fetch(`${apiOrigin}/api/v1/videos`, {
+  method: 'POST',
+  headers,
+  redirect: 'error',
+  body: JSON.stringify({
+    model: 'google/veo-3.1',
+    prompt: 'A gentle ocean wave washing over golden sand in slow motion',
+    duration: 6,
+    resolution: '720p',
+    aspect_ratio: '16:9',
+  }),
+});
+
+if (!submitRes.ok) {
+  const errorText = await submitRes.text();
+  throw new Error(`Video submission failed (${submitRes.status}): ${errorText}`);
+}
+
+const job = (await submitRes.json()) as VideoJobResponse;
+console.log(`Job submitted: ${job.id}`);
+
+// Step 2: Poll status with a 10-minute deadline
+const deadline = Date.now() + 10 * 60_000;
+let completedJob: VideoJobResponse | null = null;
+
+while (!completedJob) {
+  if (Date.now() > deadline) {
+    throw new Error(`Timed out waiting for video job ${job.id} to complete`);
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 15000));
+  const pollRes = await openrouterGet(job.polling_url);
+  if (!pollRes.ok) {
+    const errorText = await pollRes.text();
+    throw new Error(`Polling failed with HTTP ${pollRes.status}: ${errorText}`);
+  }
+
+  const statusData = (await pollRes.json()) as VideoJobResponse;
+  console.log(`Status: ${statusData.status}`);
+
+  if (statusData.status === 'completed') {
+    completedJob = statusData;
+  } else if (['failed', 'cancelled', 'expired'].includes(statusData.status)) {
+    throw new Error(`Job ended with status ${statusData.status}: ${statusData.error ?? 'Unknown error'}`);
+  }
+}
+
+// Step 3: Stream video bytes to file or downstream response
+const outputIndex = Number(process.env.VIDEO_OUTPUT_INDEX || '0');
+const videoRes = await openrouterGet(completedJob.unsigned_urls?.[outputIndex]);
+
+if (!videoRes.ok) {
+  throw new Error(`Video download failed (${videoRes.status})`);
+}
+
+const videoBytes = await videoRes.arrayBuffer();
+console.log(`Downloaded video (${videoBytes.byteLength} bytes)`);
+```text
+
+### Python example <a id="python-example"></a>
+
+```text
+import os
+import time
+import requests
+
+api_key = os.getenv("OPENROUTER_API_KEY")
+if not api_key:
+    raise ValueError("OPENROUTER_API_KEY environment variable is required")
+
+headers = {
+    "Authorization": f"Bearer {api_key}",
+    "Content-Type": "application/json",
+}
+
+api_origin = os.getenv("OPENROUTER_API_ORIGIN") or "https://openrouter.ai"
+if api_origin not in ("https://openrouter.ai", "https://eu.openrouter.ai", "https://us.openrouter.ai"):
+    raise ValueError("Invalid OpenRouter API origin")
+
+def openrouter_get(link):
+    if not link.startswith(f"{api_origin}/api/v1/videos/"):
+        raise ValueError(f"Expected a video URL on {api_origin}")
+    response = requests.get(link, headers=headers, allow_redirects=False)
+    if response.is_redirect:
+        raise RuntimeError("Unexpected redirect from the OpenRouter API")
+    response.raise_for_status()
+    return response
+
+# Step 1: Submit video job (Veo 3.1 supports durations: 4, 6, 8)
+submit_res = requests.post(
+    f"{api_origin}/api/v1/videos",
+    headers=headers,
+    allow_redirects=False,
+    json={
+        "model": "google/veo-3.1",
+        "prompt": "An architect sketching a modern house on parchment, pencil strokes forming 3D walls",
+        "duration": 6,
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+    },
+)
+submit_res.raise_for_status()
+job = submit_res.json()
+job_id = job["id"]
+print(f"Submitted video job: {job_id}")
+
+# Step 2: Poll until finished (capped at 40 iterations = 10 minutes)
+max_polls = 40
+polls = 0
+while polls < max_polls:
+    time.sleep(15)
+    polls += 1
+    poll_res = openrouter_get(job["polling_url"])
+    poll_data = poll_res.json()
+    status = poll_data["status"]
+    print(f"Job status: {status}")
+
+    if status == "completed":
+        break
+    if status in ("failed", "cancelled", "expired"):
+        raise RuntimeError(f"Video job failed with status {status}: {poll_data.get('error')}")
+else:
+    raise TimeoutError(f"Video job {job_id} did not finish within 10 minutes")
+
+# Step 3: Download video binary
+output_index = int(os.getenv("VIDEO_OUTPUT_INDEX") or "0")
+if output_index < 0:
+    raise ValueError("VIDEO_OUTPUT_INDEX must be nonnegative")
+download_res = openrouter_get(poll_data["unsigned_urls"][output_index])
+
+with open("output.mp4", "wb") as f:
+    f.write(download_res.content)
+print("Saved output.mp4")
+```text
+
+## Job lifecycle and statuses <a id="job-lifecycle-and-statuses"></a>
+The `status` field on `` GET /api/v1/videos/{jobId} `` reflects the current state of generation:
+
+```mermaid
+block-beta
+columns 4
+  h_0["<b>Status</b>"]
+  h_1["<b>Type</b>"]
+  h_2["<b>Meaning</b>"]
+  h_3["<b>Next action</b>"]
+  c_0_0["`pending`"]
+  c_0_1["In-flight"]
+  c_0_2["The request was admitted and queued for processing"]
+  c_0_3["Continue polling"]
+  c_1_0["`in_progress`"]
+  c_1_1["In-flight"]
+  c_1_2["The provider is actively rendering the video frames"]
+  c_1_3["Continue polling"]
+  c_2_0["`completed`"]
+  c_2_1["Terminal"]
+  c_2_2["Video rendering succeeded and output assets are ready"]
+  c_2_3["Retrieve output using `urls` or `unsigned_urls`"]
+  c_3_0["`failed`"]
+  c_3_1["Terminal"]
+  c_3_2["The provider or validation failed; `error` explains the reason"]
+  c_3_3["Inspect `error` message and do not retry without parameter changes"]
+  c_4_0["`cancelled`"]
+  c_4_1["Terminal"]
+  c_4_2["The job was cancelled before rendering completed"]
+  c_4_3["Terminal state"]
+  c_5_0["`expired`"]
+  c_5_1["Terminal"]
+  c_5_2["The job exceeded maximum allowed time-to-live before settlement"]
+  c_5_3["Terminal state"]
+```text
+
+| Status | Type | Meaning | Next action |
+|---|---|---|---|
+| `pending` | In-flight | The request was admitted and queued for processing | Continue polling |
+| `in_progress` | In-flight | The provider is actively rendering the video frames | Continue polling |
+| `completed` | Terminal | Video rendering succeeded and output assets are ready | Retrieve output using `urls` or `unsigned_urls` |
+| `failed` | Terminal | The provider or validation failed; `error` explains the reason | Inspect `error` message and do not retry without parameter changes |
+| `cancelled` | Terminal | The job was cancelled before rendering completed | Terminal state |
+| `expired` | Terminal | The job exceeded maximum allowed time-to-live before settlement | Terminal state |
+
+While a job is in flight, the response can also carry `status_detail`, the step within `status`, and `progress`:
+
+```mermaid
+block-beta
+columns 3
+  h_0["<b>`status`</b>"]
+  h_1["<b>`status_detail`</b>"]
+  h_2["<b>Meaning</b>"]
+  c_0_0["`pending`"]
+  c_0_1["`submitting`"]
+  c_0_2["OpenRouter is submitting the job to the provider"]
+  c_1_0["`pending`"]
+  c_1_1["`queued_at_provider`"]
+  c_1_2["The provider accepted the job and reports it as queued"]
+  c_2_0["`in_progress`"]
+  c_2_1["`generating`"]
+  c_2_2["The provider reports the job as generating"]
+  c_3_0["`in_progress`"]
+  c_3_1["`finalizing`"]
+  c_3_2["The provider finished, and OpenRouter is storing the video"]
+```text
+
+| `status` | `status_detail` | Meaning |
+|---|---|---|
+| `pending` | `submitting` | OpenRouter is submitting the job to the provider |
+| `pending` | `queued_at_provider` | The provider accepted the job and reports it as queued |
+| `in_progress` | `generating` | The provider reports the job as generating |
+| `in_progress` | `finalizing` | The provider finished, and OpenRouter is storing the video |
+
+A job becomes pollable once the provider accepts it, so most polls start at `queued_at_provider`. `status_detail` only moves forward when present, and a fast job can skip steps between polls. It is absent once the job is finished and can be absent mid-job when the step is unknown, so use `status` to tell whether the job is finished.
+`progress` is the percent complete, from 0 to 100, while `status_detail` is `generating`. Only providers that report a percent send it.
+
+### Polling and retrieval <a id="polling-and-retrieval"></a>
+
+- Call `` GET /api/v1/videos/{jobId}/content `` only after a poll returns `` status: "completed" ``. Before then the content endpoint returns `404` with `` Job <id> is not completed (status: <status>) ``, and the request does not move the job forward.
+- Poll every 10–30 seconds and back off on `429`. For long jobs or many concurrent jobs, set `callback_url` and wait for the [webhook](#webhooks-and-signature-verification) instead of polling. Keep a timeout and a fallback poll anyway: if webhook delivery exhausts its retries, the job can complete and be billed without your application hearing about it.
+- A `completed` job can briefly report `in_progress` while its result is still being stored. Keep polling until `status` is terminal.
+- Generated videos are not kept forever. `expires_at` is when OpenRouter’s stored copy and signed `urls` expire. After that, the content endpoint may still serve the video from the provider until the provider deletes it, which returns `410` or, for some providers, a `5xx`. Download or copy the video to your own storage soon after the job completes.
+
+## Downloading outputs: `urls` vs `unsigned_urls` <a id="downloading-outputs-urls-vs-unsigned_urls"></a>
+When a job reaches `` status: "completed" ``, the response payload provides two distinct ways to access the generated video:
+
+```text
+{
+  "id": "gen-vid-1789480874-Ab3dEf9hIjKlMnOpQrSt",
+  "generation_id": "gen-vid-1789480874-Ab3dEf9hIjKlMnOpQrSt",
+  "status": "completed",
+  "polling_url": "https://openrouter.ai/api/v1/videos/gen-vid-1789480874-Ab3dEf9hIjKlMnOpQrSt",
+  "urls": [
+    "https://openrouter.ai/api/v1/videos/media/<token>"
+  ],
+  "expires_at": 1789567274,
+  "unsigned_urls": [
+    "https://openrouter.ai/api/v1/videos/gen-vid-1789480874-Ab3dEf9hIjKlMnOpQrSt/content?index=0"
+  ],
+  "usage": {
+    "cost": 0.5,
+    "is_byok": false
+  }
+}
+```text
+Each URL in the response is absolute and points at the job’s regional host; use it as returned instead of joining it to your own API origin.
+
+### 1. Pre-signed storage URLs (`urls`) <a id="1-pre-signed-storage-urls-urls"></a>
+
+- **Authentication**: No `Authorization` header required.
+- **Validity**: Temporary, valid until the Unix timestamp in `expires_at`.
+- **Redirects**: Each entry is a `/api/v1/videos/media/<token>` link that answers with `` 302 Found `` and a `Location` header pointing at a short-lived signed storage URL. The `302` is not an error: your client must follow the redirect to download the video (check the final response’s `Content-Type` for its format, usually `video/mp4`), for example `` curl -L ``, `fetch` (follows by default) or Python `` requests.get(url, allow_redirects=True) ``. If your client can’t follow redirects, download from the authenticated content endpoint below instead.
+- **Use case**: Safe for direct client browser playback (`` <video src={urls[0]}> ``) or direct download links without exposing your OpenRouter API key.
+- **Availability**: May be present when OpenRouter’s edge media storage has cached the output, but can be omitted even then (for example if signing fails). Check that `urls` exists before reading it, and use `unsigned_urls` when it doesn’t. Because these URLs grant direct read access while valid, treat them as bearer secrets.
+- **Multi-user apps**: Your API key can read every job your app created, so before returning `urls` to an end user, check that the requested job belongs to that user. Otherwise one user can play another user’s video by passing its job ID.
+
+### 2. Authenticated content endpoint (`unsigned_urls`) <a id="2-authenticated-content-endpoint-unsigned_urls"></a>
+
+- **Authentication**: Requires `` Authorization: Bearer <OPENROUTER_API_KEY> ``.
+- **Validity**: Permanent for as long as the generation record is retained.
+- **Use case**: Server-side processing, archival pipelines, or backend streaming proxies when `urls` is absent or expired.
+- **Streaming in web apps**: Browser `<video>` tags cannot attach custom `Authorization` headers. Use a server-side proxy that verifies the user session and job ownership, then selects the output from the job’s returned `unsigned_urls`. Check that the URL matches the job’s configured OpenRouter origin before fetching it with your server’s API key. Disable redirects and stream the video response to the browser without exposing the key.
+
+## Request parameters <a id="request-parameters"></a>
+`` POST /api/v1/videos `` accepts the following parameters:
+
+```mermaid
+block-beta
+columns 4
+  h_0["<b>Parameter</b>"]
+  h_1["<b>Type</b>"]
+  h_2["<b>Required</b>"]
+  h_3["<b>Description</b>"]
+  c_0_0["`model`"]
+  c_0_1["string"]
+  c_0_2["Yes"]
+  c_0_3["Model slug (e.g. `google/veo-3.1`, `bytedance-seed/seedance-2`, `minimax/hailuo-3`)."]
+  c_1_0["`prompt`"]
+  c_1_1["string"]
+  c_1_2["Conditional"]
+  c_1_3["Description of the scene and motion. Required unless the selected model supports video generation from image inputs a..."]
+  c_2_0["`duration`"]
+  c_2_1["integer"]
+  c_2_2["No"]
+  c_2_3["Length of the generated video in seconds (e.g., `4`, `6`, `8`). Must be one of the model’s `supported_durations`."]
+  c_3_0["`resolution`"]
+  c_3_1["string"]
+  c_3_2["No"]
+  c_3_3["Resolution tier (e.g., `480p`, `720p`, `1080p`, `1K`, `2K`, `4K`). Must match the model’s `supported_resolutions`. If..."]
+  c_4_0["`aspect_ratio`"]
+  c_4_1["string"]
+  c_4_2["No"]
+  c_4_3["Aspect ratio (e.g., `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`). Must match the model’s `supported_aspect_ratios`."]
+  c_5_0["`size`"]
+  c_5_1["string"]
+  c_5_2["No"]
+  c_5_3["Exact pixel dimensions in `WIDTHxHEIGHT` format (e.g., `1280x720`). Interchangeable with `resolution` + `aspect_ratio`."]
+  c_6_0["`frame_images`"]
+  c_6_1["array"]
+  c_6_2["No"]
+  c_6_3["First and last frame images for image-to-video generation. Each item specifies `` frame_type: 'first_frame' `` or `'l..."]
+  c_7_0["`input_references`"]
+  c_7_1["array"]
+  c_7_2["No"]
+  c_7_3["Reference images, audio, or video for reference-to-video style guidance. Each `url` must be a public `https://` URL; ..."]
+  c_8_0["`generate_audio`"]
+  c_8_1["boolean"]
+  c_8_2["No"]
+  c_8_3["Whether to generate synchronized audio alongside the video. Defaults to `true` for models that support audio output."]
+  c_9_0["`previous_job_id`"]
+  c_9_1["string"]
+  c_9_2["No"]
+  c_9_3["Job ID of a completed video generation to continue or extend using the same model and provider endpoint. Your API key..."]
+  c_10_0["`seed`"]
+  c_10_1["integer"]
+  c_10_2["No"]
+  c_10_3["Integer seed for deterministic generation (supported by select providers)."]
+  c_11_0["`callback_url`"]
+  c_11_1["string"]
+  c_11_2["No"]
+  c_11_3["HTTPS URL to receive a webhook notification when generation completes. Overrides the workspace-level default webhook."]
+  c_12_0["`provider`"]
+  c_12_1["object"]
+  c_12_2["No"]
+  c_12_3["Video provider routing preferences (`order`, `only`, `ignore`), data policy (`data_collection`, `zdr`), and provider-..."]
+  c_13_0["`session_id`"]
+  c_13_1["string"]
+  c_13_2["No"]
+  c_13_3["Identifier for grouping related requests in observability tools and Broadcast."]
+  c_14_0["`user`"]
+  c_14_1["string"]
+  c_14_2["No"]
+  c_14_3["End-user identifier for rate limiting and audit logging."]
+```text
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `model` | string | Yes | Model slug (e.g. `google/veo-3.1`, `bytedance-seed/seedance-2`, `minimax/hailuo-3`). |
+| `prompt` | string | Conditional | Description of the scene and motion. Required unless the selected model supports video generation from image inputs alone. |
+| `duration` | integer | No | Length of the generated video in seconds (e.g., `4`, `6`, `8`). Must be one of the model’s `supported_durations`. |
+| `resolution` | string | No | Resolution tier (e.g., `480p`, `720p`, `1080p`, `1K`, `2K`, `4K`). Must match the model’s `supported_resolutions`. If you omit both `resolution` and `size`, the provider renders and bills at its default resolution, published as `default_resolution` on the Video Models endpoint, which can be higher than the cheapest tier shown as the model’s starting price. An explicit `size` sets the resolution instead. |
+| `aspect_ratio` | string | No | Aspect ratio (e.g., `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`). Must match the model’s `supported_aspect_ratios`. |
+| `size` | string | No | Exact pixel dimensions in `WIDTHxHEIGHT` format (e.g., `1280x720`). Interchangeable with `resolution` + `aspect_ratio`. |
+| `frame_images` | array | No | First and last frame images for image-to-video generation. Each item specifies `` frame_type: "first_frame" `` or `"last_frame"`. |
+| `input_references` | array | No | Reference images, audio, or video for reference-to-video style guidance. Each `url` must be a public `https://` URL; images also accept base64 data URLs, and a few models accept video or audio data URLs. See [Reference URLs](#reference-urls). |
+| `generate_audio` | boolean | No | Whether to generate synchronized audio alongside the video. Defaults to `true` for models that support audio output. |
+| `previous_job_id` | string | No | Job ID of a completed video generation to continue or extend using the same model and provider endpoint. Your API key can continue every job your app created, so verify that the referenced job belongs to the requesting end user before forwarding a client-supplied ID; otherwise one user can extend another user’s video and receive the combined clip. |
+| `seed` | integer | No | Integer seed for deterministic generation (supported by select providers). |
+| `callback_url` | string | No | HTTPS URL to receive a webhook notification when generation completes. Overrides the workspace-level default webhook. |
+| `provider` | object | No | [Video provider routing](/docs/guides/overview/multimodal/video-generation#provider-routing) preferences (`order`, `only`, `ignore`), data policy (`data_collection`, `zdr`), and provider-specific options. Sorting and automatic provider fallbacks are not supported. |
+| `session_id` | string | No | Identifier for grouping related requests in observability tools and Broadcast. |
+| `user` | string | No | End-user identifier for rate limiting and audit logging. |
+
+
+### Image-to-video (`frame_images`) <a id="image-to-video-frame_images"></a>
+To animate an existing image into a video, supply one or two frame images in `frame_images`. Supported frame types are `first_frame` (starts the clip from this image) and `last_frame` (ends the clip at this image):
+
+```text
+{
+  "model": "google/veo-3.1",
+  "prompt": "The camera pans around the statue as dust motes float through sunbeams",
+  "frame_images": [
+    {
+      "type": "image_url",
+      "image_url": {
+        "url": "https://example.com/character-start.png"
+      },
+      "frame_type": "first_frame"
+    }
+  ],
+  "duration": 6,
+  "resolution": "720p",
+  "aspect_ratio": "16:9"
+}
+```text
+
+### Reference-to-video (`input_references`) <a id="reference-to-video-input_references"></a>
+Reference-to-video guides character consistency, aesthetic style, or scene composition without locking the video to an exact starting pixel frame:
+
+```text
+{
+  "model": "google/veo-3.1",
+  "prompt": "A cinematic shot of the character walking through a neon-lit cyberpunk alley in the rain",
+  "input_references": [
+    {
+      "type": "image_url",
+      "image_url": {
+        "url": "https://example.com/character-sheet.png"
+      }
+    }
+  ],
+  "duration": 6,
+  "resolution": "1080p",
+  "aspect_ratio": "16:9"
+}
+```text
+
+### Reference URLs <a id="reference-urls"></a>
+When a model accepts an input type (its `input_modalities` and `supported_frame_images` in the [models endpoint](#model-discovery)), the `url` of each `frame_images` and `input_references` entry is either a public `https://` URL that OpenRouter can fetch or a base64 data URL. Inputs the model doesn’t accept are rejected whatever the URL format.
+
+```mermaid
+block-beta
+columns 3
+  h_0["<b>Input type</b>"]
+  h_1["<b>Public `https://` URL</b>"]
+  h_2["<b>Base64 data URL</b>"]
+  c_0_0["`image_url` (frames and references)"]
+  c_0_1["Every model that accepts the image input or frame role"]
+  c_0_2["Every model that accepts the image input or frame role, for example `data:image/png;base64,...`"]
+  c_1_0["`video_url`"]
+  c_1_1["Every model that accepts video input"]
+  c_1_2["Only the Gemini Omni models (`google/gemini-omni-1.2-flash`, `google/gemini-omni-1.1-flash`)"]
+  c_2_0["`audio_url`"]
+  c_2_1["Every model that accepts audio input"]
+  c_2_2["Only `heygen/heygen-video-1`, `heygen/heygen-avatar-6` and `heygen/heygen-avatar-6-turbo`"]
+```text
+
+| Input type | Public `https://` URL | Base64 data URL |
+|---|---|---|
+| `image_url` (frames and references) | Every model that accepts the image input or frame role | Every model that accepts the image input or frame role, for example `data:image/png;base64,...` |
+| `video_url` | Every model that accepts video input | Only the Gemini Omni models (`google/gemini-omni-1.2-flash`, `google/gemini-omni-1.1-flash`) |
+| `audio_url` | Every model that accepts audio input | Only `heygen/heygen-video-1`, `heygen/heygen-avatar-6` and `heygen/heygen-avatar-6-turbo` |
+
+A URL that uses `http://`, or a video or audio data URL sent to any other model, fails with `400` and `` Invalid reference URL: input_references[0].audio_url.url: Only HTTPS URLs are allowed `` (the field path names the failing entry). If that model accepts the input type, upload the file to storage that serves it over HTTPS, such as a signed URL from your bucket, and pass that URL. URLs that point at localhost or private addresses are also rejected with `400`, with their own message such as `` Private IP addresses are not allowed ``.
+
+## Model discovery <a id="model-discovery"></a>
+Query the dedicated Video Models endpoint to retrieve supported parameters, resolutions, durations, and pricing SKUs for every video model currently deployed:
+
+```text
+curl -fsS "https://openrouter.ai/api/v1/videos/models"
+```text
+
+```text
+const response = await fetch('https://openrouter.ai/api/v1/videos/models');
+const models = await response.json();
+```text
+
+```text
+response = requests.get("https://openrouter.ai/api/v1/videos/models")
+response.raise_for_status()
+models = response.json()
+```text
+
+```text
+resp, err := http.Get("https://openrouter.ai/api/v1/videos/models")
+if err != nil {
+	log.Fatal(err)
+}
+defer resp.Body.Close()
+body, err := io.ReadAll(resp.Body)
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(string(body))
+```text
+Each model entry includes capability matrices and pricing units:
+
+```text
+{
+  "data": [
+    {
+      "id": "google/veo-3.1",
+      "canonical_slug": "google/veo-3.1-20260320",
+      "name": "Google: Veo 3.1",
+      "description": "Google state-of-the-art video generation model supporting 720p, 1080p, and 4K outputs.",
+      "created": 1774277148,
+      "supported_durations": [4, 6, 8],
+      "supported_resolutions": ["720p", "1080p", "4K"],
+      "default_resolution": "720p",
+      "supported_aspect_ratios": ["16:9", "9:16"],
+      "supported_frame_images": ["first_frame", "last_frame"],
+      "generate_audio": true,
+      "pricing_skus": {
+        "duration_seconds_with_audio": "0.40",
+        "duration_seconds_with_audio_4k": "0.60",
+        "duration_seconds_without_audio": "0.20",
+        "duration_seconds_without_audio_4k": "0.40"
+      },
+      "allowed_passthrough_parameters": [
+        "personGeneration",
+        "aspectRatio",
+        "negativePrompt",
+        "conditioningScale",
+        "enhancePrompt"
+      ],
+      "input_modalities": [
+        { "type": "text" },
+        {
+          "type": "image",
+          "supported_inputs": {
+            "role": { "type": "enum", "values": ["first_frame", "last_frame"] }
+          }
+        }
+      ],
+      "output_modalities": [
+        {
+          "type": "video",
+          "supported_parameters": {
+            "resolution": { "type": "enum", "values": ["720p", "1080p", "4K"], "default": "720p" },
+            "aspect_ratio": { "type": "enum", "values": ["16:9", "9:16"] },
+            "duration": { "type": "enum", "values": [4, 6, 8] },
+            "generate_audio": { "type": "boolean" }
+          }
+        }
+      ]
+    }
+  ]
+}
+```text
+
+### Parameter support by model <a id="parameter-support-by-model"></a>
+Use the model’s entry in `` GET /api/v1/videos/models `` to choose parameter values before you submit. Each entry includes the flat fields below and may also include optional typed Models V2 `input_modalities` and `output_modalities` descriptors. Keys under `output_modalities[].supported_parameters` match request field names, whereas `input_modalities` descriptor keys do not always match request fields directly (for example, pass values from `image` `supported_inputs.role` as `frame_images[].frame_type`). Each entry describes one endpoint for the model, so treat the lists as discovery hints rather than a guarantee for every provider: if you pin a different provider with `provider`, it can reject a listed value or accept an unlisted one. Unsupported values are usually rejected with `400`, either by OpenRouter before the job is sent or by the provider. Some providers instead ignore a setting they can’t apply, for example an `aspect_ratio` on image-to-video that follows the first frame’s geometry, so a successful job doesn’t guarantee every parameter was used.
+
+```mermaid
+block-beta
+columns 3
+  h_0["<b>Request parameter</b>"]
+  h_1["<b>Model field</b>"]
+  h_2["<b>Rule</b>"]
+  c_0_0["`duration`"]
+  c_0_1["`supported_durations`"]
+  c_0_2["Must be one of the listed values."]
+  c_1_0["`resolution`"]
+  c_1_1["`supported_resolutions`, `default_resolution`"]
+  c_1_2["Must be one of the listed values. When you omit both `resolution` and `size`, the request uses `default_resolution` (..."]
+  c_2_0["`aspect_ratio`"]
+  c_2_1["`supported_aspect_ratios`"]
+  c_2_2["Must be one of the listed values."]
+  c_3_0["`size`"]
+  c_3_1["`supported_sizes`"]
+  c_3_2["Must be one of the listed `WIDTHxHEIGHT` values."]
+  c_4_0["`frame_images().frame_type`"]
+  c_4_1["`supported_frame_images`"]
+  c_4_2["Each frame type must be listed. Omit `frame_images` when the field is `null`."]
+  c_5_0["`generate_audio`"]
+  c_5_1["`generate_audio`"]
+  c_5_2["Set to `true` only when the field is `true`."]
+  c_6_0["`seed`"]
+  c_6_1["`seed`"]
+  c_6_2["Send only when the field is `true`."]
+  c_7_0["`provider.options.`"]
+  c_7_1["`allowed_passthrough_parameters`"]
+  c_7_2["Only listed keys are forwarded. See provider-specific video options."]
+```text
+
+| Request parameter | Model field | Rule |
+|---|---|---|
+| `duration` | `supported_durations` | Must be one of the listed values. |
+| `resolution` | `supported_resolutions`, `default_resolution` | Must be one of the listed values. When you omit both `resolution` and `size`, the request uses `default_resolution` (omitted when the model doesn’t publish one); an explicit `size` sets the resolution instead. Pass `resolution` explicitly to control the price tier. |
+| `aspect_ratio` | `supported_aspect_ratios` | Must be one of the listed values. |
+| `size` | `supported_sizes` | Must be one of the listed `WIDTHxHEIGHT` values. |
+| `frame_images[].frame_type` | `supported_frame_images` | Each frame type must be listed. Omit `frame_images` when the field is `null`. |
+| `generate_audio` | `generate_audio` | Set to `true` only when the field is `true`. |
+| `seed` | `seed` | Send only when the field is `true`. |
+| `provider.options.<provider>` | `allowed_passthrough_parameters` | Only listed keys are forwarded. See [provider-specific video options](/docs/cookbook/video-generation/provider-specific-video-options). |
+
+A `null` field means the model does not advertise a list, so OpenRouter does not restrict that parameter, and the provider can still reject unsupported values. `upscale_factor` and `creativity` are stricter: sending either returns `400` unless an eligible endpoint advertises support. Another exception is `` duration: -1 `` (automatic duration): it needs explicit endpoint support and can return `400` even when `supported_durations` is `null`. `previous_job_id` works only on models whose provider supports continuing a job, and the referenced job must be a completed job from your account.
+To list what every model supports:
+
+```text
+curl -fsS "https://openrouter.ai/api/v1/videos/models" \
+  | jq '.data[] | {id, supported_durations, supported_resolutions, supported_aspect_ratios, supported_sizes, supported_frame_images, generate_audio, seed}'
+```text
+
+```text
+for (const m of models.data) {
+  const { id, supported_durations, supported_resolutions, supported_aspect_ratios, supported_sizes, supported_frame_images, generate_audio, seed } = m;
+  console.log(JSON.stringify({ id, supported_durations, supported_resolutions, supported_aspect_ratios, supported_sizes, supported_frame_images, generate_audio, seed }, null, 2));
+}
+```text
+
+```text
+fields = ["id", "supported_durations", "supported_resolutions", "supported_aspect_ratios", "supported_sizes", "supported_frame_images", "generate_audio", "seed"]
+for model in models["data"]:
+    print(json.dumps({field: model.get(field) for field in fields}, indent=2))
+```text
+
+```text
+resp, err := http.Get("https://openrouter.ai/api/v1/videos/models")
+if err != nil {
+	log.Fatal(err)
+}
+defer resp.Body.Close()
+
+var models struct {
+	Data []struct {
+		ID                    string          `json:"id"`
+		SupportedDurations    json.RawMessage `json:"supported_durations"`
+		SupportedResolutions  json.RawMessage `json:"supported_resolutions"`
+		SupportedAspectRatios json.RawMessage `json:"supported_aspect_ratios"`
+		SupportedSizes        json.RawMessage `json:"supported_sizes"`
+		SupportedFrameImages  json.RawMessage `json:"supported_frame_images"`
+		GenerateAudio         json.RawMessage `json:"generate_audio"`
+		Seed                  json.RawMessage `json:"seed"`
+	} `json:"data"`
+}
+if err := json.NewDecoder(resp.Body).Decode(&models); err != nil {
+	log.Fatal(err)
+}
+for _, m := range models.Data {
+	out, _ := json.MarshalIndent(m, "", "  ")
+	fmt.Println(string(out))
+}
+```text
+To filter models by the job you want to run, follow [Choose a video model](/docs/cookbook/video-generation/choose-video-model).
+
+## Errors <a id="errors"></a>
+Errors returned by an endpoint use the standard OpenRouter error body, `` {"error": {"code": <HTTP status>, "message": "...", "metadata": {...}}} ``. The `message` text describes the specific cause; the tables below list the causes by status. See [Errors and debugging](/docs/api_reference/errors-and-debugging) for the shared format.
+
+### Errors from `` POST /api/v1/videos `` <a id="errors-from-post-/api/v1/videos"></a>
+These errors are returned before the job is created, so no job ID is issued and you are not charged.
+
+```mermaid
+block-beta
+columns 3
+  h_0["<b>Status</b>"]
+  h_1["<b>Cause</b>"]
+  h_2["<b>How to fix</b>"]
+  c_0_0["`400`"]
+  c_0_1["A parameter value isn’t supported by the model, for example a `duration` outside `supported_durations`. The message n..."]
+  c_0_2["Use a value from the model’s entry in `` GET /api/v1/videos/models ``. See Parameter support by model."]
+  c_1_0["`400`"]
+  c_1_1["The request is malformed: a missing `prompt` on a model that needs one, an invalid reference URL, or an input type (i..."]
+  c_1_2["Fix the field named in the message."]
+  c_2_0["`400`"]
+  c_2_1["`` Invalid reference URL: ... Only HTTPS URLs are allowed ``: a `frame_images` or `input_references` URL uses `http:/..."]
+  c_2_2["Pass a public `https://` URL. See Reference URLs."]
+  c_3_0["`400`"]
+  c_3_1["`previous_job_id` isn’t supported by the model, or the referenced job can’t be continued."]
+  c_3_2["Continue only completed jobs on a model that supports continuation."]
+  c_4_0["`400`"]
+  c_4_1["The model slug doesn’t exist."]
+  c_4_2["Check the slug against `` GET /api/v1/videos/models ``."]
+  c_5_0["`400`"]
+  c_5_1["Your account or key enforces ZDR. Account-level enforcement can instead return `404` when it filters out every endpoint."]
+  c_5_2["Turn off ZDR enforcement for video requests."]
+  c_6_0["`401`"]
+  c_6_1["The API key is missing or invalid."]
+  c_6_2["Send `` Authorization: Bearer ``."]
+  c_7_0["`402`"]
+  c_7_1["Your balance or key limit doesn’t cover the estimated cost of the job. Holds for your other running jobs count toward..."]
+  c_7_2["If the response has `Retry-After`, pending jobs are using the budget: wait and retry. Otherwise add credits or raise ..."]
+  c_8_0["`403`"]
+  c_8_1["Your workspace is HIPAA-enabled. The Videos API isn’t available to HIPAA workspaces."]
+  c_8_2["Use a workspace without HIPAA enabled. Changing the prompt or provider doesn’t help."]
+  c_9_0["`403`"]
+  c_9_1["A key or guardrail spending limit is reached, counting billed usage and holds for running jobs, even when the account..."]
+  c_9_2["Raise the limit or wait for running jobs to settle."]
+  c_10_0["`403`"]
+  c_10_1["The model requires moderation on the selected provider and your prompt was flagged. The message lists the flagged cat..."]
+  c_10_2["Rewrite the prompt, or choose a model or provider that doesn’t require moderation."]
+  c_11_0["`404`"]
+  c_11_1["The model exists but no endpoint is available for it (including when your data policies, such as ZDR, filter out ever..."]
+  c_11_2["Check your data policy and provider settings. For a continuation, restore access to the original endpoint and credent..."]
+  c_12_0["`409`"]
+  c_12_1["The `previous_job_id` job hasn’t finished yet, or it failed, was cancelled, or expired."]
+  c_12_2["If the previous job is still running, wait for it to complete and retry. If it failed, was cancelled, or expired, it ..."]
+  c_13_0["`413`"]
+  c_13_1["The text in the request exceeds the moderation budget for the endpoint."]
+  c_13_2["Shorten the prompt."]
+  c_14_0["`429`"]
+  c_14_1["You hit a rate limit."]
+  c_14_2["Honor `Retry-After` when present. Otherwise wait until `X-RateLimit-Reset` or retry with exponential backoff."]
+  c_15_0["`503`"]
+  c_15_1["Moderation is temporarily unavailable, or a spending hold was lost before dispatch. A provider `503` after dispatch c..."]
+  c_15_2["Retry when the message says moderation or the spending hold failed. For other `503`s, the job may have started: don’t..."]
+```text
+
+| Status | Cause | How to fix |
+|---|---|---|
+| `400` | A parameter value isn’t supported by the model, for example a `duration` outside `supported_durations`. The message names the parameter and lists the supported values. | Use a value from the model’s entry in `` GET /api/v1/videos/models ``. See [Parameter support by model](#parameter-support-by-model). |
+| `400` | The request is malformed: a missing `prompt` on a model that needs one, an invalid reference URL, or an input type (image, audio, video) the model doesn’t accept. | Fix the field named in the message. |
+| `400` | `` Invalid reference URL: ... Only HTTPS URLs are allowed ``: a `frame_images` or `input_references` URL uses `http://`, or is a video or audio data URL on a model that only fetches those by URL. | Pass a public `https://` URL. See [Reference URLs](#reference-urls). |
+| `400` | `previous_job_id` isn’t supported by the model, or the referenced job can’t be continued. | Continue only completed jobs on a model that supports continuation. |
+| `400` | The model slug doesn’t exist. | Check the slug against `` GET /api/v1/videos/models ``. |
+| `400` | Your account or key enforces [ZDR](#zero-data-retention-zdr-policy). Account-level enforcement can instead return `404` when it filters out every endpoint. | Turn off ZDR enforcement for video requests. |
+| `401` | The API key is missing or invalid. | Send `` Authorization: Bearer <OPENROUTER_API_KEY> ``. |
+| `402` | Your balance or key limit doesn’t cover the estimated cost of the job. Holds for your other running jobs count toward this. | If the response has `Retry-After`, pending jobs are using the budget: wait and retry. Otherwise add credits or raise the key’s limit. |
+| `403` | Your workspace is HIPAA-enabled. The Videos API isn’t available to HIPAA workspaces. | Use a workspace without HIPAA enabled. Changing the prompt or provider doesn’t help. |
+| `403` | A key or guardrail spending limit is reached, counting billed usage and holds for running jobs, even when the account has enough credits. | Raise the limit or wait for running jobs to settle. |
+| `403` | The model requires moderation on the selected provider and your prompt was flagged. The message lists the flagged categories and says no credits were charged. | Rewrite the prompt, or choose a model or provider that doesn’t require moderation. |
+| `404` | The model exists but no endpoint is available for it (including when your data policies, such as ZDR, filter out every endpoint), or the `previous_job_id` job wasn’t found. For a continuation, the original job’s endpoint or BYOK credential may no longer be available. | Check your data policy and provider settings. For a continuation, restore access to the original endpoint and credential, or start a new job. |
+| `409` | The `previous_job_id` job hasn’t finished yet, or it failed, was cancelled, or expired. | If the previous job is still running, wait for it to complete and retry. If it failed, was cancelled, or expired, it can never be continued: start a new job or continue a different completed job. |
+| `413` | The text in the request exceeds the moderation budget for the endpoint. | Shorten the prompt. |
+| `429` | You hit a rate limit. | Honor `Retry-After` when present. Otherwise wait until `X-RateLimit-Reset` or retry with exponential backoff. |
+| `503` | Moderation is temporarily unavailable, or a spending hold was lost before dispatch. A provider `503` after dispatch can also leave the outcome unknown. | Retry when the message says moderation or the spending hold failed. For other `503`s, the job may have started: don’t blindly resubmit, because a retry can create a second paid job. |
+
+
+### Errors from `` GET /api/v1/videos/{jobId} `` and `/content` <a id="errors-from-get-/api/v1/videos/jobid-and-/content"></a>
+
+```mermaid
+block-beta
+columns 3
+  h_0["<b>Status</b>"]
+  h_1["<b>Cause</b>"]
+  h_2["<b>How to fix</b>"]
+  c_0_0["`403`"]
+  c_0_1["The request hostname isn’t allowed by your workspace’s data-region policy. This is checked before the job is looked up."]
+  c_0_2["Use the URL returned for the job, or a hostname your workspace allows."]
+  c_1_0["`404`"]
+  c_1_1["The job ID doesn’t exist, belongs to another account, or was submitted from a workspace your API key isn’t authorized..."]
+  c_1_2["Check the ID returned by `` POST /api/v1/videos ``, and use a key for the workspace that submitted the job."]
+  c_2_0["`404`"]
+  c_2_1["`/content` was called before the job reached `completed`, or the job is `failed`, `cancelled`, or `expired`."]
+  c_2_2["Poll `` GET /api/v1/videos/(jobId) `` until `status` is `completed`. Stop polling on `failed`, `cancelled`, or `expir..."]
+  c_3_0["`400`"]
+  c_3_1["The `index` query parameter on `/content` is out of range for the job’s outputs."]
+  c_3_2["Use an index below the number of entries in `unsigned_urls`. `urls` can be omitted even when the video is downloadable."]
+  c_4_0["`409`"]
+  c_4_1["`/content` is served from the provider and the provider reports the video isn’t ready yet, even though the job is `co..."]
+  c_4_2["Wait a few seconds and retry."]
+  c_5_0["`410`"]
+  c_5_1["The provider has deleted the generated video after its retention window."]
+  c_5_2["Download videos soon after completion. Submit a new job to regenerate."]
+  c_6_0["`5xx`"]
+  c_6_1["OpenRouter or the provider failed to serve the result. After `expires_at`, this can also mean the original provider e..."]
+  c_6_2["Retry with backoff. A `5xx` doesn’t prove the video is gone, because an outage can block retrieval while the provider..."]
+```text
+
+| Status | Cause | How to fix |
+|---|---|---|
+| `403` | The request hostname isn’t allowed by your workspace’s data-region policy. This is checked before the job is looked up. | Use the URL returned for the job, or a hostname your workspace allows. |
+| `404` | The job ID doesn’t exist, belongs to another account, or was submitted from a workspace your API key isn’t authorized for. | Check the ID returned by `` POST /api/v1/videos ``, and use a key for the workspace that submitted the job. |
+| `404` | `/content` was called before the job reached `completed`, or the job is `failed`, `cancelled`, or `expired`. | Poll `` GET /api/v1/videos/{jobId} `` until `status` is `completed`. Stop polling on `failed`, `cancelled`, or `expired`, which never reach `completed`, and read `error`. |
+| `400` | The `index` query parameter on `/content` is out of range for the job’s outputs. | Use an index below the number of entries in `unsigned_urls`. `urls` can be omitted even when the video is downloadable. |
+| `409` | `/content` is served from the provider and the provider reports the video isn’t ready yet, even though the job is `completed`. | Wait a few seconds and retry. |
+| `410` | The provider has deleted the generated video after its retention window. | Download videos soon after completion. Submit a new job to regenerate. |
+| `5xx` | OpenRouter or the provider failed to serve the result. After `expires_at`, this can also mean the original provider endpoint is no longer available. | Retry with backoff. A `5xx` doesn’t prove the video is gone, because an outage can block retrieval while the provider still holds it. Only a `410` confirms the provider deleted it. |
+
+
+### Failed jobs <a id="failed-jobs"></a>
+A job that the provider accepted but couldn’t finish ends with `` status: "failed" ``, `"cancelled"`, or `"expired"`, and the poll response and webhook carry an `error` string. For example, a video that the provider’s output moderation blocked fails with `` Generated video rejected by content moderation. `` Change the prompt or inputs before you retry; resubmitting the same request usually fails the same way.
+
+## Billing <a id="billing"></a>
+
+### How video is priced <a id="how-video-is-priced"></a>
+Each model’s prices are in `pricing_skus` on `` GET /api/v1/videos/models ``, taken from one representative endpoint per model; a request pinned to another provider (for example with `provider.only`) can use a different rate. The model page shows the main rates but may leave out SKUs such as a per-generation minimum, so check `pricing_skus` for the full list. Values are strings in US dollars, except keys that contain `cents` (such as `cents_per_second_output` or `minimum_cents_per_generation`), which are in US cents. Most video models charge per second of output video, with a different rate per resolution or for output with and without audio (for example `duration_seconds_with_audio_720p`). Some charge per output video token (`video_tokens`), per input image or reference (`cents_per_image_input`), or set a minimum per generation. For example, a 4-second 720p job without audio on a model that charges `0.03` per second costs `$0.12`. Add any other SKUs that apply to your request, such as an input-image charge, and check whether a per-generation minimum is higher than your total. Some providers also bill a minimum duration that isn’t listed in `pricing_skus`, so a job shorter than that minimum is charged as if it ran for the minimum. Some duration SKUs also count the seconds of an input or reference video, within the provider’s limits. This gives an estimate: some providers settle on their own reported cost or credits, so the final charge is `usage.cost` on the poll response.
+No video generation model is free. Jobs billed at OpenRouter’s listed rates are charged to your credits, and your balance and key limit must cover the credit hold placed when you submit it. The hold can be higher than the estimate above (some requests, such as those with a reference video, use a fixed authorization amount), so a balance that covers the expected bill can still be rejected at submit time. With [BYOK](/docs/guides/overview/auth/byok), the provider bills you directly and OpenRouter charges only its BYOK fee, which can be zero within your monthly allowance.
+
+### Holds and charges <a id="holds-and-charges"></a>
+
+- Requests rejected by `` POST /api/v1/videos `` with a `4xx` are not billed. A `5xx` from submit can leave the outcome unknown: the job may still have started and can complete and bill. Don’t blindly resubmit after a `5xx`, because a retry can create a second paid job.
+- When a job is accepted, OpenRouter places a hold for its estimated cost against your balance and key limit. The hold counts toward your spend while the job runs.
+- A job is billed when it completes with a usable video. The final cost is in `usage.cost` on the poll response.
+- If the job fails, is cancelled, expires, or completes without a retrievable video, the hold is usually released and you are not charged. Two exceptions: a job can fail and still be charged when the provider reports billable usage for output it blocked in moderation, and a completed job can be billed when OpenRouter can’t confirm whether its output is available. The poll response includes `usage` only for completed jobs, so a `failed` job without `usage.cost` may still have been charged. Check your [activity](https://openrouter.ai/activity) before you assume a retry won’t add a charge.
+
+## Webhooks and signature verification <a id="webhooks-and-signature-verification"></a>
+When `callback_url` is configured on the request (or set as the workspace default in [Workspace Settings](/docs/guides/features/workspaces)), OpenRouter sends an HTTPS `POST` payload upon job completion, failure, expiration, or cancellation.
+
+### Webhook payload example <a id="webhook-payload-example"></a>
+A completed webhook carries `unsigned_urls`, which need your API key to download. It has no signed `urls`; if you need a signed link, poll the `polling_url` from the submit response as returned.
+
+```text
+{
+  "type": "video.generation.completed",
+  "created_at": "2026-11-10T22:30:00.000Z",
+  "data": {
+    "id": "gen-vid-1789480874-Ab3dEf9hIjKlMnOpQrSt",
+    "generation_id": "gen-vid-1789480874-Ab3dEf9hIjKlMnOpQrSt",
+    "model": "google/veo-3.1",
+    "status": "completed",
+    "unsigned_urls": [
+      "https://openrouter.ai/api/v1/videos/gen-vid-1789480874-Ab3dEf9hIjKlMnOpQrSt/content?index=0"
+    ],
+    "usage": {
+      "cost": 0.5,
+      "is_byok": false
+    }
+  }
+}
+```text
+
+### Verifying signatures <a id="verifying-signatures"></a>
+Setting a `callback_url` doesn’t create a signing secret. To get one, open your workspace settings and select **Generate signing secret** under **Webhook signing secret**; video and batch deliveries share it. With a secret configured, OpenRouter includes an `X-OpenRouter-Signature` header on every delivery containing a timestamp (`t`) and HMAC-SHA256 hash (`v1`). Without one, deliveries are unsigned and can’t be told apart from a forged request, so reject any delivery whose signature header is missing or invalid with a non-`2xx` response:
+
+```text
+X-OpenRouter-Signature: t=1789480874,v1=9f83c18b76...
+```text
+Verify signatures using the raw, unparsed request body:
+
+```text
+import crypto from 'node:crypto';
+
+function verifyWebhook(rawBody: string, signatureHeader: string, secret: string): boolean {
+  // An empty secret produces an HMAC anyone can compute, so treat it as misconfiguration.
+  if (!secret) {
+    return false;
+  }
+
+  const parts = signatureHeader.split(',');
+  const timestamp = parts.find((p) => p.startsWith('t='))?.slice(2);
+  const hash = parts.find((p) => p.startsWith('v1='))?.slice(3);
+
+  if (!timestamp || !hash) {
+    return false;
+  }
+
+  const tsSeconds = Number(timestamp);
+  if (!Number.isFinite(tsSeconds)) {
+    return false;
+  }
+
+  // Reject replay attempts older than 5 minutes
+  if (Math.abs(Math.floor(Date.now() / 1000) - tsSeconds) > 300) {
+    return false;
+  }
+
+  const expectedSignature = crypto
+    .createHmac('sha256', secret)
+    .update(`${timestamp},${rawBody}`)
+    .digest('hex');
+
+  const expectedBuf = Buffer.from(expectedSignature, 'utf8');
+  const receivedBuf = Buffer.from(hash, 'utf8');
+
+  if (expectedBuf.length !== receivedBuf.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+}
+```text
+
+```text
+import hashlib
+import hmac
+import math
+import time
+
+def verify_webhook(raw_body: str, signature_header: str, secret: str) -> bool:
+    # An empty secret produces an HMAC anyone can compute, so treat it as misconfiguration.
+    if not secret:
+        return False
+
+    parts = signature_header.split(",")
+    timestamp = next((p[2:] for p in parts if p.startswith("t=")), None)
+    received = next((p[3:] for p in parts if p.startswith("v1=")), None)
+
+    if not timestamp or not received:
+        return False
+
+    try:
+        ts_seconds = float(timestamp)
+    except ValueError:
+        return False
+    if not math.isfinite(ts_seconds):
+        return False
+
+    # Reject replay attempts older than 5 minutes
+    if abs(int(time.time()) - ts_seconds) > 300:
+        return False
+
+    expected = hmac.new(
+        secret.encode(), f"{timestamp},{raw_body}".encode(), hashlib.sha256
+    ).hexdigest()
+
+    return hmac.compare_digest(expected.encode(), received.encode())
+```text
+
+```text
+func verifyWebhook(rawBody, signatureHeader, secret string) bool {
+	// An empty secret produces an HMAC anyone can compute, so treat it as misconfiguration.
+	if secret == "" {
+		return false
+	}
+
+	var timestamp, hash string
+	for _, p := range strings.Split(signatureHeader, ",") {
+		if timestamp == "" && strings.HasPrefix(p, "t=") {
+			timestamp = p[2:]
+		} else if hash == "" && strings.HasPrefix(p, "v1=") {
+			hash = p[3:]
+		}
+	}
+
+	if timestamp == "" || hash == "" {
+		return false
+	}
+
+	tsSeconds, err := strconv.ParseFloat(timestamp, 64)
+	if err != nil || math.IsInf(tsSeconds, 0) || math.IsNaN(tsSeconds) {
+		return false
+	}
+
+	// Reject replay attempts older than 5 minutes
+	if math.Abs(float64(time.Now().Unix())-tsSeconds) > 300 {
+		return false
+	}
+
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(timestamp + "," + rawBody))
+	expectedSignature := hex.EncodeToString(mac.Sum(nil))
+
+	return hmac.Equal([]byte(expectedSignature), []byte(hash))
+}
+```text
+Each delivery also carries an `X-OpenRouter-Idempotency-Key` header of the form `<jobId>-<status>`. Failed deliveries are retried, so use the key to deduplicate them. Record it in the same transaction that applies the event, return a non-`2xx` response if processing fails so the retry can recover, and acknowledge a key you’ve already recorded without acting on it again.
+
+## Zero Data Retention (ZDR) policy <a id="zero-data-retention-zdr-policy"></a>
+Video generation is **not eligible** for [Zero Data Retention (ZDR)](/docs/guides/features/zdr). Because video generation is asynchronous, provider endpoints must temporarily retain the generated media artifact so your application can retrieve it via the polling or content download endpoints. If your account or API key enforces ZDR mode, video generation requests will be rejected with an HTTP `400` error.

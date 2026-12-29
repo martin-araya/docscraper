@@ -1,0 +1,1242 @@
+The Responses API supports both simple string input and structured message arrays, making it easy to get started with basic text generation.
+
+## Simple String Input <a id="simple-string-input"></a>
+The simplest way to use the API is with a string input:
+
+```javascript
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-5-mini',
+    input: 'What is the meaning of life?',
+    max_output_tokens: 9000,
+  }),
+});
+
+const result = await response.json();
+console.log(JSON.stringify(result, null, 2));
+```
+
+```python
+import os
+import json
+import requests
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-5-mini',
+        'input': 'What is the meaning of life?',
+        'max_output_tokens': 9000,
+    }
+)
+
+result = response.json()
+print(json.dumps(result, indent=2))
+```
+
+```bash
+curl -sS -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-5-mini",
+    "input": "What is the meaning of life?",
+    "max_output_tokens": 9000
+  }' | jq .
+```
+
+```go
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	body, _ := json.Marshal(map[string]any{
+		"model":             "openai/gpt-5-mini",
+		"input":             "What is the meaning of life?",
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	data, _ := io.ReadAll(resp.Body)
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(out.String())
+}
+```
+Output
+
+```json
+{
+  "id": "gen-1794947552-eB97MeeH8MbQRQV3igmy",
+  "object": "response",
+  "created_at": 1794947552,
+  "model": "openai/gpt-5-mini",
+  "status": "completed",
+  "completed_at": 1794947560,
+  "output": [
+    {
+      "id": "rs_06851d38939ac958016afcb9e1170487d1ab81b2daebc8c090",
+      "type": "reasoning",
+      "status": "completed",
+      "summary": [
+        {
+          "type": "summary_text",
+          "text": "**Exploring meaning in life**\n\nThis is quite a philosophical question! I think I should provide a thoughtful and balanced answer. I’d cover perspectives such as biological and philosophical views, including existentialism and nihilism, but also focus on practical guidance for creating meaning through relationships, goals, values, and personal growth.\n\nI want to highlight that there’s no single universal answer, maybe suggesting exercises like a values inventory or reflecting on one’s legacy. Psychological research shows that meaning is closely linked to relationships and purpose. So, let’s dive in!**Crafting meaningful suggestions**\n\nI want to wrap up by asking if the user would like tailored suggestions or discussion on a specific perspective. I’ll keep the tone empathetic and thoughtful without claiming absolute truths.\n\nI’ll outline common views on life's meaning, like biological survival, hedonism's pleasure, existentialism’s self-created meaning, nihilism’s absence of meaning, religious beliefs in service to God, humanism’s focus on flourishing, and absurdism’s embrace of life’s absurdity.\n\nPsychological research shows that components of meaning include purpose, coherence, and belonging, which link to well-being. I’ll also suggest practical steps like identifying values and nurturing connections. I’m excited to see how they respond!"
+        }
+      ],
+      "encrypted_content": "gAAAAABq_Lnmb3PsaZK--rCjdJB0MpynXqaD-TRQgIvTAFaV7J7xAVeF1AkywJ9dU-jWICFoMIorE_dMqJII9XLV85UJDdQibvGxmOUvw9JnjCCw_jcdI8qk-_oK6GYvPOZS968QwOrpPClT5WzjRDWq00GG8WOGWZIylFGQwySsSqntQ3VYvIqEpH6pPi23zg-xRkdaHl_tLsHGY7I42m5u2tbUeRTGQuDi5v57gCBbEXiegBdt73P7K7sDHJTliDs2h9TQQSwDkyaZBOGF-r6mrLDIGTVu2g2gn5DyTM1DpuVdQW5-eO2A0ivXt7tvTq8OluS22mW6uHZN0kfeWvVyZ0oreXWtDYpTzPCyRU2ZnpJjTxskT7QJYJt-KkqQ1eerzEArT_jNF7HlJNM0_uBs5d0-dZF1RlorcHK6JwMH7_Aq-KI_Iw27Xp9i7fXpKhLeaYV6Il87fvU7tTC5njmBWgaLeDXloJ5DRihOhnRTbyGKrViyf1_OHpORWsGSv0BGkujQxR1hr-1PeUKVEP-uuqEkoEgGwCJx4woRs2LxEGQASeJLpDuVH-W6hkmvEA2xvkorTmdd2kZeEOgu00PJn-J6qi0YXm3XVl7oo7fxK7wBDW_mXxbuBiaA1oUK30zM_FVd0PNrT1vBFIXZaKtgFZ4fkQYWKpROyhhMt3eGE_5PLFEVZOa5eXUFi-Z1Iv_VRlHDzIhGEQ7KmI4qXnIlEwFYEvzkbeGiOoxUexja9XFuVSdPpu3DRs1ageF5nKNcDqjGkor1YhU9-XH9kPWBACv-R6NLOpvuvEHAhGTTLEv403g4vmkAhWgGxH-rWkqeHBmq6u1stRb_YciD6UVsA09Z7geX7h5ctjFSrg9e2UtVb_foJgdUcyNNZqzptBNl9wrWig1XEk0D5dyLtUdEWaF_CtmGlIYsLdshJ-rNgOttcpgq6AABirkGK_nRK7iuFXoSTdseUk-bPfewucEA1AXOv3Lf5S2lxKaS2dbWo73lnteuyKIA_NsEoBB7dAbNJL-FSV1EDqe3PnUb4LMOofHDYWoZr0TkL-B8cVIFAC-a3xvi3u5HWEl4vfKaFi-U9STGdy2tYb4hNTA2Rs8bunvruQhAE4FrGLTIsXMeBs7W4c1QzzkodqBkTEEQce-eaeWi545LuXU_DoeXCdGBIvI42VMbDYc7cHTSPdxhp9eVUVL8AK-UuUGoua08Q_f5_CMBTYm4DX1gzffviKwrOABKeNoa8VmhGfK5Zq1Pm46gT_EeNdsIM5ExXDL1ltIUGuCrKC_126rNreMfUbZX3DesBUrfA2P4gnmvaQzgPpVlLsqVXUlvV5ewjF_lWTNd_g470CwVozhN6fhAz2BpsJkehVWGIKk0nO-xo5RwDZRC-FfNlJyXzeKvxpvok8-fX4ga7YIl_pucpvBBK-DolI-_zpnOPzbnACcgO3Ss1Bfz3kMuyxcaeJc1wyTrVfQilMt7R9cYeCezcCbHXhFGonOyJgn0Y_7VFapuYlBcVfc90Xb705AP0NYWuyLkF-_OIRZacO-6YU48IVPuNxWsGYbI7Jvvv427o8G9eVsqTXH-HpnayFjHU8p-68YEOsCcTNjMsqsMbDYnumbKgke7-X0NvHsl8fTRhE_oZwl3wpVpFok9wXKGw_JadIdq8lX3PQaZwYwiuGUDReIOpDt4ppyx7x9nhqXQwluH98Qf31oZIWzHjlSDhlA9Vuu0bWANgFl5BC6w6bN1wfIybopBGp-8A-s0YWYcT_LaJ1PO8jH427eAE33a6-Egrt4rFQT0RV7RtbWtXQ0c-vYpBRWn1Dv8xHA8qC2-ig9Q1WSeUeufv1AQUVCQMMoQNv5C7fzHeH5SwiC238RRKPnczPBZjVStiZBRk6aBhS1FIzzbTHfiBTeBGycJPk81QpTx0zijD8c7JmpjtoflQ2Y0TpclNLU-He00m1YNDx9O3j3tI9965RRSppGAlZ_-rCl88yAlKtYVH_amfM0zUrWHJTBguVjHgY_oQ1QlIPzS4WZMk05tDl2da1GLHBTAlQWpAgU94hdXIU110ah4J4K5zpEQDc2R3TunUk2gm_M1zHkSmNgNfc2hC9K26clFE-0ee8CbMN9-MfumIRwWUHimKEcmr_j7i60WofusTykAG3v8sO9UQOHr_Bh
+…[5356 chars clipped]…
+8EV_N9JV6n_8wPWakh1SDS8xJwTfbSjL-L_98jj4-N8_Nf8kQ1J01t7dwVENmrkBwe71rR1xTNjXwNNEnz72sEE_60zu883dO6bPdFcsjI5Od6zbAUnaH7XE9pmsCvg==.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC01LW1pbmktMjAyNS0wOC0wN3xvcGVuYWkifQ"
+    },
+    {
+      "id": "msg_tmp_szocr4yvk9",
+      "type": "message",
+      "role": "assistant",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "Short version: there’s no single, universally agreed “meaning of life.” Whether life has an objective meaning depends on your worldview. Most people find meaning by adopting values and commitments that make their lives feel coherent, worthwhile, and connected to others.\n\nHelpful ways to think about it\n\n- Scientific/biological: life’s basic “purpose” is survival and reproduction, but that’s a descriptive account, not prescriptive about how you should live.\n- Existential/humanist: meaning is created, not discovered—choose values and projects that matter to you.\n- Religious/spiritual: meaning comes from relationship with the divine, spiritual laws, or an afterlife.\n- Nihilism/absurdism: there may be no inherent meaning; the response can be despair, or freedom to invent meaning anyway.\n- Aristotelian/eudaimonic: flourishing — developing virtues, talents, and living well — is the point.\n\nWhat research and experience show\n- People report greater wellbeing when they experience purpose, coherence (a story that makes life make sense), significance (feeling their life matters), and belonging.\n- Strong predictors of meaningful lives: caring relationships, contribution to others, engagement in challenging projects, and personal growth.\n\nPractical steps to find or create meaning\n- Clarify values: what matters to you? (honesty, creativity, family, justice, curiosity…)\n- Pick committed projects: long-term goals tied to those values (raising children, art, science, service).\n- Invest in relationships: meaning is strongly social—friendship, love, community.\n- Serve or contribute: helping others reliably increases a sense of significance.\n- Seek flow and challenge: deeply engaging activities create satisfaction and purpose.\n- Make a life-narrative: write or reflect on how your past, present, and hopes connect.\n- Embrace uncertainty: accept that meaning can shift across life stages.\n\nIf you want more\n- I can suggest short exercises to clarify your values and goals, recommend books (e.g., Viktor Frankl’s Man’s Search for Meaning, Camus’ The Myth of Sisyphus, or positive-psychology work on purpose), or explore any of the philosophical or religious perspectives in more depth. Which would you like?",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+```
+
+## Structured Message Input <a id="structured-message-input"></a>
+For more complex conversations, use the message array format:
+
+```javascript
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'Tell me a joke about programming',
+          },
+        ],
+      },
+    ],
+    max_output_tokens: 9000,
+  }),
+});
+
+const result = await response.json();
+console.log(JSON.stringify(result, null, 2));
+```
+
+```python
+import os
+import json
+import requests
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'Tell me a joke about programming',
+                    },
+                ],
+            },
+        ],
+        'max_output_tokens': 9000,
+    }
+)
+
+result = response.json()
+print(json.dumps(result, indent=2))
+```
+
+```bash
+curl -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "Tell me a joke about programming"
+          }
+        ]
+      }
+    ],
+    "max_output_tokens": 9000
+  }'
+```
+
+```go
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	body, _ := json.Marshal(map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"input": []map[string]any{
+			{
+				"type": "message",
+				"role": "user",
+				"content": []map[string]any{
+					{
+						"type": "input_text",
+						"text": "Tell me a joke about programming",
+					},
+				},
+			},
+		},
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	data, _ := io.ReadAll(resp.Body)
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(out.String())
+}
+```
+Output
+
+```json
+{
+  "id": "gen-1794947636-0DOPyQbl4GPtvvtnnja5",
+  "object": "response",
+  "created_at": 1794947636,
+  "model": "openai/gpt-4o-mini",
+  "status": "completed",
+  "completed_at": 1794947637,
+  "output": [
+    {
+      "id": "msg_tmp_nd65xatzzk",
+      "type": "message",
+      "role": "assistant",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "Why do programmers prefer dark mode?\n\nBecause light attracts bugs!",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": null,
+  "tools": [],
+  "tool_choice": "auto",
+  "parallel_tool_calls": true,
+  "max_output_tokens": 9000,
+  "temperature": 1,
+  "top_p": 1,
+  "presence_penalty": 0,
+  "frequency_penalty": 0,
+  "top_logprobs": 0,
+  "max_tool_calls": null,
+  "metadata": {},
+  "background": false,
+  "previous_response_id": null,
+  "service_tier": "default",
+```
+
+## Response Format <a id="response-format"></a>
+The API returns a structured response with the generated content:
+
+```json
+{
+  "id": "resp_1234567890",
+  "object": "response",
+  "created_at": 1234567890,
+  "model": "openai/o4-mini",
+  "output": [
+    {
+      "type": "message",
+      "id": "msg_abc123",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "The meaning of life is a philosophical question that has been pondered for centuries...",
+          "annotations": []
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "input_tokens": 12,
+    "output_tokens": 45,
+    "total_tokens": 57
+  },
+  "status": "completed"
+}
+```
+
+### Server Tool Usage <a id="server-tool-usage"></a>
+For a request that invokes an OpenRouter server tool, the `usage` object includes `server_tool_use_details`. The field is omitted when no tool usage is recorded. Provider-native web search may still report `web_search_requests` without an OpenRouter server-tool invocation. The object reports aggregate activity for the request; `web_search_requests` is currently the only tool-specific counter:
+
+```json
+{
+  "usage": {
+    "input_tokens": 12,
+    "output_tokens": 45,
+    "total_tokens": 57,
+    "server_tool_use_details": {
+      "tool_calls_requested": 2,
+      "tool_calls_executed": 2,
+      "web_search_requests": 2
+    }
+  }
+}
+```
+
+- `tool_calls_requested` counts OpenRouter server-orchestrated tool calls requested by the model.
+- `tool_calls_executed` counts calls that ran and returned a result.
+- `web_search_requests` counts searches performed by server-side tools. A server-orchestrated search is also included in `tool_calls_requested`; provider-native search may only report `web_search_requests`.
+These fields describe tool activity; the request’s overall `usage.cost` includes applicable server-tool charges.
+
+### Deferred-Tools Usage <a id="deferred-tools-usage"></a>
+When a request executes a managed multi-turn deferred-tools run under the `universal` profile, native token fields (`input_tokens`, `output_tokens`, `total_tokens`, `input_tokens_details`, and `output_tokens_details`) report the final upstream model turn, `cost` and `cost_details` sum all turns plus any billable router-run tools, and `deferred_tools_details` reports the summed token totals across every model turn with settled usage. Multi-turn runs under the `portable` profile report cumulative native token counts and omit `deferred_tools_details`, as do standard requests:
+
+```json
+{
+  "usage": {
+    "input_tokens": 1300,
+    "output_tokens": 60,
+    "total_tokens": 1360,
+    "cost": 0.012,
+    "deferred_tools_details": {
+      "turns": 2,
+      "prompt_tokens": 2300,
+      "completion_tokens": 100,
+      "total_tokens": 2400
+    }
+  }
+}
+```
+
+- `turns`: Model turns with settled usage in the run (positive integer; failed upstream attempts with no settled usage are not counted).
+- `prompt_tokens`: Prompt tokens summed across every settled model turn.
+- `completion_tokens`: Completion tokens summed across every settled model turn.
+- `total_tokens`: Sum of `prompt_tokens` and `completion_tokens` across every settled model turn.
+See [Usage Accounting](/docs/cookbook/administration/usage-accounting#deferred-tools-usage) for per-turn Logs rows, spend thresholds, and behavior across APIs.
+
+## Streaming Responses <a id="streaming-responses"></a>
+Enable streaming for real-time response generation:
+
+```javascript
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: 'Write a short story about AI',
+    stream: true,
+    max_output_tokens: 9000,
+  }),
+});
+
+const reader = response.body!.getReader();
+const decoder = new TextDecoder();
+let buffer = '';
+
+stream: while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+
+  buffer += decoder.decode(value, { stream: true });
+  const lines = buffer.split('\n');
+  buffer = lines.pop() ?? '';
+
+  for (const line of lines) {
+    if (line.startsWith('data: ')) {
+      const data = line.slice(6);
+      if (data === '[DONE]') break stream;
+
+      try {
+        const parsed = JSON.parse(data);
+        console.log(parsed);
+      } catch (e) {
+        // Skip invalid JSON
+      }
+    }
+  }
+}
+```
+
+```python
+import os
+import requests
+import json
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': 'Write a short story about AI',
+        'stream': True,
+        'max_output_tokens': 9000,
+    },
+    stream=True
+)
+
+for line in response.iter_lines():
+    if line:
+        line_str = line.decode('utf-8')
+        if line_str.startswith('data: '):
+            data = line_str[6:]
+            if data == '[DONE]':
+                break
+            try:
+                parsed = json.loads(data)
+                print(parsed)
+            except json.JSONDecodeError:
+                continue
+```
+
+```go
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"strings"
+)
+
+func main() {
+	body, _ := json.Marshal(map[string]any{
+		"model":             "openai/gpt-4o-mini",
+		"input":             "Write a short story about AI",
+		"stream":            true,
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 1024*1024), 16*1024*1024)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if !strings.HasPrefix(line, "data: ") {
+			continue
+		}
+		data := strings.TrimPrefix(line, "data: ")
+		if data == "[DONE]" {
+			break
+		}
+
+		var parsed map[string]any
+		if err := json.Unmarshal([]byte(data), &parsed); err != nil {
+			continue // Skip invalid JSON
+		}
+		out, _ := json.MarshalIndent(parsed, "", "  ")
+		fmt.Println(string(out))
+	}
+}
+```
+
+```bash
+curl -sS -N -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": "Write a short story about AI",
+    "stream": true,
+    "max_output_tokens": 9000
+  }' | sed -n 's/^data: //p' | jq -R 'fromjson?'
+```
+Output
+
+```json
+{
+  type: "response.created",
+  response: {
+    id: "gen-1794947687-8tALXw5cFMm8LxzsA7w0",
+    object: "response",
+    created_at: 1794947687,
+    model: "openai/gpt-4o-mini",
+    status: "in_progress",
+    completed_at: null,
+    output: [],
+    error: null,
+    incomplete_details: null,
+    access_programs: null,
+    tools: [],
+    tool_choice: "auto",
+    parallel_tool_calls: true,
+    max_output_tokens: 9000,
+    temperature: 1,
+    top_p: 1,
+    presence_penalty: 0,
+    frequency_penalty: 0,
+    top_logprobs: 0,
+    max_tool_calls: null,
+    metadata: {},
+    background: false,
+    previous_response_id: null,
+    service_tier: "auto",
+    truncation: "disabled",
+    store: false,
+    instructions: null,
+    text: {
+      format: [Object ...],
+    },
+    reasoning: null,
+    safety_identifier: null,
+    prompt_cache_key: null,
+    prompt_cache_options: null,
+    usage: null,
+  },
+  sequence_number: 0,
+```
+
+### Example Streaming Output <a id="example-streaming-output"></a>
+The streaming response returns Server-Sent Events (SSE) chunks:
+
+```text
+data: {"type":"response.created","response":{"id":"resp_1234567890","object":"response","status":"in_progress"}}
+
+data: {"type":"response.output_item.added","response_id":"resp_1234567890","output_index":0,"item":{"type":"message","id":"msg_abc123","role":"assistant","status":"in_progress","content":[]}}
+
+data: {"type":"response.content_part.added","response_id":"resp_1234567890","output_index":0,"content_index":0,"part":{"type":"output_text","text":""}}
+
+data: {"type":"response.content_part.delta","response_id":"resp_1234567890","output_index":0,"content_index":0,"delta":"Once"}
+
+data: {"type":"response.content_part.delta","response_id":"resp_1234567890","output_index":0,"content_index":0,"delta":" upon"}
+
+data: {"type":"response.content_part.delta","response_id":"resp_1234567890","output_index":0,"content_index":0,"delta":" a"}
+
+data: {"type":"response.content_part.delta","response_id":"resp_1234567890","output_index":0,"content_index":0,"delta":" time"}
+
+data: {"type":"response.output_item.done","response_id":"resp_1234567890","output_index":0,"item":{"type":"message","id":"msg_abc123","role":"assistant","status":"completed","content":[{"type":"output_text","text":"Once upon a time, in a world where artificial intelligence had become as common as smartphones..."}]}}
+
+data: {"type":"response.done","response":{"id":"resp_1234567890","object":"response","status":"completed","usage":{"input_tokens":12,"output_tokens":45,"total_tokens":57}}}
+
+data: [DONE]
+```
+
+## Common Parameters <a id="common-parameters"></a>
+
+```mermaid
+block-beta
+columns 3
+  h_0["<b>Parameter</b>"]
+  h_1["<b>Type</b>"]
+  h_2["<b>Description</b>"]
+  c_0_0["`model`"]
+  c_0_1["string"]
+  c_0_2["**Required.** Model to use (e.g., `openai/o4-mini`)"]
+  c_1_0["`input`"]
+  c_1_1["string or array"]
+  c_1_2["**Required.** Text or message array"]
+  c_2_0["`stream`"]
+  c_2_1["boolean"]
+  c_2_2["Enable streaming responses (default: false)"]
+  c_3_0["`max_output_tokens`"]
+  c_3_1["integer"]
+  c_3_2["Maximum tokens to generate"]
+  c_4_0["`temperature`"]
+  c_4_1["number"]
+  c_4_2["Sampling temperature (0-2)"]
+  c_5_0["`top_p`"]
+  c_5_1["number"]
+  c_5_2["Nucleus sampling parameter (0-1)"]
+```text
+
+| Parameter | Type | Description |
+|---|---|---|
+| `model` | string | **Required.** Model to use (e.g., `openai/o4-mini`) |
+| `input` | string or array | **Required.** Text or message array |
+| `stream` | boolean | Enable streaming responses (default: false) |
+| `max_output_tokens` | integer | Maximum tokens to generate |
+| `temperature` | number | Sampling temperature (0-2) |
+| `top_p` | number | Nucleus sampling parameter (0-1) |
+
+
+## Error Handling <a id="error-handling"></a>
+Handle common errors gracefully:
+
+```text
+try {
+  const response = await fetch('https://openrouter.ai/api/v1/responses', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'openai/gpt-4o-mini',
+      input: 'Hello, world!',
+    }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    console.error('API Error:', error.error?.message ?? error);
+  } else {
+    const result = await response.json();
+    console.log(JSON.stringify(result, null, 2));
+  }
+} catch (error) {
+  console.error('Network Error:', error);
+}
+```text
+
+```text
+import os
+import json
+import requests
+
+try:
+    response = requests.post(
+        'https://openrouter.ai/api/v1/responses',
+        headers={
+            'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+            'Content-Type': 'application/json',
+        },
+        json={
+            'model': 'openai/gpt-4o-mini',
+            'input': 'Hello, world!',
+        }
+    )
+
+    if response.status_code != 200:
+        error = response.json()
+        print(f"API Error: {error.get('error', {}).get('message', error)}")
+    else:
+        result = response.json()
+        print(json.dumps(result, indent=2))
+
+except requests.RequestException as e:
+    print(f"Network Error: {e}")
+```text
+
+```text
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	body, _ := json.Marshal(map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"input": "Hello, world!",
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Network Error:", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	data, _ := io.ReadAll(resp.Body)
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		var apiErr struct {
+			Error struct {
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		if json.Unmarshal(data, &apiErr) == nil && apiErr.Error.Message != "" {
+			fmt.Fprintln(os.Stderr, "API Error:", apiErr.Error.Message)
+		} else {
+			fmt.Fprintln(os.Stderr, "API Error:", string(data))
+		}
+		return
+	}
+
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(out.String())
+}
+```text
+
+```text
+response=$(curl -sS -w '\n%{http_code}' https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": "Hello, world!"
+  }') || { echo "Network Error" >&2; exit 1; }
+
+status="${response##*$'\n'}"
+body="${response%$'\n'*}"
+
+if [ "$status" -ge 400 ]; then
+  echo "API Error: $(echo "$body" | jq -r '.error.message // .')" >&2
+else
+  echo "$body" | jq .
+fi
+```text
+
+```text
+if ! response=$(curl -sS -w '\n%{http_code}' -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": "Hello, world!"
+  }'); then
+  echo "Network Error" >&2
+  exit 1
+fi
+
+status=$(tail -n1 <<< "$response")
+body=$(sed '$d' <<< "$response")
+
+if [ "$status" -ge 400 ]; then
+  echo "API Error: $(jq -r '.error.message // .' <<< "$body")" >&2
+else
+  jq . <<< "$body"
+fi
+```text
+
+```text
+if ! response=$(curl -sS -w '\n%{http_code}' -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": "Hello, world!"
+  }'); then
+  echo "Network Error" >&2
+  exit 1
+fi
+
+status=$(tail -n1 <<< "$response")
+body=$(sed '$d' <<< "$response")
+
+if [[ "$status" != 2* ]]; then
+  echo "API Error: $(jq -r '.error.message // .' <<< "$body")" >&2
+else
+  jq . <<< "$body"
+fi
+```text
+Output
+
+```text
+{
+  "id": "gen-1794947815-8vryPKvrel8n6tpgRNVj",
+  "object": "response",
+  "created_at": 1794947815,
+  "model": "openai/gpt-4o-mini",
+  "status": "completed",
+  "completed_at": 1794947816,
+  "output": [
+    {
+      "id": "msg_tmp_tj7odsr50ve",
+      "type": "message",
+      "role": "assistant",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "Hello! How can I assist you today?",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": null,
+  "tools": [],
+  "tool_choice": "auto",
+  "parallel_tool_calls": true,
+  "max_output_tokens": null,
+  "temperature": 1,
+  "top_p": 1,
+  "presence_penalty": 0,
+  "frequency_penalty": 0,
+  "top_logprobs": 0,
+  "max_tool_calls": null,
+  "metadata": {},
+  "background": false,
+  "previous_response_id": null,
+  "service_tier": "default",
+```text
+
+## Multiple Turn Conversations <a id="multiple-turn-conversations"></a>
+Since the Responses API is stateless, you must include the full conversation history in each request to maintain context. Replayed assistant content uses `output_text`, while user content uses `input_text`. Stateful parameters like `` store: true `` and `previous_response_id` are not supported and are rejected with a `400` error:
+
+```text
+// First request
+const firstResponse = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'What is the capital of France?',
+          },
+        ],
+      },
+    ],
+    max_output_tokens: 9000,
+  }),
+});
+
+const firstResult = await firstResponse.json();
+console.log(JSON.stringify(firstResult, null, 2));
+
+// Second request - include previous conversation
+const secondResponse = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'What is the capital of France?',
+          },
+        ],
+      },
+      {
+        type: 'message',
+        role: 'assistant',
+        id: 'msg_abc123',
+        status: 'completed',
+        content: [
+          {
+            type: 'output_text',
+            text: 'The capital of France is Paris.',
+            annotations: []
+          }
+        ]
+      },
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'What is the population of that city?',
+          },
+        ],
+      },
+    ],
+    max_output_tokens: 9000,
+  }),
+});
+
+const secondResult = await secondResponse.json();
+console.log(JSON.stringify(secondResult, null, 2));
+```text
+
+```text
+import os
+import json
+import requests
+
+# First request
+first_response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'What is the capital of France?',
+                    },
+                ],
+            },
+        ],
+        'max_output_tokens': 9000,
+    }
+)
+
+first_result = first_response.json()
+print(json.dumps(first_result, indent=2))
+
+# Second request - include previous conversation
+second_response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'What is the capital of France?',
+                    },
+                ],
+            },
+            {
+                'type': 'message',
+                'role': 'assistant',
+                'id': 'msg_abc123',
+                'status': 'completed',
+                'content': [
+                    {
+                        'type': 'output_text',
+                        'text': 'The capital of France is Paris.',
+                        'annotations': []
+                    }
+                ]
+            },
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'What is the population of that city?',
+                    },
+                ],
+            },
+        ],
+        'max_output_tokens': 9000,
+    }
+)
+
+second_result = second_response.json()
+print(json.dumps(second_result, indent=2))
+```text
+
+```text
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func send(input []any) {
+	body, _ := json.Marshal(map[string]any{
+		"model":             "openai/gpt-4o-mini",
+		"input":             input,
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	data, _ := io.ReadAll(resp.Body)
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(out.String())
+}
+
+func main() {
+	firstQuestion := map[string]any{
+		"type": "message",
+		"role": "user",
+		"content": []any{
+			map[string]any{"type": "input_text", "text": "What is the capital of France?"},
+		},
+	}
+
+	// First request
+	send([]any{firstQuestion})
+
+	// Second request - include previous conversation
+	send([]any{
+		firstQuestion,
+		map[string]any{
+			"type":   "message",
+			"role":   "assistant",
+			"id":     "msg_abc123",
+			"status": "completed",
+			"content": []any{
+				map[string]any{
+					"type":        "output_text",
+					"text":        "The capital of France is Paris.",
+					"annotations": []any{},
+				},
+			},
+		},
+		map[string]any{
+			"type": "message",
+			"role": "user",
+			"content": []any{
+				map[string]any{"type": "input_text", "text": "What is the population of that city?"},
+			},
+		},
+	})
+}
+```text
+
+```text
+# First request
+curl -sS https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "What is the capital of France?"
+          }
+        ]
+      }
+    ],
+    "max_output_tokens": 9000
+  }' | jq .
+
+# Second request - include previous conversation
+curl -sS https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "What is the capital of France?"
+          }
+        ]
+      },
+      {
+        "type": "message",
+        "role": "assistant",
+        "id": "msg_abc123",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "The capital of France is Paris.",
+            "annotations": []
+          }
+        ]
+      },
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "What is the population of that city?"
+          }
+        ]
+      }
+    ],
+    "max_output_tokens": 9000
+  }' | jq .
+```text
+Output
+
+```text
+{
+  "id": "gen-1794947874-kiaykxSR5H0NiigWXUim",
+  "object": "response",
+  "created_at": 1794947874,
+  "model": "openai/gpt-4o-mini",
+  "status": "completed",
+  "completed_at": 1794947874,
+  "output": [
+    {
+      "id": "msg_tmp_n64m3mb0l7",
+      "type": "message",
+      "role": "assistant",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "The capital of France is Paris.",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": null,
+  "tools": [],
+  "tool_choice": "auto",
+  "parallel_tool_calls": true,
+  "max_output_tokens": 9000,
+  "temperature": 1,
+  "top_p": 1,
+  "presence_penalty": 0,
+  "frequency_penalty": 0,
+  "top_logprobs": 0,
+  "max_tool_calls": null,
+  "metadata": {},
+  "background": false,
+  "previous_response_id": null,
+  "service_tier": "default",
+```text
+
+> [!NOTE]
+> **Required Fields**
+> The `id` and `status` fields are required for any `assistant` role messages included in the conversation history.
+
+> [!NOTE]
+> **Conversation History**
+> Always include the complete conversation history in each request. The API does not store previous messages, so context must be maintained client-side.
+
+## Next Steps <a id="next-steps"></a>
+
+- Learn about [Reasoning](/docs/api_reference/responses/reasoning) capabilities
+- Explore [Tool Calling](/docs/api_reference/responses/tool-calling) functionality
+- Try [Web Search](/docs/api_reference/responses/web-search) integration

@@ -1,0 +1,18 @@
+
+# init(lowHalf:highHalf:)
+
+A vector formed by concatenating lowHalf and highHalf.
+```swift
+init(lowHalf: SIMD8<Float>, highHalf: SIMD8<Float>)
+```
+
+## Discussion
+
+Equivalent to:
+```swift
+var result = SIMD16<Float>()
+for i in 0..<8 {
+  result[i] = lowHalf[i]
+  result[8+i] = highHalf[i]
+}
+```

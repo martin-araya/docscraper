@@ -1,0 +1,109 @@
+---
+title: polar benefit_grants - Polar
+source_url: https://polar.sh/docs/integrate/cli/reference/benefit_grants
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:54.163316Z'
+content_hash: 24e18eb914026d91c0819ecfb050511f9d3a3299e86726496b03d6ec1a3d27b3
+breadcrumbs: []
+parent: null
+order: 37
+license: null
+---
+
+API resources
+
+# polar benefit\_grants <a id="page-title"></a>
+
+Arguments and flags for every polar benefit\_grants command
+```bash
+polar benefit_grants <subcommand> [flags]
+```
+**Subcommands**
+
+- [`polar benefit_grants create`](#polar-benefit_grants-create) Manually grant a benefit to a customer or one of their members. (preview, API 2027-01)
+- [`polar benefit_grants list`](#polar-benefit_grants-list) List benefit grants across all benefits accessible to the authenticated subject.
+- [`polar benefit_grants revoke`](#polar-benefit_grants-revoke) Manually revoke a benefit grant, including grants from purchases. (preview, API 2027-01)
+- [`polar benefit_grants update`](#polar-benefit_grants-update) Undo a manual revocation by setting `manually_revoked_at` to `None`. (preview, API 2027-01)
+
+## polar benefit\_grants create <a id="polar-benefit_grants-create"></a>
+Manually grant a benefit to a customer or one of their members. (preview, API 2027-01)
+
+```bash
+polar benefit_grants create [flags]
+```
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--data`, `-d` | `string` | JSON object; explicitly supplied flags override its top-level keys |
+| `--customer-id` | `string` | The ID of the customer. |
+| `--benefit-id` | `string` | The ID of the benefit. |
+| `--member-id` | `string` | The ID of the member receiving the benefit. If not provided, the benefit is granted to the customer’s owner. |
+| `--external-customer-id` | `string` | The ID of the customer in your system. |
+| `--external-benefit-id` | `string` | The ID of the benefit in your system. Resolves to the current version of the benefit. |
+| `--external-member-id` | `string` | The ID of the member in your system, scoped to the customer. If not provided, the benefit is granted to the customer’s owner. |
+| `--organization-id`, `--org` | `string` | The ID of the organization owning the customer and benefit. Omit this field when using an organization token. Defaults to the active organization. |
+
+## polar benefit\_grants list <a id="polar-benefit_grants-list"></a>
+List benefit grants across all benefits accessible to the authenticated subject.
+
+```bash
+polar benefit_grants list [flags]
+```
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--data`, `-d` | `string` | JSON object; explicitly supplied flags override its top-level keys |
+| `--organization-id`, `--org` | `string` | Filter by organization ID. Defaults to the active organization. |
+| `--customer-id` | `string` | Filter by customer ID. |
+| `--external-customer-id` | `string` | Filter by customer external ID. |
+| `--external-benefit-id` | `string` | Filter by benefit external ID. |
+| `--member-id` | `string` | Filter by member ID. |
+| `--external-member-id` | `string` | Filter by member external ID. |
+| `--is-granted` | `boolean` | Filter by granted status. If `true`, only granted benefits will be returned. If `false`, only revoked benefits will be returned. |
+| `--page` | `integer` | Page number, defaults to 1. |
+| `--limit` | `integer` | Size of a page, defaults to 10. Maximum is 100. |
+| `--sorting` | `choice` | Sorting criterion. Several criteria can be used simultaneously and will be applied in order. Add a minus sign `-` before the criteria name to sort by descending order. (choices: created\_at, -created\_at, granted\_at, -granted\_at, revoked\_at, -revoked\_at) |
+
+## polar benefit\_grants revoke <a id="polar-benefit_grants-revoke"></a>
+Manually revoke a benefit grant, including grants from purchases. (preview, API 2027-01)
+
+```bash
+polar benefit_grants revoke [flags] <id>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `id` | `string` |   |
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--confirm`, `-c` | `boolean` | Skip the confirmation prompt for destructive requests |
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+
+## polar benefit\_grants update <a id="polar-benefit_grants-update"></a>
+Undo a manual revocation by setting `manually_revoked_at` to `None`. (preview, API 2027-01)
+
+```bash
+polar benefit_grants update [flags] <id>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `id` | `string` |   |
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+| `--data`, `-d` | `string` | JSON object; explicitly supplied flags override its top-level keys |
+| `--manually-revoked-at` | `string` | Set to None to undo a manual revocation. JSON: null |

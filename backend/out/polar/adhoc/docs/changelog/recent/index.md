@@ -1,0 +1,997 @@
+---
+title: Product Updates - Polar
+source_url: https://polar.sh/docs/changelog/recent
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:19.704303Z'
+content_hash: 3d7ab6fd8e2aef1c7955143054047d6474f0d14a2d9e9f216c18ca5a58485dc7
+breadcrumbs: []
+parent: null
+order: 821
+license: null
+---
+
+# Product Updates <a id="page-title"></a>
+
+Stay up to date with the latest changes and improvements to Polar.
+## Polar is now in ChatGPT and Claude <a id="polar-is-now-in-chatgpt-and-claude"></a>
+Polar is available as an official plugin in ChatGPT and an approved MCP server in Claude. Set up your account, configure pricing, meters and credits, or handle customer support from a chat. The MCP server works in any harness with MCP support, including Cursor and OpenCode.
+[Read more](/docs/integrate/mcp)
+
+## AI agents can sign up for Polar <a id="ai-agents-can-sign-up-for-polar"></a>
+An agent can now create a Polar account and get API access on its own, without waiting for you to sign up first. When you’re ready to take over, the agent sends you a claim code. After that, the agent keeps working on your behalf.
+
+## Checkout for AI agents <a id="checkout-for-ai-agents"></a>
+Hosted checkout now exposes WebMCP tools, so AI agents in a WebMCP-capable browser can read the order, fill in customer details, apply a discount, change seats, and submit.
+Agents complete checkouts faster and more reliably than by clicking through the form.
+Agents can also pay on the buyer’s behalf with Agentcard.
+
+## Self-serve Stripe migrations for everyone <a id="self-serve-stripe-migrations-for-everyone"></a>
+Organizations that used to sell through an eligible Stripe account can now move their customers, products, subscriptions and saved cards to Polar from **Settings → Migrations**.
+The guided flow imports your catalog, moves saved cards, then switches subscriptions over when you’re ready.
+[Read more](/docs/migrate)
+
+## Verify your domains <a id="verify-your-domains"></a>
+Add the domains you own under **Settings → Domains** and verify them with a DNS TXT record. Setting up SSO now requires a verified domain.
+
+## Grant credits to customers <a id="grant-credits-to-customers"></a>
+Grant usage credits on a customer’s meter from the customer page or their usage table, with a preview of the new balance and how much overage the credits cover. The customer meter page now also shows credit history per billing period, including where each credit came from, and recent manual credits can be reversed.
+[Read more](/docs/features/usage-based-billing/credits#grant-credits-manually)
+
+## Bill usage on its own cycle <a id="bill-usage-on-its-own-cycle"></a>
+Metered usage no longer has to follow the subscription’s billing interval. Turn on **Separate meter cycle** in a product’s pricing section to, for example, charge a yearly base price while invoicing usage and granting credits every month.
+Customers see the upcoming usage charge in the customer portal and receive a dedicated usage invoice email for each cycle.
+[Read more](/docs/features/usage-based-billing/billing#meter-cycle)
+
+## Unit-based pricing is generally available <a id="unit-based-pricing-is-generally-available"></a>
+Sell a quantity of anything, paid up front: devices, licenses, gigabytes, servers. Name the unit, set tiered rates, optionally cap the maximum quantity, and let the buyer pick how many they want at checkout. On subscriptions, quantity changes are prorated.
+[Read more](/docs/features/unit-based-pricing)
+
+## Volume and graduated tiers on metered prices <a id="volume-and-graduated-tiers-on-metered-prices"></a>
+Metered prices can now use volume or graduated tiers, so the rate changes as usage grows. Define the tiers in the product form, and checkout shows customers the full rate card.
+[Read more](/docs/features/usage-based-billing/billing#metered-pricing)
+
+## Cancellation and trial notifications <a id="cancellation-and-trial-notifications"></a>
+Team members can now be notified when a customer cancels a subscription, including the reason and comment they left. New trials get their own notification, separate from new subscriptions, and you can mute subscription notifications for free products.
+
+## Also new <a id="also-new"></a>
+
+- **Invoices** now show your organization’s name and your card statement descriptor, have a refreshed design, show reverse charge as a clear notice instead of a 0% VAT line, and render Thai text.
+- **Framework adapters** for Next.js, Nuxt, TanStack Start, and Better Auth now pass the customer’s IP address when creating a checkout, so customers see prices in their local currency.
+
+## New webhook IP addresses <a id="new-webhook-ip-addresses"></a>
+Two IP addresses have been added to the [webhook IP allowlist](https://polar.sh/docs/integrate/webhooks/delivery#ip-allowlist): `18.117.215.101` for sandbox, which is already sending webhooks, and `3.134.178.243` for production, which will start sending them soon.
+If you allowlist our IPs on a firewall or reverse proxy, add both now so deliveries aren’t blocked.
+
+## Embed hosts are now enforced <a id="embed-hosts-are-now-enforced"></a>
+Embed host enforcement is now live for every organization. An embedded checkout only opens on a host you’ve listed under Settings → Preferences → Embedding, so make sure every site you embed from is on your list.
+[Read more](/docs/features/checkout/embed#embed-hosts)
+
+## Embed hosts <a id="embed-hosts"></a>
+Choose which hosts are allowed to embed your checkout, in Settings → Preferences → Embedding. As soon as you list a host, only the hosts on your list can embed.
+Organizations created from 4 August 2026 need a list before they can embed. Existing organizations carry on as before until they add their first host, and we will email you well ahead of the date this applies to everyone.
+[Read more](/docs/features/checkout/embed#embed-hosts)
+
+## Per-customer discount limits <a id="per-customer-discount-limits"></a>
+Discount codes now take a per-customer redemption limit. Set it to one and you can share a code publicly (post it, put it in a newsletter, hand it to an affiliate) knowing each buyer only gets a single use.
+Polar identifies a customer by customer ID, email address (ignoring plus-aliases) or payment card, and a match on any one is enough — so a fresh address on the same card doesn’t buy a second run.
+Set it under Products → Discounts, or send `max_redemptions_per_customer` when you create or update a discount through the API.
+[Read more](/docs/features/discounts#per-customer-limits)
+
+## Pause and resume subscriptions <a id="pause-and-resume-subscriptions"></a>
+You can now pause a subscription instead of canceling it. Pausing schedules the subscription to stop at the end of its current period: billing halts and benefits are revoked, but the subscription and its payment method stay on file. Resume whenever you’re ready: a fresh billing period starts and the customer is charged immediately, with no new checkout.
+Set an optional resume date when you pause and the subscription comes back on its own. This fits seasonal plans and account “freezes”, where a customer steps away and returns later.
+Drive it from the API through the [Update Subscription](/docs/api-reference/current/subscriptions/update-subscription) endpoint, or let customers pause themselves from the Customer Portal by turning on **Enable subscription pause** under Settings → Customer portal. Two new webhook events, `subscription.paused` and `subscription.resumed`, tell you when the state changes.
+[Read more](/docs/features/subscriptions/manage#pause-and-resume)
+
+## Single Sign-On <a id="single-sign-on"></a>
+Connect your organization to your own identity provider over OpenID Connect, including Google Workspace, Okta, Microsoft Entra ID, and Keycloak. Your team signs in with the credentials they already use, and anyone who authenticates becomes a member of your organization, so there are no invitations to send. Enforce SSO to make your identity provider the only way in: revoke someone’s access there and they lose access to Polar.
+Single Sign-On is included in the Scale plan. Set it up under Settings → SSO.
+[Read more](/docs/features/sso)
+
+## Added support for new local payment methods <a id="added-support-for-new-local-payment-methods"></a>
+We’ve enabled several additional local payment methods.
+These payment methods are automatically displayed at checkout when they’re available for a customer’s location and purchase. No action is required from merchants.
+Newly supported:
+
+- 🇧🇪 Bancontact (EUR, one-time purchases)
+- 🇵🇱 BLIK (EUR, one-time purchases)
+- 🇦🇹 EPS (EUR, one-time purchases)
+- 🇳🇱 iDEAL / Wero (EUR, one-time purchases)
+- 🇵🇱 Przelewy24 (EUR, one-time purchases)
+- 🇪🇸 Bizum (EUR, one-time purchases)
+- 🇮🇳 UPI (INR, one-time purchases and recurring subscriptions)
+[See all supported payment methods](/docs/features/checkout/payment-methods)
+
+## Pending Subscription Updates Now Surface in the UI <a id="pending-subscription-updates-now-surface-in-the-ui"></a>
+Scheduled subscription changes (product swaps, price updates, seat-count changes) now appear in both the merchant dashboard and the customer portal. A clear “Scheduled Update” section shows what will change and when it applies, so there are no surprises at the next billing cycle.
+![](https://mintcdn.com/polar/tELcn60QeU54jL3T/assets/changelog/2026-04-22/pending-subscription-update.png?fit=max&auto=format&n=tELcn60QeU54jL3T&q=85&s=e304882acef9f103c73fee286f50dbc0)
+
+## Filter License Keys and Benefit Grants by Status <a id="filter-license-keys-and-benefit-grants-by-status"></a>
+Merchants can now filter license keys and benefit grants by status (granted, revoked, disabled, pending) directly from the benefit detail page. The license key status filter is also exposed via the API. Finding revoked or pending entitlements across large customer bases is now a single dropdown click instead of scrolling pages of results.
+![](https://mintcdn.com/polar/tELcn60QeU54jL3T/assets/changelog/2026-04-22/license-keys-filter.png?fit=max&auto=format&n=tELcn60QeU54jL3T&q=85&s=a2f7a6bc6f04f8403b78ba39797f6029)
+
+## Invoice Support for Arabic, Hebrew, and CJK <a id="invoice-support-for-arabic-hebrew-and-cjk"></a>
+Invoice PDFs now render Arabic, Hebrew, and CJK (Chinese, Japanese, Korean) glyphs correctly, with proper right-to-left shaping for Arabic and Hebrew. Merchants invoicing customers in these languages get professional, readable documents out of the box.
+
+## Expanded Currency Support <a id="expanded-currency-support"></a>
+Presentment currency coverage expanded by 80+ currencies, including EGP, KES, NGN, PKR, VND, UAH, and KZT. Merchants can now price products and display checkout in a much wider range of local currencies.
+
+## Smarter Regional Currency Formatting <a id="smarter-regional-currency-formatting"></a>
+Localized checkout now respects regional IETF subtags (e.g. `en-CA`, `en-AU`) while keeping the merchant’s chosen language. Currency symbols render as `CA$` or `A$` instead of a generic `$`, so buyers see the right currency framing for their region.
+
+## Meter Units <a id="meter-units"></a>
+Meters now support custom units with a value multiplier, so you can ingest raw counts (tokens, requests, bytes) and price in whatever unit makes sense for your customers (millions of tokens, GB, etc.). Configure the unit name and multiplier on each meter in the dashboard, and unit labels flow through to checkout, the customer portal, and invoices.
+![](https://mintcdn.com/polar/tELcn60QeU54jL3T/assets/changelog/2026-04-14/meter-units.png?fit=max&auto=format&n=tELcn60QeU54jL3T&q=85&s=46fb388823350a13fa7ad4696213644f)
+
+## Self-Service Payout Account Management <a id="self-service-payout-account-management"></a>
+Merchants can now create, switch between, and delete payout accounts directly from the Finance page. A new Manage modal lists every account on the user, lets you set the active one for the organization, and blocks deletion when an account still holds a balance or is linked to an organization. Useful for moving payouts to a new bank entity without contacting support.
+
+## Customers Can Update Their Email Address <a id="customers-can-update-their-email-address"></a>
+Customers can now change the email address on their account directly from the customer portal, with a verification step on the new address. No more support tickets to fix a typo or move billing to a new mailbox.
+
+## Cost Insights: Customer Ranking and Variance Detection <a id="cost-insights-customer-ranking-and-variance-detection"></a>
+Cost Insights now ranks customers by total cost so you can see which accounts are driving the bill, and a new variance API surfaces cost anomalies (sudden spikes or drops) on individual events. Cost values also render correctly on the leaf event detail page. An enhancement to the Cost Insights feature shipped last October.
+
+## Customizable Dashboard Home Charts <a id="customizable-dashboard-home-charts"></a>
+The dashboard home page now lets merchants choose which metrics they see on the overview chart and persist their selection. Tailor the first thing you see when you log in to whatever moves the business for you.
+![](https://mintcdn.com/polar/tELcn60QeU54jL3T/assets/changelog/2026-03-31/customizable-dashboard-charts.png?fit=max&auto=format&n=tELcn60QeU54jL3T&q=85&s=62fdc2edb52fe7fa7a5892566bb7a1ec)
+
+## Schedule Subscription Updates for Next Cycle <a id="schedule-subscription-updates-for-next-cycle"></a>
+Subscription changes (product swaps, price updates, seat changes) can now be scheduled to apply at the next billing cycle instead of taking effect immediately. The API exposes a new `next_period` proration behavior, and pending updates are returned on subscription objects and webhooks so external systems stay in sync.
+
+## Tax-Inclusive Pricing <a id="tax-inclusive-pricing"></a>
+Merchants can now set a default tax behavior on their organization and price products with tax included in the displayed amount. Useful for regions and product categories where buyers expect to see the all-in price up front.
+
+## Renewal and Trial Conversion Reminders <a id="renewal-and-trial-conversion-reminders"></a>
+Customers on yearly or longer billing cycles now get an automatic reminder seven days before renewal. Trial subscribers get a heads-up three days before their trial ends (or one day for very short trials). Both reminders are toggleable per organization, helping reduce involuntary churn and surprise charges.
+
+## GDPR Customer Data Export <a id="gdpr-customer-data-export"></a>
+A new Privacy section in the customer portal lets buyers download a complete JSON export of their personal data, subscriptions, orders, and benefit grants in one click. Helps merchants satisfy data portability obligations without manual exports.
+
+## Cancellation Reason Drill-Down <a id="cancellation-reason-drill-down"></a>
+Cancellation charts in the metrics dashboard are now interactive. Clicking on any reason or time bucket opens a detail modal showing the underlying subscriptions, customer comments, and dates. Merchants can finally connect a spike on the chart to the actual customers behind it.
+
+## Korean Checkout <a id="korean-checkout"></a>
+Checkout is now translated into Korean. Merchants selling to Korean buyers get a native buying experience, with product details, payment fields, and order summary all rendering in Korean.
+
+## Multi-Currency Fixed Discounts <a id="multi-currency-fixed-discounts"></a>
+Fixed-amount discounts can now hold separate amounts per currency, matching the multi-currency pricing model that shipped in February. Run a $10 / 10 EUR / 10 GBP coupon as a single discount instead of juggling three.
+
+## Multi-Currency Product Pricing <a id="multi-currency-product-pricing"></a>
+Merchants can now create products with prices in multiple currencies side by side. Set a USD price, an EUR price, a GBP price, and more on the same product, and customers see the right currency at checkout based on their region. A new default presentment currency setting at the organization level keeps things consistent across the dashboard.
+
+## Italian and Portuguese Checkout <a id="italian-and-portuguese-checkout"></a>
+Checkout, customer portal, and emails are now fully translated into Italian and Portuguese. Customers in Italy, Portugal, and Brazil get a native experience end to end, with currency formatting that matches their region.
+
+## Feature Flag Benefit <a id="feature-flag-benefit"></a>
+A new Feature Flag benefit type is available for SaaS merchants. Grant it to customers when they should unlock something in your product, then check entitlements through the Polar API or webhooks. JSON metadata stays invisible to the customer, keeping the experience clean for pure software subscriptions.
+
+## Faster Wallet and Card Checkout <a id="faster-wallet-and-card-checkout"></a>
+When mobile wallets are available, they now appear at the top of the payment list instead of buried under the card form. The cardholder name field is hidden when paying with a wallet, since the name is pulled from the wallet token automatically. Fewer clicks, fewer fields, faster checkout.
+
+## Team Ownership Transfer <a id="team-ownership-transfer"></a>
+Team owners can now hand the owner role to another member directly from the customer portal, and admins can transfer ownership through the API. The previous owner is automatically demoted to billing manager so there is always exactly one owner.
+
+## Seat Limits at Checkout <a id="seat-limits-at-checkout"></a>
+Seat-based products now support `min_seats` and `max_seats` on the checkout. Lock customers to a minimum team size for plans that require it, or cap the upper bound for tiered packages, all enforced at the buying step.
+
+## Name Your Webhook Endpoints <a id="name-your-webhook-endpoints"></a>
+Webhook endpoints can now have a friendly name like “Production Events” or “Analytics Pipeline”. Names show up as the primary label in the dashboard, with the URL as secondary text, so managing more than a couple of endpoints stops feeling like reading a list of URLs.
+
+## Return URL on Static Checkout Links <a id="return-url-on-static-checkout-links"></a>
+Static checkout links created from the dashboard now support a custom return URL, matching what was already possible through the API. Send buyers back to a thank-you page, an upsell, or a specific app screen after they complete a purchase, no API call required.
+
+## Team Member Management (B2B) <a id="team-member-management-b2b"></a>
+Complete team member management system for B2B customers:
+
+- Owner and billing managers can add/remove team members
+- Role-based access control (owner, billing\_manager, member)
+- Member-specific benefit grants and portal access
+- Team portal page with member list and management
+- Member sessions (`polar_mst_`) preserve identity and permissions
+- Members tab on customer detail pages
+Perfect for B2B customers managing team access and permissions.
+
+### Explicit Currency Display <a id="explicit-currency-display"></a>
+Currency symbols now show explicitly (e.g., `USD 123.45`) instead of just `$123.45` to prevent confusion for non-US dollar users.
+
+## Event & Metering Enhancements <a id="event-&-metering-enhancements"></a>
+
+### Member-Level Event Attribution <a id="member-level-event-attribution"></a>
+Events now support member tracking:
+
+- `member_id` and `external_member_id` fields
+- Member validation during event ingestion
+- B2B usage tracking at member level
+
+### Timezone Handling <a id="timezone-handling"></a>
+Fixed timezone issues in meter quantities endpoint:
+
+- Added `timezone` parameter
+- Set database session timezone properly
+- Correct date grouping for non-UTC users
+
+## Customer Portal Enhancements <a id="customer-portal-enhancements"></a>
+
+### Benefit Grants UI <a id="benefit-grants-ui"></a>
+
+- Complex benefit grants list with search and pagination
+- Better display for benefit details
+- Improved OAuth benefit grant buttons
+
+### Payment Retry Fixes <a id="payment-retry-fixes"></a>
+
+- 3DS modal display (popup instead of redirect)
+- Retry persistence after 3DS cancellation
+- Proper dunning management on manual retries
+
+## Discount Management <a id="discount-management"></a>
+
+### Redemption Count Optimization <a id="redemption-count-optimization"></a>
+
+- Added `redemptions_count` column to discounts table
+
+## System Events for Subscriptions <a id="system-events-for-subscriptions"></a>
+Expanded system events to provide detailed subscription lifecycle tracking:
+
+- **Subscription cycled** - when billing periods roll over
+- **Subscription canceled** - when subscriptions are canceled
+- **Subscription past due** - when payment fails (separate from permanent revocation)
+- All events include product IDs and relevant metadata
+- Perfect for analytics and building custom workflows
+
+## iOS Widget <a id="ios-widget"></a>
+New iOS home screen and lock screen widget:
+
+- Real-time revenue display
+- Support for dark and light mode
+- Multiple widget sizes
+- Quick glance at your sales without opening the app
+Built with `@bacons/apple-targets` for native iOS integration.
+
+## Product Management Improvements <a id="product-management-improvements"></a>
+Major UX improvements for managing products:
+
+### Sorting & Filtering <a id="sorting-&-filtering"></a>
+
+- Sort products by name, creation date, update date, and end date
+- Custom pagination size (20, 50, 100 items per page)
+- Product rows are clickable links for cmd+click support
+
+### Editing Experience <a id="editing-experience"></a>
+
+- Unsaved changes alert prevents accidental data loss
+- Update button at top right for easier access
+- Auto-save for most settings
+- Fixed empty state flashing when sorting/filtering
+
+### File Management <a id="file-management"></a>
+
+- Client-side pagination for downloadable benefit files (10 per page)
+- Better file upload error messages
+- Fixed React state issues in benefit forms
+
+### Product Duplication <a id="product-duplication"></a>
+
+- Re-uploads images when duplicating to prevent shared references
+- Deleting an image from a duplicate no longer affects the original
+
+## Search Improvements <a id="search-improvements"></a>
+Significant search infrastructure updates:
+
+- Search vectors for full-text search
+- Union queries for better performance
+- PostgreSQL text search capabilities
+
+## Member Management <a id="member-management"></a>
+Enhanced member endpoint functionality:
+
+- Added `member_id` to relevant API endpoints
+- Improved B2B customer management
+
+## Mobile App Improvements <a id="mobile-app-improvements"></a>
+
+### iOS Updates <a id="ios-updates"></a>
+
+- iOS widget for home and lock screen
+- App rating prompts at appropriate times
+- Login screen animations (fade in, Ken Burns effect)
+- Fixed multi-account crash on settings
+- Fixed scroll issues with many organizations
+- Version bumped to 1.1.0
+
+### Android Support <a id="android-support"></a>
+
+- Full Android build support
+- App store ready for both platforms
+- Consistent design system across iOS and Android
+
+## Customer Meter Enhancements <a id="customer-meter-enhancements"></a>
+Significant improvements to customer meter calculation:
+
+- Speed improvements with optimized queries (avoided cartesian joins)
+- Better activation logic for meters with events
+- Fixed organization ID tracking
+- Increased lock time to 30s for slow queries
+- Debug information in window event spans
+- Proper external customer ID handling
+
+## Webhook Management <a id="webhook-management"></a>
+Better webhook health tracking:
+
+- Discord rate limit logging
+- Missing event types added to schema
+- Improved error handling
+- Repository-based webhook service
+
+## Checkout Links <a id="checkout-links"></a>
+
+- Added checkout links to mobile app
+- Better link management
+- Share and track checkout performance on mobile
+
+## OAuth2 Improvements <a id="oauth2-improvements"></a>
+
+- First-party clients auto-save grants
+- No authorization prompt for trusted apps
+- Better user experience for internal tools
+
+## Bug Fixes <a id="bug-fixes"></a>
+
+- Fixed undefined organization in dashboard sidebar
+- Fixed customer meter updates for soft-deleted customers
+- Fixed seat and trial end updates for seat-based products
+- Fixed tax calculation error handling
+- Fixed product empty state flashing
+- Fixed notifications on iOS simulator
+- Fixed Switch rendering on Android
+- Fixed Polar logo not linking to home
+- Fixed image duplication on product creation
+- Handle null Stripe refund reasons
+- Fixed subscription fields in system events
+
+## Dispute & Chargeback Management <a id="dispute-&-chargeback-management"></a>
+Complete dispute tracking and prevention system:
+
+- Dispute model to track chargebacks from Stripe
+- Chargeback Stop integration for rapid dispute resolution (RDR)
+- Auto-refund on RDR disputes to prevent chargebacks
+- Link refunds to disputes for better tracking
+- Improved dispute event handling from Stripe webhooks
+Helps reduce chargeback fees and protect your account standing.
+
+## Metrics API <a id="metrics-api"></a>
+New metrics filtering system:
+
+- `metrics` query parameter to filter specific metrics
+- Removed deprecated `focus_metrics` parameter
+- Better performance by only calculating requested metrics
+
+## iOS App Updates <a id="ios-app-updates"></a>
+
+- App rating prompts at appropriate times
+- iOS upsell banner on homepage
+- Animations on login screen (fade in, Ken Burns effect, staggered elements)
+- Fixed multi-account crash on settings screen
+- Fixed onboarding redirect after org creation
+- Fixed scroll issue with many orgs
+- Version bumped to 1.1.0
+
+## Mobile App (Android) <a id="mobile-app-android"></a>
+Added Android support:
+
+- Android targets in build scripts
+- App store ready for both iOS and Android
+
+## Email Improvements <a id="email-improvements"></a>
+
+- Updated Polar logo in all emails
+- Better email DNS validation
+- Fixed invalid email domain issues
+
+## Worker Queue Management <a id="worker-queue-management"></a>
+Better task prioritization:
+
+- Low, medium, and high priority queues
+- Separate workers for different priorities
+- Schedule tasks moved to high priority worker
+
+## Downloads Page <a id="downloads-page"></a>
+New dedicated downloads page at polar.sh/downloads for easy access to desktop and mobile apps.
+
+## Customer Balance Refunds <a id="customer-balance-refunds"></a>
+
+- Handle refunds on orders with customer balance applied
+- Proper balance credit restoration
+- Block refunds on specific orders via API flag
+
+## Worker Priority Queues <a id="worker-priority-queues"></a>
+Introduced task prioritization system:
+
+- Low priority queue for background tasks
+- Medium priority queue for standard tasks
+- High priority queue for time-sensitive operations
+- Separate workers consuming from each queue
+Ensures critical tasks get processed first.
+
+## Rate Limiting <a id="rate-limiting"></a>
+
+- New restricted rate limit group for abusive patterns
+- Better rate limit handling across endpoints
+
+## Email Validation <a id="email-validation"></a>
+Added DNS validation for email addresses across checkout, customer creation, and user management to prevent typos and invalid domains.
+
+## Event Query Optimization <a id="event-query-optimization"></a>
+Massive performance improvements:
+
+- Removed unnecessary ordering from event queries (3x faster)
+- Better customer latest event queries
+- New indexes on events table
+- Optimized IN queries for customer meters
+
+## Mobile App Improvements <a id="mobile-app-improvements-2"></a>
+
+- Account deletion functionality
+- Proper logout and login flow fixes
+- Better error handling
+- Login screen animations with Ken Burns effect
+
+## Bug Fixes <a id="bug-fixes-2"></a>
+
+- Fixed settings scroll with many organizations
+- Fixed app onboarding redirect
+- Fixed organization service name in Logfire
+- Fixed customer meter organization ID tracking
+- Fixed bitwise SQL operator parentheses
+
+## Customer Balance <a id="customer-balance"></a>
+Customer balance system built on top of wallet infrastructure:
+
+- Track customer credit balances
+- Apply balances automatically to invoices
+- API support for balance management
+- Foundation for store credit and refund credits
+
+## Members API <a id="members-api"></a>
+New members management system for B2B customers:
+
+- GET `/v1/members` endpoint with pagination
+- Filter members by customer ID
+- Auto-create owner member when customer is created
+- Override owner member details via API
+- Members included in customer endpoints
+- Proper organization scoping and access control
+Perfect for managing team members across B2B customer accounts.
+
+## Sign in with Apple <a id="sign-in-with-apple"></a>
+Added Apple OAuth for authentication:
+
+- Apple OAuth integration
+
+## Ad-hoc Checkout Pricing <a id="ad-hoc-checkout-pricing"></a>
+Create checkouts with dynamic pricing that override catalog prices:
+
+- Useful for custom deals, usage-based pricing, or testing
+- Supports all price types (fixed, free, custom)
+- Full API and SDK support
+[Read more](/docs/features/checkout/session#ad-hoc-prices)
+
+## Churn Rate <a id="churn-rate"></a>
+New churn rate metric on analytics dashboard:
+
+- Track subscription cancellations over time
+- Understand retention patterns
+- Available on homepage and customers page
+
+## Event Labels <a id="event-labels"></a>
+Events now have customizable labels:
+
+- System events get readable labels automatically
+- User events can have custom labels
+- Labels shown throughout events UI
+- Edit labels via event type settings
+Makes events more readable and meaningful for your team.
+
+## Spans View <a id="spans-view"></a>
+New spans interface for hierarchical event tracking (hidden for now):
+
+- List and detail views for event spans
+- Charts and sparklines for visualization
+- Time-series data with proper timezone handling
+- Cost aggregation across event hierarchies
+
+## Metrics Performance <a id="metrics-performance"></a>
+Significant performance improvements for analytics:
+
+- Optimized metrics queries with window functions
+- Better date range bounds handling
+- Indexes on subscription date columns
+- Cumulative revenue includes full history
+- Fixed timezone and interval issues
+
+## Invoice Numbering <a id="invoice-numbering"></a>
+Changed default invoice numbering to per-customer (was organization-wide):
+
+- Each customer starts invoice numbering at 1
+- Hides sales volume from individual customers
+- Can still switch to organization-wide in settings
+
+## Tax & Billing <a id="tax-&-billing"></a>
+
+- Show taxable amount after discount in checkout
+- Fixed tax ID formatting (was showing raw strings)
+- Fixed Stripe coupon name length validation
+- Fixed conflicting invoice numbering issues
+
+## Checkout Improvements <a id="checkout-improvements"></a>
+
+- Persist business name across checkouts
+- Hide cookie consent banner when logging in via app
+- Fixed expired checkout intent handling
+
+## Bug Fixes <a id="bug-fixes-3"></a>
+
+- Fixed 404 after deleting customers, benefits, or checkout links
+- Fixed product price configurator validation
+- Fixed custom field number constraint validation
+- Fixed benefit capitalization in customer portal
+- Fixed organization cache after profile picture update
+- Fixed social link parsing
+
+## Mobile App <a id="mobile-app"></a>
+
+- Continue with Apple support
+- Disabled tablet support (phone-only for now)
+- Fixed EAS build configuration
+- Removed demo mode
+- Better workspace integration
+
+## Trial Abuse Prevention <a id="trial-abuse-prevention"></a>
+Prevent customers from redeeming multiple trials with email aliases or different payment methods:
+
+- Email normalization strips `+aliases` to detect duplicates
+- Payment method fingerprinting tracks card usage
+- Enable via Settings → Subscription → “Prevent trial abuse”
+- Blocked customers see error and can still subscribe without trial
+- Checkout parameter `allow_trial` to force disable trials
+Perfect for controlling trial costs while still allowing new customers to subscribe.
+
+## Event Types & Aggregation <a id="event-types-&-aggregation"></a>
+New event types system for better organization and analytics:
+
+- Event types automatically created for events with the same name
+- Custom display names for better readability
+- Statistics endpoint for event aggregation
+- Event closure tables for efficient hierarchy queries
+
+## Mobile App (Beta) <a id="mobile-app-beta"></a>
+Polar mobile app added to the monorepo:
+
+- React Native implementation with Expo
+- Expo workflow for development and builds
+- Shared workspace with web dashboard
+- Foundation for mobile-first experiences
+
+## Webhook Events <a id="webhook-events"></a>
+Skipped events now properly tracked:
+
+- Events skipped when endpoint disabled no longer count as failures
+- Prevents false positives in health checks
+- Better webhook reliability metrics
+
+## File Uploads <a id="file-uploads"></a>
+Large file upload support:
+
+- Handles files larger than memory limits
+- Multipart upload handling
+- SHA256 validation per part
+- Better progress tracking
+
+## Subscription Management <a id="subscription-management"></a>
+
+### Billing Period Control <a id="billing-period-control"></a>
+New API to change current billing period end date:
+
+- Useful for custom billing arrangements
+- Prorations calculated automatically
+- Prevented on already-cancelled subscriptions
+
+### Payout Improvements <a id="payout-improvements"></a>
+
+- Increased minimum payout amounts for certain currencies
+- Better error logging for Stripe payout failures
+
+## UI & UX <a id="ui-&-ux"></a>
+
+### Analytics Improvements <a id="analytics-improvements"></a>
+
+- Fixed timezone issues with date range selection
+- Better interval formatting in legends
+- Improved preset intervals (“this year”, “last year”)
+- Consistent date handling across dashboard
+
+### Customer Portal <a id="customer-portal"></a>
+
+- Fixed overflowing invoice action buttons
+- Improved mobile experience
+
+### Settings <a id="settings"></a>
+
+- Auto-prefix social media URLs
+- Removed seat-based billing toggle (now standard)
+
+## Bug Fixes <a id="bug-fixes-4"></a>
+
+- Fixed `allow_trial` parameter handling
+- Fixed dark mode colors across dashboard
+- Fixed tax rate limiting in sandbox environment
+- Fixed Stripe trial redemption error handling
+- Fixed member invitation dialog Enter key submission
+- Fixed large file upload memory issues
+- Fixed metrics organization filtering
+
+## Hierarchical Events & Spans <a id="hierarchical-events-&-spans"></a>
+Events can now be organized hierarchically with parent-child relationships, perfect for tracking complex workflows:
+
+- Create event spans with `parent_id` reference
+- Use `external_id` as idempotency key to prevent duplicate events
+- View nested events in the dashboard
+- Navigate event hierarchies with dedicated event detail pages
+- Query transitive closure for efficient sub-hierarchy analysis
+This enables use cases like tracking LLM requests with multiple steps, or multi-phase order fulfillment workflows.
+
+## Master-Detail Layout <a id="master-detail-layout"></a>
+New master-detail layout pattern across the dashboard:
+
+- List view on the left, detail view on the right
+- Proper nested routing for direct linking
+- Better navigation and state management
+- Improved querystring handling
+Applied to customers, subscriptions, events, and more.
+
+## Improved Date Range Picker <a id="improved-date-range-picker"></a>
+Better date range selection throughout analytics:
+
+- Fixed “this year” and “last year” presets
+- Smart interval selection based on date range
+- Consistent behavior across all views
+- Better timezone handling
+
+## Settings Auto-Save <a id="settings-auto-save"></a>
+Settings now auto-save as you type instead of requiring manual save button clicks. Includes proper debouncing and error handling for a smoother experience.
+
+## Customer Management Enhancements <a id="customer-management-enhancements"></a>
+
+### Product Subscription View <a id="product-subscription-view"></a>
+Product overview now shows active subscriptions table, making it easier to see who’s using each product.
+
+### Customer Filtering <a id="customer-filtering"></a>
+Filter subscriptions by cancellation status - find subscriptions that will cancel at period end.
+
+### Benefit Grants <a id="benefit-grants"></a>
+Added direct links to customers and subscriptions from benefit grants overview for easier navigation.
+
+## Account Management <a id="account-management"></a>
+
+- Email notifications when unlinking accounts from organizations
+- Fixed OAuth account disconnection for users with multiple accounts on the same platform
+
+## Bug Fixes <a id="bug-fixes-5"></a>
+
+- Fixed customer update trying to set email to None when explicitly provided
+- Fixed payment method handling when soft-deleted methods are updated from Stripe
+- Added maximum length validation to customer names
+- Fixed customer portal theming
+- Fixed subscription double cycling with proper locking mechanisms
+- Fixed Mintlify docs CSP configuration
+
+## Cost Insights <a id="cost-insights"></a>
+We’ve launched Cost Insights - a powerful way to track and analyze costs associated with usage. Now you can:
+
+- Track costs per event with sub-cent precision
+- View cost analytics across your dashboard
+- See cost breakdowns by customer and product
+- Monitor cost trends with dedicated charts
+Perfect for understanding unit economics and profitability of your usage-based offerings.
+[Read more](/docs/features/cost-insights/introduction)
+
+## Webhook Management <a id="webhook-management-2"></a>
+
+### Auto-Disable Failing Webhooks <a id="auto-disable-failing-webhooks"></a>
+Webhooks that continuously fail (10+ consecutive failures by default) are now automatically disabled to save resources. You can manually re-enable them from the dashboard once the issue is fixed.
+
+### Email Notifications for Webhook Failures <a id="email-notifications-for-webhook-failures"></a>
+When webhooks are automatically disabled due to continuous failures, all organization members receive an email notification with details and steps to re-enable.
+
+## Benefit Revocation Grace Period <a id="benefit-revocation-grace-period"></a>
+Configure a grace period for benefit revocation when subscription payments fail. Instead of immediately revoking benefits, you can now give customers time to resolve payment issues:
+
+- Immediate revocation (default)
+- Grace period matching payment retry window
+This applies to both regular benefits and customer seat benefits.
+
+## Customer Portal Enhancements <a id="customer-portal-enhancements-2"></a>
+
+### Upcoming Charge Display <a id="upcoming-charge-display"></a>
+Subscription detail pages now show the upcoming charge amount and date, including:
+
+- Trial end dates with first charge amount
+- Next billing cycle charges for active subscriptions
+- Automatic updates when subscriptions change
+
+### Usage & Metering View <a id="usage-&-metering-view"></a>
+Improved the customer usage view:
+
+- Respect archived meters - they no longer appear in usage tracking
+- Better empty states for customers with granted credits
+- Create customer meters automatically when meter credits are granted
+
+### Navigation & UX Improvements <a id="navigation-&-ux-improvements"></a>
+
+- Fixed navigation highlighting on mobile
+- Better handling of expired login codes
+- Removed unnecessary scrolling
+- Can’t switch plans during trial period (not supported yet)
+
+## Seat Management Updates <a id="seat-management-updates"></a>
+
+- API support for assigning seats programmatically
+- $0/seat pricing now allowed for seat-based tiers
+- Fixed eager loading issues with customer seats
+- Better webhooks for customer seat events
+
+## Invoice Numbering <a id="invoice-numbering-2"></a>
+Two invoice numbering modes:
+
+- **Organization-wide** (default) - Sequential across all customers
+- **Per-customer** - Each customer has independent invoice numbering starting at 1
+Useful when you want to hide sales volume from customers.
+
+## System Events <a id="system-events"></a>
+New system events automatically created for:
+
+- Orders paid
+- Orders refunded
+- Customer creation
+- Customer updates
+These events are available in the events explorer with cost tracking where applicable.
+
+## Discount Management <a id="discount-management-2"></a>
+Improved discount code selection with a searchable combobox instead of a dropdown, making it easier to find specific codes.
+
+## Bug Fixes <a id="bug-fixes-6"></a>
+
+- Fixed customer meter matching to include external customer IDs
+- Fixed Indian GST tax validation
+- Fixed subscription dunning process when payment is deleted
+- Fixed order confirmation emails for orders without products
+
+## Seat-Based Pricing for One-Time Products <a id="seat-based-pricing-for-one-time-products"></a>
+You can now offer seat-based pricing for one-time purchases, not just subscriptions. Customers can select the number of seats during checkout, and you can manage seats for one-time orders through both the dashboard and API.
+This extends our seat management capabilities to all product types, giving you more flexibility in how you price and package your offerings.
+
+## Ability to Change Subscription Seats <a id="ability-to-change-subscription-seats"></a>
+Customers can now change the number of seats on their active subscriptions directly from the Customer Portal. The changes are prorated automatically, making it easy for teams to scale up or down as needed.
+
+## Flexible Subscription Intervals <a id="flexible-subscription-intervals"></a>
+We’ve added support for flexible subscription intervals beyond monthly and yearly. You can now create subscriptions with custom billing periods:
+
+- Daily subscriptions
+- Weekly subscriptions
+- Custom intervals (e.g., every 2 weeks, every 3 months)
+Configure the interval count when creating or updating subscription products through both the dashboard and API.
+
+## Subscription Creation API <a id="subscription-creation-api"></a>
+We’ve launched a new API endpoint to create subscriptions programmatically. This enables you to set up subscriptions directly without requiring customers to go through the checkout flow.
+[Read more](/docs/api-reference/current/subscriptions/create-subscription)
+
+## Enhanced Email Confirmations <a id="enhanced-email-confirmations"></a>
+Order confirmation emails now include:
+
+- **Invoice PDFs attached** - Invoices are automatically generated and attached to confirmation emails for one-time purchases
+- **Order details** - Complete breakdown of what was purchased
+- **Benefits list** - Clear view of all benefits the customer will receive
+
+## Customer Portal Improvements <a id="customer-portal-improvements"></a>
+
+### Seat Management <a id="seat-management"></a>
+Customers with seat-based subscriptions can now:
+
+- View all active seats
+- Add or remove seats (with automatic proration)
+- Manage team members directly from the portal
+
+### URL Encoding Fix <a id="url-encoding-fix"></a>
+Fixed an issue where email addresses with special characters (like `+` signs in email aliases) weren’t properly encoded in customer portal links, causing the wrong email to be pre-filled.
+
+## Events & Metering <a id="events-&-metering"></a>
+
+### Cost Tracking <a id="cost-tracking"></a>
+Events can now include cost metadata, enabling you to track costs associated with usage. Costs are displayed throughout the events explorer and analytics.
+
+### Event Explorer Enhancements <a id="event-explorer-enhancements"></a>
+
+- Metadata filtering - Search and filter events by metadata fields
+- Customer filtering - Filter events by specific customers
+- Query search - Full-text search across event data
+- Improved event cards with better timestamps and cost visualization
+
+## Order Export <a id="order-export"></a>
+You can now export orders to CSV directly from the dashboard. Filter by product and the export will respect your current filters, making it easy to analyze sales data.
+
+## OAuth2 Flow Improvements <a id="oauth2-flow-improvements"></a>
+
+- If no scope is passed in the authorize request, the client’s default scope is now used automatically
+- Improved organization selector UI in the OAuth2 authorization flow
+
+## Checkout Improvements <a id="checkout-improvements-2"></a>
+
+- Fixed seat selector visibility on mobile devices
+- Server-side prefilling of checkout link query parameters
+- Improved discount code validation flow
+
+## Statement Descriptor Enhancement <a id="statement-descriptor-enhancement"></a>
+First payments after a trial period now include “TRIAL OVER” in the statement descriptor, making it clearer to customers why they’re being charged.
+
+## Bug Fixes <a id="bug-fixes-7"></a>
+
+- Fixed customer state API for trialing subscriptions
+- Fixed broken customer links in events explorer
+- Fixed discount duration calculation for very long durations (capped at 999 months)
+
+## Ability to update subscription to an updated price of the product <a id="ability-to-update-subscription-to-an-updated-price-of-the-product"></a>
+Merchants can now [update existing subscriptions](https://polar.sh/docs/api-reference/current/subscriptions/update-subscription#subscriptionupdateproduct) from archived pricing schemes to current ones within the same product.
+
+- Enables migration from grandfathered pricing to current pricing schemes
+- Prorations calculated using active subscription prices
+- In the dashboard, a small badge **Upgrade pricing** will indicate that you can update to the same product, but with the new pricing scheme.
+![](https://mintcdn.com/polar/P14Bx1Nt4rA16sHk/assets/changelog/2025-10-17/update-subscription.png?fit=max&auto=format&n=P14Bx1Nt4rA16sHk&q=85&s=84b0f80f4c5d6c6ede3fb478d93febb9)
+
+## New IP ranges <a id="new-ip-ranges"></a>
+From **October 27th, 2025**, [new IP ranges](https://polar.sh/docs/integrate/webhooks/delivery#ip-allowlist) will be added.
+
+## Improved Subscription Cancellation Flow <a id="improved-subscription-cancellation-flow"></a>
+[Benefits](https://polar.sh/docs/features/benefits/introduction) attached to the subscription [are now automatically revoked](https://github.com/polarsource/polar/pull/7271) when the subscription is canceled.
+
+## Ability to specify External ID <a id="ability-to-specify-external-id"></a>
+[External ID can now be specified](https://github.com/polarsource/polar/pull/7275) during creation of a customer via the dashboard.
+![](https://mintcdn.com/polar/P14Bx1Nt4rA16sHk/assets/changelog/2025-10-17/create-customer.png?fit=max&auto=format&n=P14Bx1Nt4rA16sHk&q=85&s=4f96d098affca55b7140c26196e16852)
+
+## Ability to set Return URL for Checkouts and Customer Portal <a id="ability-to-set-return-url-for-checkouts-and-customer-portal"></a>
+A Return URL can now be set while generating a [checkout session](https://polar.sh/docs/api-reference/current/checkouts/create-checkout-session#body-return-url-one-of-0) or a [customer portal session](https://polar.sh/docs/api-reference/current/customer-sessions/create-customer-session#body-one-of-0-return-url-one-of-0). This allows you to preserve the context for the end users who visit either if they wish to go back to the application.
+
+## Ability to search Customers via their External ID <a id="ability-to-search-customers-via-their-external-id"></a>
+The [List Customers API](https://polar.sh/docs/api-reference/current/customers/list-customers) now accepts Customer’s External ID [in the **query** parameter](https://polar.sh/docs/api-reference/current/customers/list-customers#parameter-one-of-0).
+
+## Ability to disable automatic customer emails <a id="ability-to-disable-automatic-customer-emails"></a>
+Via the organization settings, you can now disable the emails we automatically send to customers on certain events. This gives you the ability to own the communications with the customers.
+![](https://mintcdn.com/polar/P14Bx1Nt4rA16sHk/assets/changelog/2025-10-17/email-settings.png?fit=max&auto=format&n=P14Bx1Nt4rA16sHk&q=85&s=d64d9fd9fa62439c370ca5a39a62a47a)
+
+## Launched In-Product Chat Support for Merchants <a id="launched-in-product-chat-support-for-merchants"></a>
+![](https://mintcdn.com/polar/BSq8s4sf_HNjO0FK/assets/changelog/2025-10-10/launched-merchant-support.jpg?fit=max&auto=format&n=BSq8s4sf_HNjO0FK&q=85&s=8d424a428d041a57cd35ea2e3128071f)
+We’re excited to introduce a chat widget to the Polar dashboard, making it easier than ever for merchants to get help directly within the product.
+
+## Improved Checkout Flow for Invalid Discount Code <a id="improved-checkout-flow-for-invalid-discount-code"></a>
+Previously, if you entered an invalid discount code during checkout, you couldn’t continue even after removing the code. Now, clearing the discount input lets you proceed smoothly with the checkout process.
+
+## Improved Customer Portal Rate Limits <a id="improved-customer-portal-rate-limits"></a>
+We’ve made several improvements to the Customer Portal to handle authentication rate limits more gracefully:
+
+- The portal now clearly shows 401 and 429 errors on the OTP (one-time password) page.
+- If you hit a 429 (too many requests), you’ll be redirected to a clear `/too-many-requests` page.
+
+## Launched Subscription Trials <a id="launched-subscription-trials"></a>
+You can now offer [trial periods](/docs/docs/features/trials) for new subscriptions! This highly requested feature allows you to let customers experience your product before their first payment is due. Trials can be configured in both the dashboard and API when creating or updating subscription products.
+
+## Always display taxes line item in the checkout <a id="always-display-taxes-line-item-in-the-checkout"></a>
+We’ve improved our checkout experience to always display taxes (vs lazy loading them on country selection), making charges more transparent for your customers regardless of whether taxes apply to their purchase.
+
+## Do not calculate taxes on free or zero-amount orders <a id="do-not-calculate-taxes-on-free-or-zero-amount-orders"></a>
+Orders with a zero amount (such as promotional products) will no longer have taxes calculated, resulting in a clearer and more accurate order summary for your customers.
+
+## Add confirmation modal for deleting discounts <a id="add-confirmation-modal-for-deleting-discounts"></a>
+When deleting a discount, you’ll now see a confirmation modal to help prevent accidental deletions and provide extra clarity on the impact of your actions.
+
+## Fix infinite rendering loop with date picker <a id="fix-infinite-rendering-loop-with-date-picker"></a>
+Resolved a bug where selecting dates in the date picker could cause an infinite rendering loop, improving reliability for date-related forms.
+
+## Require opt-in if you will be charged immediately <a id="require-opt-in-if-you-will-be-charged-immediately"></a>
+Users must now explicitly confirm immediate charges or credits when switching subscription intervals, with the UI providing clearer, contextual explanations of invoicing outcomes.
+
+## Check for `expires_at` when activating license keys <a id="check-for-expires_at-when-activating-license-keys"></a>
+License key activation now correctly checks the `expires_at` date, ensuring that only valid, non-expired license keys can be activated.
+
+## Fix customer state for trialing subscriptions <a id="fix-customer-state-for-trialing-subscriptions"></a>
+The [Customer State API](/docs/api-reference/current/customers/get-customer-state) now properly handles customers with `trialing` subscriptions, so your integrations and dashboards always show an accurate subscription status.
+
+## Improved preview of next invoice in Customer Portal <a id="improved-preview-of-next-invoice-in-customer-portal"></a>
+We’ve enhanced the Customer Portal to provide a clearer and more accurate preview of your next invoice. The overview now updates automatically after subscription changes, and you can preview upcoming charges with all relevant taxes and discounts included.
+
+## Cancellation metrics <a id="cancellation-metrics"></a>
+![](https://mintcdn.com/polar/KPDvrxuIefIR_xN_/assets/changelog/2025-09-22/cancellation-metrics-example.png?fit=max&auto=format&n=KPDvrxuIefIR_xN_&q=85&s=03281906e75a2f354a6636e54d226296)
+We’ve added detailed cancellation metrics, giving you clearer insights into subscription cancellations and their impact on your business performance.
+
+## Webhooks payload now includes timestamp <a id="webhooks-payload-now-includes-timestamp"></a>
+We’ve updated our webhooks server implementation to [include a timestamp in each payload](https://github.com/polarsource/polar/pull/6770), in line with the Standard Webhooks specification.
+This change ensures that every webhook payload contains precise event timing, making it easier to trace and debug webhook deliveries, and to meet integration requirements for external platforms.
+
+## Meter management improvements <a id="meter-management-improvements"></a>
+We’ve made it easier to manage your meters with new UI functionality for archiving and unarchiving meters directly from the dashboard.
+You can now archive meters that are no longer needed, which helps keep your meter list organized. Archived meters can be unarchived if you need to use them again. Note that meters cannot be archived if they are still attached to active products or referenced by active benefits.
+
+## Metrics accuracy improvements <a id="metrics-accuracy-improvements"></a>
+We’ve improved the accuracy of our metrics by excluding unpaid orders from all calculations. Previously, orders in pending status were included in metrics, which could lead to inflated numbers.
+Now, only successfully paid and refunded orders are included in metrics calculations, giving you a more accurate view of your actual business performance.
+
+## Enhanced customer email branding <a id="enhanced-customer-email-branding"></a>
+We’ve improved the branding of emails sent to your customers by using organization-specific ‘From’ and ‘Reply-to’ addresses.
+Customer emails now appear to come from your organization (e.g., “YourOrg (via Polar)”) with replies directed to your organization’s email address, providing a more professional and branded experience for your customers.
+
+## Update subscription discount <a id="update-subscription-discount"></a>
+We’ve added the ability to update the discount on a subscription. This allows you to add, remove, or change the discount applied to a subscription at any time.
+This feature is both available through the [API](/docs/api-reference/current/subscriptions/update-subscription) and the dashboard.
+
+## Payout Reverse Invoices <a id="payout-reverse-invoices"></a>
+We’ve added the ability to generate reverse invoices for payouts directly from the Payouts page. This feature allows you to easily create an invoice that details the sales made on your behalf, minus our fees.
+[Read more](/docs/features/finance/payouts#reverse-invoices)
+
+## Business Purchase Option on Checkout <a id="business-purchase-option-on-checkout"></a>
+We’ve added a new “I’m purchasing as a business” checkbox to the Checkout flow. When selected, customers are required to provide their business billing name and complete billing address.
+
+## Enhanced Attribution for Checkout Links <a id="enhanced-attribution-for-checkout-links"></a>
+We’ve added support for `reference_id` and UTM parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`) as query parameters for Checkout Links. These parameters are automatically stored in the Checkout metadata, allowing you to track the source of your traffic and conversions more effectively.
+[Read more](/docs/features/checkout/links#store-attribution-and-reference-metadata)
+
+## Checkouts and payments insights <a id="checkouts-and-payments-insights"></a>
+We’ve added a new **Checkouts** tab under the **Sales**, where you can review all the checkout sessions, successful or not. You can filter them by customer email, status, and product. You can also see the payment attempts for each checkout session, including the reason for any failed or declined payments.
+![](https://mintcdn.com/polar/fnujBPxaFvfkZfB0/assets/features/orders/checkout.light.png?fit=max&auto=format&n=fnujBPxaFvfkZfB0&q=85&s=4672cafc0b218d34a55c5cc006fdb153)
+![](https://mintcdn.com/polar/fnujBPxaFvfkZfB0/assets/features/orders/checkout.dark.png?fit=max&auto=format&n=fnujBPxaFvfkZfB0&q=85&s=d8ebc400902b1179700e7348745793e8)
+The payment attempts information is also available on each order.
+Besides, we’ve also added new analytics around checkouts: total number of checkouts, successful checkouts, and conversion rate.
+
+## Zapier integration officially launched <a id="zapier-integration-officially-launched"></a>
+We’re excited to announce the official launch of our [Zapier integration](https://zapier.com/apps/polar/integrations)! Get started now and connect Polar to 2,000+ other web services.
+
+> [!NOTE]
+> We’ve focused on **triggers** (webhooks) for now, so you can react to events in Polar and trigger actions in other apps.
+> Need to perform actions in Polar? Tell us about your use case [here](https://github.com/orgs/polarsource/discussions/new?category=integrations&labels=integrations%2Fzapier) and we’ll consider adding more actions in the future.
+
+## Customer State <a id="customer-state"></a>
+Maybe one of our neatest features to date! Customer State is a concept allowing you to query for the current state of a customer, including their **active subscriptions** and **granted [benefits](/docs/features/benefits/introduction)**, in a single [API call](/docs/api-reference/current/customers/get-customer-state-by-external-id) or single [webhook event](/docs/api-reference/current/customer_state_changed).
+Combined with the [External ID](/docs/features/customer-management#external-id) feature, you can get up-and-running in minutes.
+[Read more](/docs/integrate/customer-state)
+
+## Better Auth Plugin <a id="better-auth-plugin"></a>
+Integrating authentication and billing for your users has never been easier.
+![](https://mintcdn.com/polar/Ut0vPUvE1pIdMcH2/assets/changelog/2025-03-04/better_auth.jpeg?fit=max&auto=format&n=Ut0vPUvE1pIdMcH2&q=85&s=41206888e5c593cac95721d75ef3292c)
+[Better Auth](https://www.better-auth.com/) is an open source authentication framework for
+TypeScript that is quickly becoming a favorite amongst developers. Today, we’re
+thrilled to have shipped a Polar plugin for Better Auth - in collaboration with them.
+Checkout our [integration guide](/docs/integrate/sdk/adapters/better-auth).
+
+## Customer External ID <a id="customer-external-id"></a>
+We’ve added support for an `external_id` field on Customers. We believe this will greatly simplify the reconciliation process between your system and Polar.
+Previously, the recommended way to reconcile with your users was to use `metadata`. However, this was not always the most convenient method, especially if you needed to fetch a Customer from our API.
+With `external_id`, you can now fetch a Customer directly by their external ID through dedicated `GET`, `PATCH`, and `DELETE` endpoints. You don’t even need to store Polar’s internal ID in your system anymore! [Read more](/docs/features/customer-management#external-id)
+Of course, you can also directly preset `external_customer_id` when creating a Checkout Session, and it will automatically be set on the newly created Customer after a successful checkout. [Read more](/docs/features/checkout/session#external-customer-id)
+
+## Polar’s take on Product variants <a id="polar’s-take-on-product-variants"></a>
+We’ve released big changes to how we handle products and pricing, allowing us to support a unique approach to what the industry typically calls **variants** 🔥
+We believe having a single product with multiple pricing models and benefits adds unneccessary complexity to the user and to the API. Instead, we chose to treat everything as a product, giving you maximum flexibility about the pricing and benefits you want to offer.
+Thus, we introduce support for **multiple products** at checkout, allowing customers to switch between them before purchasing. Typically, you can offer a monthly and a yearly product, with specific pricing and benefits for each.
+![](https://mintcdn.com/polar/Ut0vPUvE1pIdMcH2/assets/features/checkout/session/checkout_multiple_products.light.png?fit=max&auto=format&n=Ut0vPUvE1pIdMcH2&q=85&s=36f88ae4e5e70735484c068f3605b713)
+![](https://mintcdn.com/polar/Ut0vPUvE1pIdMcH2/assets/features/checkout/session/checkout_multiple_products.dark.png?fit=max&auto=format&n=Ut0vPUvE1pIdMcH2&q=85&s=82f61a0c8e8108b64d214c223d9a0f67)
+This is available right now using the [Checkout Session API](/docs/features/checkout/session) and [Checkout Links](/docs/features/checkout/links).
+
+### Depreciations <a id="depreciations"></a>
+
+- Products can no longer have both a monthly and yearly pricing. Existing products still work, but you’ll see a warning like this when trying to edit their pricing:
+![](https://mintcdn.com/polar/Ut0vPUvE1pIdMcH2/assets/changelog/2025-02-19/deprecated_pricing.light.png?fit=max&auto=format&n=Ut0vPUvE1pIdMcH2&q=85&s=49934d3505bcdc38dbeafe43f9a72b58)
+![](https://mintcdn.com/polar/Ut0vPUvE1pIdMcH2/assets/changelog/2025-02-19/deprecated_pricing.dark.png?fit=max&auto=format&n=Ut0vPUvE1pIdMcH2&q=85&s=26006e80ef284cc79eb4bf7a434e166f)
+
+### API changes <a id="api-changes"></a>
+
+- The `product_id` and `product_price_id` fields are deprecated in the [Checkout Session API](/docs/api-reference/current/checkouts/create-checkout-session). You should now use the `products` field to specify the products you want to include in the checkout.
+- The `type` and `recurring_interval` fields on `ProductPrice` are deprecated. `recurring_interval` is now set directly on `Product`.

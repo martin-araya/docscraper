@@ -1,0 +1,32 @@
+
+# random(in:using:)
+
+Returns a random value within the specified range, using the given generator as a source for randomness.
+```swift
+static func random<T>(in range: ClosedRange<Self>, using generator: inout T) -> Self where T : RandomNumberGenerator
+```
+
+## Parameters
+
+The range in which to create a random value.
+The random number generator to use when creating the new random value.
+## Return Value
+
+A random value within the bounds of `range`.
+## Discussion
+
+Use this method to generate an integer within a specific range when you are using a custom random number generator. This example creates three new values in the range `1...100`.
+```swift
+for _ in 1...3 {
+    print(Int.random(in: 1...100, using: &myGenerator))
+}
+// Prints "7"
+// Prints "44"
+// Prints "21"
+```
+
+## Creating a Random Integer
+
+- [random(in:)](https://docs.swift.org/latest/documentation/swift/int/random(in:)-9mjpw)
+- [random(in:using:)](https://docs.swift.org/latest/documentation/swift/int/random(in:using:)-4lsb5)
+- [random(in:)](https://docs.swift.org/latest/documentation/swift/int/random(in:)-8zzqh)

@@ -1,0 +1,263 @@
+---
+title: Migrate from Stripe - Polar
+source_url: https://polar.sh/docs/migrate
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:44.736066Z'
+content_hash: b8e58170d8dce0bc852fb47b96b3aa187df819e3cc0a8dd2df588469a2606886
+breadcrumbs: []
+parent: null
+order: 17
+license: null
+---
+
+Migrate
+
+# Migrate from Stripe <a id="page-title"></a>
+
+Move your customers, products, subscriptions and saved cards from Stripe to Polar.
+Move your Stripe subscriptions to Polar without asking customers to enter their
+card again. Customers keep the period they already paid for, and Polar bills
+their next renewal.
+Moving from Lemon Squeezy? See [Migrate from Lemon Squeezy](/docs/migrate-lemon-squeezy).
+## Coding assistant prompt <a id="coding-assistant-prompt"></a>
+Optional. If you use a coding assistant that can inspect your repository, paste this prompt into it. It points the assistant at the `polar-migration` skill and asks for a migration plan before any code changes. Review that plan before asking it to implement anything. Never paste Stripe or Polar secrets into a conversation.
+Prompt
+
+```text
+Help me migrate this application from Stripe to Polar.
+
+Follow Polar's `polar-migration` skill. If it is not loaded in this session, read it here first, together with the migration plan it links to:
+https://raw.githubusercontent.com/polarsource/agent-toolkit/main/skills/polar-migration/SKILL.md
+https://raw.githubusercontent.com/polarsource/agent-toolkit/main/skills/polar-migration/references/migration-plan.md
+
+Also read https://polar.sh/docs/migrate. Follow the skill and the guide over what you remember about Polar.
+
+Start with the migration plan. Do not change code, create resources, cancel subscriptions or start a switch until I have reviewed and approved it. Never ask me to paste Stripe or Polar secrets into this chat.
+```
+
+## Before you begin <a id="before-you-begin"></a>
+You need an active Polar organization that is ready to sell, plus access to the
+Stripe account so you can create API keys. The mode of your Stripe key must
+match the Polar environment: live for production or test for sandbox.
+Stripe accounts in India can’t use the automated flow. If you run a Stripe
+Connect platform, only the subscriptions on your own Stripe account move.
+
+> [!NOTE]
+> Dashboard only. The migration tool isn’t available from the CLI or MCP server.
+It opens once your organization has finished onboarding, which means it’s
+approved or under review. Until then, **Settings → Migrations** shows **Finish
+onboarding before migrating.** Only Admins and the Owner can start a migration.
+
+## How coexistence works <a id="how-coexistence-works"></a>
+During the migration, your merchant app talks to both billing systems. New
+customers check out on Polar. Existing subscriptions keep renewing on Stripe
+until you switch them through Polar.
+Each subscription has one system responsible for its next renewal. New
+checkouts go to Polar. Stripe keeps renewing what it already has until you
+switch it.
+
+## Migration overview <a id="migration-overview"></a>
+Steps 1 and 6 happen in your application. Steps 2 to 5 happen in Polar under
+**Settings → Migrations**.
+
+1. **Move new sales to Polar:** every new customer checks out on Polar.
+2. **Connect your Stripe account:** Polar only reads your data, and cancels the subscriptions you switch.
+3. **Assess and import your catalog:** products, discounts and customers are created in Polar. Billing stays on Stripe.
+4. **Move saved cards:** Stripe copies your customers’ cards to Polar.
+5. **Switch billing to Polar:** the subscriptions you select stop renewing on Stripe and continue on Polar.
+6. **Reconcile and clean up:** check your application data, then remove the old Stripe code.
+
+## 1. Move new sales to Polar <a id="1-move-new-sales-to-polar"></a>
+Integrate the [Polar API](/docs/api-reference) and
+[webhooks](/docs/integrate/webhooks/endpoints) into your application. New checkouts
+create their orders and subscriptions in Polar. Existing Stripe subscriptions
+continue renewing in Stripe.
+
+| Customer type | Checkout | Next renewal |
+|---|---|---|
+| New signup | Polar | Polar |
+| Existing Stripe subscriber | Unchanged | Stripe |
+Set `external_customer_id` to your stable application customer ID when creating
+a checkout. Polar stores it as the customer’s `external_id`, making it easy to
+map your IDs to Polar once and look up the customer later. Keep Stripe IDs in
+your database while subscriptions still renew there.
+**Continue when:** You have tested a complete purchase.
+
+## 2. Connect your Stripe account <a id="2-connect-your-stripe-account"></a>
+Create a restricted API key in Stripe and add it to your migration in Polar.
+The Polar dashboard asks for the minimum permissions needed to read and migrate
+your billing data, then validates the account before continuing.
+Nothing has moved yet. Stripe still owns every existing subscription.
+**Continue when:** Polar shows the Stripe account as connected.
+
+## 3. Assess and import your catalog <a id="3-assess-and-import-your-catalog"></a>
+Polar assesses your recurring products, prices, customers, and subscriptions.
+You review what is ready and what needs attention, then import your selection.
+
+| After import | In Polar | Still renews in |
+|---|---|---|
+| Products and prices | Created | Not applicable |
+| Discounts | Created | Not applicable |
+| Customers | Created or reused | Not applicable |
+| Subscriptions you plan to switch | Not created yet | Stripe |
+| Unsupported subscriptions | Left alone | Stripe |
+Polar does not create Polar subscriptions or change Stripe billing at this
+stage. Leave unsupported subscriptions on Stripe until you resolve them or
+choose another path.
+**Continue when:** Your selection is imported, and you know which subscriptions
+stay on Stripe.
+
+## 4. Move saved cards <a id="4-move-saved-cards"></a>
+Follow the checklist in Polar to start an account-to-account copy in Stripe.
+Stripe sends saved card details directly to Polar’s payment processor. They
+never pass through your application or the migration interface.
+**Continue when:** Stripe has completed the card copy.
+Sandbox can verify application behavior, but real card copies require live
+Stripe accounts. See **Saved card transfer** under
+[Migration details](#migration-details) for timing and the `migreq_…` ID.
+
+## 5. Switch billing to Polar <a id="5-switch-billing-to-polar"></a>
+
+> [!NOTE]
+> Switching can’t be undone. Review your selection before you confirm it, and prepare Stripe and your systems as described in 
+> [Communications during the switch](#communications-during-the-switch)
+> .
+Polar rechecks each selected subscription, prepares its matching Polar
+subscription, stops it on Stripe, and activates it in Polar with the same paid
+period. The next renewal happens in Polar; the customer is not charged again
+for time they already paid for.
+Polar handles both sides of the switch. Do not manually activate a matching
+Polar subscription, as this can cause double billing.
+
+| Before the switch | After the switch |
+|---|---|
+| Renews on Stripe | Renews on Polar |
+| Paid period already paid | Same period kept |
+| Cards copied to Polar | Used at the next renewal |
+If a subscription renews within 24 hours, Polar leaves it on Stripe to avoid a
+billing conflict and give you time to react if something goes wrong. A
+subscription set to cancel at the end of its period moves even if that end is
+within 24 hours: Polar keeps the end and does not renew it. A subscription set to end on any other date stays on
+Stripe.
+At the next renewal after a successful switch, Polar attempts to charge the
+copied card. If a payment method is missing, the renewal fails and Polar emails
+the customer to add their card again.
+
+### Communications during the switch <a id="communications-during-the-switch"></a>
+Polar stops each subscription on Stripe by canceling it immediately, without
+proration or a final invoice. Stripe and your own systems treat that as a
+regular cancellation, so prepare them before you switch:
+
+- **Stripe cancellation emails.** If Stripe emails customers when a
+subscription is canceled, every switched customer receives one. Turn off the
+canceled subscription email in **Settings → Billing → Subscriptions and
+emails**, under **Email notifications and customer management**, and pause
+any Billing automation triggered by **Subscription is canceled**. Polar
+cannot turn these off for you.
+- **Your `customer.subscription.deleted` handling.** Make sure it does not
+revoke access or send a cancellation email for switched subscriptions. Their
+`cancellation_details.comment` starts with `Migrated to Polar`. Stripe sends
+this event right away, even for a subscription set to cancel at the end of
+its period, so do not end access early.
+- **Tools connected to Stripe.** Churn, analytics, and retention tools report
+the cancellation as churn and can start win-back emails.
+Polar does not send a dedicated email about the switch. It only adds a short
+notice to the first billing emails a customer receives from Polar, such as their
+first renewal, saying that billing has moved from Stripe to Polar. If
+you want them to hear about the move from you first, send your own notice
+before switching.
+Turn Stripe’s cancellation emails back on and resume any paused cancellation
+automations after the switch if subscriptions remain on Stripe.
+**Continue when:** Every selected subscription shows as moved, skipped, or
+failed, and every subscription left on Stripe has a clear next action.
+
+## 6. Reconcile and clean up <a id="6-reconcile-and-clean-up"></a>
+Compare the migration result with your own customer and access records. Confirm
+that each subscription bills in only one place. Retire Stripe checkout and
+subscription processing only when no subscriptions remain there. If exceptions
+still live on Stripe, keep the webhooks, scheduled jobs, and secrets they need.
+**Done when:**
+
+- New sales and moved subscriptions are managed in Polar
+- Any exceptions are intentionally managed in Stripe, with their required
+processing still running
+- Your team knows where to handle support, refunds, and reporting
+Keep your Stripe account available for past transactions. Historical Stripe
+payments do not become Polar orders.
+
+## What customers experience <a id="what-customers-experience"></a>
+Most customers do not need to take action. Their current paid period remains
+unchanged, and their next renewal happens in Polar after the switch.
+For a subscription in a trial, Polar keeps the trial end date and takes over
+billing when the trial ends.
+Polar sends nothing when a subscription switches. Polar’s billing emails, such
+as a renewal reminder or the first renewal receipt, explain that billing has
+moved from Stripe to Polar and that Stripe will no longer bill them. Stripe may send
+its own cancellation email unless you turn it off first. See
+[Communications during the switch](#communications-during-the-switch).
+If Polar cannot charge a card at renewal, the payment fails and the customer
+receives an email asking them to add their card again. A copied card can still
+fail for the same reasons as any other card.
+Customers continue to find receipts, refunds, and disputes for past Stripe
+payments through the experience you already provide. Polar only creates orders
+for payments it processes.
+
+## Migration details <a id="migration-details"></a>
+
+> **Subscriptions that need attention**
+Polar shows why a record cannot move automatically. Common examples include:
+
+- More than one item, except a plan with one add-on, or a quantity other
+than one on the plan
+- Products without a supported recurring price in your organization’s
+default currency, or with ambiguous prices
+- Past-due, unpaid, or paused subscriptions
+- Subscriptions sold through Stripe Managed Payments. These are not moved
+yet and keep renewing on Stripe.
+A subscription that is not ready stays on Stripe. Resolve the issue and retry
+it later, or keep it renewing on Stripe.
+Unsupported pricing should not block your migration. Polar can adapt to new
+pricing models, so if some of your prices cannot be migrated,
+[contact Polar support](/docs/support).
+
+> **Payment methods that can't move**
+Only cards are used. A subscription paying with another method, such as
+Link, SEPA Direct Debit, or a US bank account (ACH), still moves, but Polar
+doesn’t charge that method. It renews with another copied card for the same
+customer if there is one. Otherwise its first Polar renewal fails and the
+customer is asked to add a card.
+
+> **Saved card transfer**
+Only the owner of your Stripe account can start the account-to-account copy.
+In Polar, download the customer CSV and copy the provided destination
+account ID into Stripe. After starting the copy, paste the Stripe migration
+ID (`migreq_…`) into Polar.
+Polar usually accepts the request within one business day. Stripe then moves
+the card data, usually within a few hours and sometimes up to 72 hours.
+
+> **Finished and inactive migrations**
+Polar deletes the Stripe API key it stored when a migration ends:
+
+- **Completed:** the switch finished, with every subscription moved,
+skipped, or failed.
+- **Closed:** the migration had no activity for 90 days. Polar also removes
+the records still waiting to be imported. Skipped and failed records are
+kept.
+The key stays active in Stripe, so revoke it there if you no longer need
+it. You can no longer switch subscriptions from a completed or closed
+migration. To move subscriptions still on Stripe, start a new migration.
+
+> **Checklist for your application**
+Every integration is different. Before removing your Stripe code, confirm:
+
+- Which internal user or account maps to each Polar customer
+- Which webhook grants, changes, and revokes access
+- Where support looks up purchases made before and after the migration
+- Which system handles refunds and disputes for each transaction
+- Whether any job still creates Stripe Checkout Sessions, invoices, or
+subscriptions
+- How you monitor subscriptions intentionally left on Stripe
+Your application remains responsible for mapping customers and translating
+billing events into access to your product.
+Need help planning the migration? [Contact Polar support](/docs/support).

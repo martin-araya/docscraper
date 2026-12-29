@@ -1,0 +1,61 @@
+
+# Blinking an LED in Morse code on the Raspberry Pi Pico
+
+Run a baremetal Swift program on a Raspberry Pi Pico that spells “Hello Swift!” in Morse code on the onboard LED, with no SDK or operating system.
+## Overview
+
+This example demonstrates how to build a baremetal Embedded Swift kernel image for the Raspberry Pi Pico’s RP2040 chip from scratch, without depending on the Pico SDK. The package provides its own `RP2040` hardware abstraction layer that wraps the chip’s memory-mapped registers (GPIO, clocks, resets, the SIO block, and more), a `crt0.S` startup file, and a `Package.swift` built with a custom Mach-O toolset that gets converted to the UF2 firmware format. See [Blinking an LED on the Raspberry Pi Pico with the Pico SDK](https://docs.swift.org/latest/documentation/embeddedswift/rpipicoguide) for the CMake-based Pico SDK approach to this same board.
+The `Application` entry point configures the LED pin as an output, then loops forever, blinking out the message using dots and dashes:
+```swift
+import RP2040
+
+@main
+struct Application {
+  static var board: RP2040! = nil
+
+  static func main() {
+    board = RP2040()
+    board.setMode(.output, pin: .d22)
+
+    let str: StaticString = "Hello Swift!"
+    while true {
+      str.withUTF8Buffer { buffer in
+        for ch in buffer {
+          emit(ch)
+        }
+        delay(7)
+      }
+    }
+  }
+}
+```
+
+This is a baremetal example — there’s no SDK or operating system involved. See [Using Embedded Swift in baremetal mode](https://docs.swift.org/latest/documentation/embeddedswift/baremetal) for general guidance on baremetal Embedded Swift development.
+## Install Swift
+
+Follow the instructions in [Installing Embedded Swift](https://docs.swift.org/latest/documentation/embeddedswift/installembeddedswift) to install the latest Swift development snapshot with Embedded Swift support. Confirm the installation by running `` swift --version `` — it reports a “6.2-dev” or newer development snapshot.
+## Build the project
+
+Navigate to the example directory and build it:
+```shell
+$ cd rpi-pico-blink
+$ make
+```
+
+The Makefile drives `` swift build `` with a custom `armv6m-apple-none-macho` triple and toolset, then converts the resulting Mach-O binary to the UF2 firmware format using `Tools/macho2uf2.py`.
+## Run on a device
+
+Connect the Pico board to your Mac using USB, and make sure it’s in USB Mass Storage firmware upload mode (hold the BOOTSEL button while plugging in the board, or make sure the flash memory doesn’t already contain valid firmware).
+Copy the UF2 firmware to the mounted volume:
+```shell
+$ cp .build/armv6m-apple-none-macho/release/Application.uf2 /Volumes/RP2040
+```
+
+The onboard LED blinks the message in Morse code repeatedly.
+## Raspberry Pi examples
+
+- [Blinking an LED on the Raspberry Pi 4B](https://docs.swift.org/latest/documentation/embeddedswift/rpi4bblinkguide)
+- [Blinking an LED on the Raspberry Pi 5](https://docs.swift.org/latest/documentation/embeddedswift/rpi5blinkguide)
+- [Blinking an LED in Morse code on the Raspberry Pi Pico W with the Pico SDK](https://docs.swift.org/latest/documentation/embeddedswift/rpipicowblinkguide)
+- [Driving a NeoPixel LED on the Raspberry Pi Pico 2](https://docs.swift.org/latest/documentation/embeddedswift/rpipico2neopixelguide)
+- [Building Harmony, a Bluetooth speaker and ferrofluid visualizer](https://docs.swift.org/latest/documentation/embeddedswift/harmonyguide)

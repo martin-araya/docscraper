@@ -1,0 +1,247 @@
+---
+title: Cost insights - Polar
+source_url: https://polar.sh/docs/features/cost-insights/introduction
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:08.768626Z'
+content_hash: 0499822d434e8d682b0e5e2d1da814ce6dedf2d873dffba422ce72560c2ce1a4
+breadcrumbs: []
+parent: null
+order: 63
+license: null
+---
+
+Usage
+
+# Cost insights <a id="page-title"></a>
+
+Record what each event costs you with \_cost and \_llm metadata, group costs into traces, and read costs, margins and cost drivers per customer.
+**Cost insights** puts what you spend next to what you earn. Attach a cost to the events you already send, and Polar reports costs, gross margin and cashflow, overall and per customer. Revenue comes from your orders. Costs come from your events.
+Typical costs: LLM calls, GPU minutes, storage, email and SMS sends.
+The examples on this page use the sandbox and API version `2026-10`. See [Usage](/docs/concepts/usage) for how events work.
+## Cost events <a id="cost-events"></a>
+Add a `_cost` object to an event’s `metadata`. For LLM calls, add `_llm` too, so costs can be broken down by model and vendor.
+TypeScript
+Python
+cURL
+
+```javascript
+await polar.events.ingest({
+  events: [
+    {
+      name: "ai_usage",
+      external_customer_id: "user_123",
+      metadata: {
+        total_tokens: 77,
+        _cost: { amount: 0.0014, currency: "usd" },
+        _llm: {
+          vendor: "openai",
+          model: "gpt-4.1-nano",
+          input_tokens: 58,
+          output_tokens: 19,
+          total_tokens: 77,
+        },
+      },
+    },
+  ],
+});
+```
+
+```python
+polar.events.ingest(
+    events=[
+        {
+            "name": "ai_usage",
+            "external_customer_id": "user_123",
+            "metadata": {
+                "total_tokens": 77,
+                "_cost": {"amount": 0.0014, "currency": "usd"},
+                "_llm": {
+                    "vendor": "openai",
+                    "model": "gpt-4.1-nano",
+                    "input_tokens": 58,
+                    "output_tokens": 19,
+                    "total_tokens": 77,
+                },
+            },
+        }
+    ]
+)
+```
+
+```bash
+curl -X POST https://sandbox-api.polar.sh/v1/events/ingest \
+  -H "Authorization: Bearer $POLAR_ACCESS_TOKEN" \
+  -H "Polar-Version: 2026-10" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "events": [
+      {
+        "name": "ai_usage",
+        "external_customer_id": "user_123",
+        "metadata": {
+          "total_tokens": 77,
+          "_cost": { "amount": 0.0014, "currency": "usd" },
+          "_llm": {
+            "vendor": "openai",
+            "model": "gpt-4.1-nano",
+            "input_tokens": 58,
+            "output_tokens": 19,
+            "total_tokens": 77
+          }
+        }
+      }
+    ]
+  }'
+```
+In production, send events in batches. See [Send events](/docs/features/usage-based-billing/event-ingestion#send-events-in-batches).
+
+### `_cost` <a id="_cost"></a>
+
+| Field | Required | Description |
+|---|---|---|
+| `amount` | Yes | The cost **in cents**, as a decimal. Up to 17 digits, 12 after the decimal point. |
+| `currency` | Yes | `usd`. No other currency is supported. |
+The amount is in cents, not dollars: `150` is $1.50, and \`0.0014\` is $0.000014. Fractions of a cent are kept, so you can record the cost of a single API call.
+
+### `_llm` <a id="_llm"></a>
+
+| Field | Required | Description |
+|---|---|---|
+| `vendor` | Yes | The provider, such as `openai` |
+| `model` | Yes | The model, such as `gpt-4.1-nano` |
+| `input_tokens` | Yes | Input tokens |
+| `output_tokens` | Yes | Output tokens |
+| `total_tokens` | Yes | Total tokens |
+| `cached_input_tokens` | No | Deprecated. Input tokens served from cache. Use `cache_read_input_tokens` instead. |
+| `uncached_input_tokens` | No | Input tokens neither read from nor written to the prompt cache |
+| `cache_read_input_tokens` | No | Input tokens read from the prompt cache. Use this for new meters; omitted when unreported. |
+| `cache_write_input_tokens` | No | Input tokens written to the prompt cache (all retention tiers) |
+| `cache_write_1h_input_tokens` | No | Subset of `cache_write_input_tokens` written with 1-hour retention |
+| `reasoning_output_tokens` | No | Subset of `output_tokens` spent on reasoning |
+| `prompt` | No | The prompt |
+| `response` | No | The response |
+The breakdown fields (`uncached_input_tokens`, `cache_read_input_tokens`, `cache_write_input_tokens`, `cache_write_1h_input_tokens` and `reasoning_output_tokens`) are accepted from API version `2027-01`.
+These two are the only nested objects metadata accepts. A meter can read inside them with a dot path, like `_cost.amount` or `_llm.total_tokens`.
+The [LLM strategy](/docs/features/usage-based-billing/ingestion-strategies/llm-strategy) adds `_llm` for you, and `_cost` when a gateway reports the cost or you give it a `.cost()` function. Other [ingestion strategies](/docs/features/usage-based-billing/ingestion-strategies/ingestion-strategy) accept `.cost()` too.
+
+## Traces <a id="traces"></a>
+One user action often costs several things: an agent run makes three LLM calls and a web search. Send each as an event, and link them with `parent_id` so their costs add up under one **trace**.
+
+1. Send the root event with your own `external_id`, such as a request ID.
+2. Send each child with `parent_id` set to that `external_id`, or to the root event’s Polar ID.
+
+```json
+{
+  "events": [
+    {
+      "name": "agent_run",
+      "external_customer_id": "user_123",
+      "external_id": "req_8f2c"
+    },
+    {
+      "name": "ai_usage",
+      "external_customer_id": "user_123",
+      "parent_id": "req_8f2c",
+      "metadata": { "_cost": { "amount": 0.0014, "currency": "usd" } }
+    },
+    {
+      "name": "web_search",
+      "external_customer_id": "user_123",
+      "parent_id": "req_8f2c",
+      "metadata": { "_cost": { "amount": 0.5, "currency": "usd" } }
+    }
+  ]
+}
+```
+Children can arrive before their parent. Polar holds them until the parent arrives. If it never does, they aren’t processed, so always send the root.
+In **Analytics → Costs**, the event type page for `agent_run` adds up the costs of its children, so you see what a whole run costs.
+If you trace with OpenTelemetry, the `PolarTraceExporter` sends spans as events with the parent links already set. See [OpenTelemetry](/docs/features/usage-based-billing/ingestion-strategies/ingestion-strategy#opentelemetry).
+
+## Where costs show up <a id="where-costs-show-up"></a>
+
+> [!NOTE]
+> Dashboard only, except the metrics below, which the API, CLI and MCP server can read.
+**Analytics → Costs** has two tabs:
+
+- **Overview**: the cost metrics as charts, then:
+
+  - **Breakdown**: event types ranked by total spend in the period.
+  - **Changes**: the biggest cost movers compared to the previous period.
+  - **By Customer**: customers ranked by total cost.
+  - **Anomalies**: individual traces whose total cost is at or above the 99th percentile for their event type.
+- **LLM**: costs from events with `_llm`, ranked **By Model**, **By Vendor** and **By Customer**.
+Select an event type to see its **Occurrences**, **Total Cost**, **Average Cost** and **Cost per Customer** over time.
+**Analytics → Events** has a **Cost** filter to show only events that carry a cost.
+**Customers → Cost Drivers** ranks customers by their share of your costs. See [Customer analytics](/docs/features/customer-analytics#cost-drivers).
+
+## Cost metrics <a id="cost-metrics"></a>
+These metrics come from your `_cost` data and your revenue. Find them as charts on **Analytics → Costs** and in the **Costs** and **Usage** groups on **Analytics → Metrics**. Amounts are in cents.
+
+| Name | Slug | Definition |
+|---|---|---|
+| Costs | `costs` | Sum of `_cost.amount` on your events in each period |
+| Cumulative Costs | `cumulative_costs` | Running total of `costs` |
+| Cost Per User | `cost_per_user` | Costs divided by active subscriptions |
+| Gross Margin | `gross_margin` | Cumulative revenue minus cumulative costs |
+| Gross Margin % | `gross_margin_percentage` | Gross margin as a share of cumulative revenue |
+| Cashflow | `cashflow` | Revenue minus costs in each period |
+| Active User (By event) | `active_user_by_event` | Distinct customers who sent events in the period |
+**Lifetime Value** (`ltv`) also subtracts cost per user from revenue per user. See [Metrics](/docs/features/analytics) for every metric.
+TypeScript
+Python
+cURL
+
+```javascript
+const metrics = await polar.metrics.get({
+  start_date: "2026-11-01",
+  end_date: "2026-11-30",
+  interval: "day",
+  metrics: ["costs", "gross_margin", "cashflow"],
+});
+```
+
+```python
+metrics = polar.metrics.get(
+    start_date="2026-11-01",
+    end_date="2026-11-30",
+    interval="day",
+    metrics=["costs", "gross_margin", "cashflow"],
+)
+```
+
+```bash
+curl -G https://sandbox-api.polar.sh/v1/metrics/ \
+  -H "Authorization: Bearer $POLAR_ACCESS_TOKEN" \
+  -H "Polar-Version: 2026-10" \
+  --data-urlencode "start_date=2026-11-01" \
+  --data-urlencode "end_date=2026-11-30" \
+  --data-urlencode "interval=day" \
+  --data-urlencode "metrics=costs" \
+  --data-urlencode "metrics=gross_margin" \
+  --data-urlencode "metrics=cashflow"
+```
+Pass `customer_id` to get one customer’s costs and margin.
+
+## From the CLI or your agent <a id="from-the-cli-or-your-agent"></a>
+Costs are sent with events, from your application. Reading them works everywhere:
+
+| Task | CLI | MCP operation |
+|---|---|---|
+| Read cost metrics | `polar metrics get --start-date 2026-11-01 --end-date 2026-11-30 --interval day --metrics costs --metrics gross_margin` | `metrics_get` |
+| Read one event and its `_cost` | `polar events get <id>` | `events_get` |
+Prompt
+
+```text
+What were my costs and gross margin in my Polar sandbox organization last month?
+```
+
+## Learn more <a id="learn-more"></a>
+
+| Resource | Description |
+|---|---|
+| [Send events](/docs/features/usage-based-billing/event-ingestion) | Event fields, limits and batching |
+| [Track LLM tokens](/docs/features/usage-based-billing/ingestion-strategies/llm-strategy) | Send token usage and cost for every LLM call |
+| [Customer analytics](/docs/features/customer-analytics) | Top customers, at-risk subscriptions and cost drivers |
+| [Metrics](/docs/features/analytics) | Every metric and how to read it |
+| [Get Metrics API](/docs/api-reference/current/metrics/get-metrics) | API reference |

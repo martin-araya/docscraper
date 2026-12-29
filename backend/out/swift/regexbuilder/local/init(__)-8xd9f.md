@@ -1,0 +1,11 @@
+
+# init(\_:)
+
+Creates an atomic group with the given regex component.
+```swift
+init<W, C1, C2>(_ component: some RegexComponent<(W, C1, C2)>) where Output == (Substring, C1, C2)
+```
+
+## Parameters
+
+The regex component to wrap in an atomic group.

@@ -1,0 +1,188 @@
+---
+title: polar webhooks - Polar
+source_url: https://polar.sh/docs/integrate/cli/reference/webhooks
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:33.045277Z'
+content_hash: cda891edc24513e0c3705fcd5e26944e75bb634702438a7083d3ab8341589690
+breadcrumbs: []
+parent: null
+order: 59
+license: null
+---
+
+API resources
+
+# polar webhooks <a id="page-title"></a>
+
+Arguments and flags for every polar webhooks command
+```bash
+polar webhooks <subcommand> [flags]
+```
+**Subcommands**
+
+- [`polar webhooks create_webhook_endpoint`](#polar-webhooks-create_webhook_endpoint) Create a webhook endpoint.
+- [`polar webhooks delete_webhook_endpoint`](#polar-webhooks-delete_webhook_endpoint) Delete a webhook endpoint.
+- [`polar webhooks get_webhook_endpoint`](#polar-webhooks-get_webhook_endpoint) Get a webhook endpoint by ID.
+- [`polar webhooks list_webhook_deliveries`](#polar-webhooks-list_webhook_deliveries) List webhook deliveries.
+- [`polar webhooks list_webhook_endpoints`](#polar-webhooks-list_webhook_endpoints) List webhook endpoints.
+- [`polar webhooks redeliver_webhook_event`](#polar-webhooks-redeliver_webhook_event) Schedule the re-delivery of a webhook event.
+- [`polar webhooks reset_webhook_endpoint_secret`](#polar-webhooks-reset_webhook_endpoint_secret) Regenerate a webhook endpoint secret.
+- [`polar webhooks update_webhook_endpoint`](#polar-webhooks-update_webhook_endpoint) Update a webhook endpoint.
+
+## polar webhooks create\_webhook\_endpoint <a id="polar-webhooks-create_webhook_endpoint"></a>
+Create a webhook endpoint.
+
+```bash
+polar webhooks create_webhook_endpoint [flags]
+```
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--data`, `-d` | `string` | JSON object; explicitly supplied flags override its top-level keys |
+| `--url` | `string` | Required. The URL where the webhook events will be sent. |
+| `--name` | `string` | An optional name for the webhook endpoint to help organize and identify it. |
+| `--api-version` | `choice` | The API version that’ll be used in event payloads. (choices: 2026-04, 2026-10) |
+| `--format` | `choice` | Required. The format of the webhook payload. (choices: raw, discord, slack) |
+| `--events` | `choice` | Required. The events that will trigger the webhook. (choices: checkout.created, checkout.updated, checkout.expired, customer.created, customer.updated, customer.deleted, customer.state\_changed, customer\_seat.assigned, customer\_seat.claimed, customer\_seat.revoked, member.created, member.updated, member.deleted, order.created, order.updated, order.paid, order.refunded, subscription.created, subscription.updated, subscription.active, subscription.canceled, subscription.uncanceled, subscription.cycled, subscription.revoked, subscription.past\_due, subscription.paused, subscription.resumed, subscription.migrated, refund.created, refund.updated, dispute.created, dispute.updated, product.created, product.updated, discount.created, discount.updated, discount.deleted, benefit.created, benefit.updated, benefit\_grant.created, benefit\_grant.cycled, benefit\_grant.updated, benefit\_grant.revoked, organization.updated) |
+| `--organization-id`, `--org` | `string` | The organization ID associated with the webhook endpoint. Defaults to the active organization. |
+
+## polar webhooks delete\_webhook\_endpoint <a id="polar-webhooks-delete_webhook_endpoint"></a>
+Delete a webhook endpoint.
+
+```bash
+polar webhooks delete_webhook_endpoint [flags] <id>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `id` | `string` |   |
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--confirm`, `-c` | `boolean` | Skip the confirmation prompt for destructive requests |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+
+## polar webhooks get\_webhook\_endpoint <a id="polar-webhooks-get_webhook_endpoint"></a>
+Get a webhook endpoint by ID.
+
+```bash
+polar webhooks get_webhook_endpoint [flags] <id>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `id` | `string` |   |
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+
+## polar webhooks list\_webhook\_deliveries <a id="polar-webhooks-list_webhook_deliveries"></a>
+List webhook deliveries.
+
+```bash
+polar webhooks list_webhook_deliveries [flags]
+```
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+| `--data`, `-d` | `string` | JSON object; explicitly supplied flags override its top-level keys |
+| `--endpoint-id` | `string` | Filter by webhook endpoint ID. |
+| `--start-timestamp` | `string` | Filter deliveries after this timestamp. |
+| `--end-timestamp` | `string` | Filter deliveries before this timestamp. |
+| `--succeeded` | `boolean` | Filter by delivery success status. |
+| `--query` | `string` | Query to filter webhook deliveries. |
+| `--http-code-class` | `choice` | Filter by HTTP response code class (2xx, 3xx, 4xx, 5xx). (choices: 2xx, 3xx, 4xx, 5xx) |
+| `--event-type` | `choice` | Filter by webhook event type. (choices: checkout.created, checkout.updated, checkout.expired, customer.created, customer.updated, customer.deleted, customer.state\_changed, customer\_seat.assigned, customer\_seat.claimed, customer\_seat.revoked, member.created, member.updated, member.deleted, order.created, order.updated, order.paid, order.refunded, subscription.created, subscription.updated, subscription.active, subscription.canceled, subscription.uncanceled, subscription.cycled, subscription.revoked, subscription.past\_due, subscription.paused, subscription.resumed, subscription.migrated, refund.created, refund.updated, dispute.created, dispute.updated, product.created, product.updated, discount.created, discount.updated, discount.deleted, benefit.created, benefit.updated, benefit\_grant.created, benefit\_grant.cycled, benefit\_grant.updated, benefit\_grant.revoked, organization.updated) |
+| `--page` | `integer` | Page number, defaults to 1. |
+| `--limit` | `integer` | Size of a page, defaults to 10. Maximum is 100. |
+
+## polar webhooks list\_webhook\_endpoints <a id="polar-webhooks-list_webhook_endpoints"></a>
+List webhook endpoints.
+
+```bash
+polar webhooks list_webhook_endpoints [flags]
+```
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--data`, `-d` | `string` | JSON object; explicitly supplied flags override its top-level keys |
+| `--organization-id`, `--org` | `string` | Filter by organization ID. Defaults to the active organization. |
+| `--page` | `integer` | Page number, defaults to 1. |
+| `--limit` | `integer` | Size of a page, defaults to 10. Maximum is 100. |
+
+## polar webhooks redeliver\_webhook\_event <a id="polar-webhooks-redeliver_webhook_event"></a>
+Schedule the re-delivery of a webhook event.
+
+```bash
+polar webhooks redeliver_webhook_event [flags] <id>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `id` | `string` |   |
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+
+## polar webhooks reset\_webhook\_endpoint\_secret <a id="polar-webhooks-reset_webhook_endpoint_secret"></a>
+Regenerate a webhook endpoint secret.
+
+```bash
+polar webhooks reset_webhook_endpoint_secret [flags] <id>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `id` | `string` |   |
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--confirm`, `-c` | `boolean` | Skip the confirmation prompt for destructive requests |
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+
+## polar webhooks update\_webhook\_endpoint <a id="polar-webhooks-update_webhook_endpoint"></a>
+Update a webhook endpoint.
+
+```bash
+polar webhooks update_webhook_endpoint [flags] <id>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `id` | `string` |   |
+**Flags**
+
+| Flag | Type | Description |
+|---|---|---|
+| `--confirm`, `-c` | `boolean` | Skip the confirmation prompt for destructive requests |
+| `--fields` | `string` | Only print these fields, comma-separated; use dots for nested ones, e.g. id,name,prices.price\_amount |
+| `--org` | `string` | Organization ID or slug for this invocation only |
+| `--data`, `-d` | `string` | JSON object; explicitly supplied flags override its top-level keys |
+| `--url` | `string` | url |
+| `--name` | `string` | An optional name for the webhook endpoint. Set to `null` to clear it. |
+| `--api-version` | `choice` | The API version that’ll be used in event payloads. (choices: 2026-04, 2026-10) |
+| `--format` | `choice` | format (choices: raw, discord, slack) |
+| `--events` | `choice` | events (choices: checkout.created, checkout.updated, checkout.expired, customer.created, customer.updated, customer.deleted, customer.state\_changed, customer\_seat.assigned, customer\_seat.claimed, customer\_seat.revoked, member.created, member.updated, member.deleted, order.created, order.updated, order.paid, order.refunded, subscription.created, subscription.updated, subscription.active, subscription.canceled, subscription.uncanceled, subscription.cycled, subscription.revoked, subscription.past\_due, subscription.paused, subscription.resumed, subscription.migrated, refund.created, refund.updated, dispute.created, dispute.updated, product.created, product.updated, discount.created, discount.updated, discount.deleted, benefit.created, benefit.updated, benefit\_grant.created, benefit\_grant.cycled, benefit\_grant.updated, benefit\_grant.revoked, organization.updated) |
+| `--enabled` | `boolean` | Whether the webhook endpoint is enabled. |

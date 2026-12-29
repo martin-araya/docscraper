@@ -1,0 +1,12 @@
+
+# init(\_:transform:)
+
+Creates a capture for the given component, transforming with the given closure.
+```swift
+init<W, C1, C2, C3, C4, C5, C6, C7, C8, NewCapture>(_ component: some RegexComponent<(W, C1, C2, C3, C4, C5, C6, C7, C8)>, transform: @escaping (W) throws -> NewCapture) where Output == (Substring, NewCapture, C1, C2, C3, C4, C5, C6, C7, C8)
+```
+
+## Parameters
+
+The regex component to capture.
+A closure that takes the substring matched by `component` and returns a new value to capture. If `transform` throws an error, matching is abandoned and the error is returned to the caller.

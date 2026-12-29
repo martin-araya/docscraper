@@ -1,0 +1,14 @@
+
+# init(from:)
+
+Creates a new vector by decoding scalars from the given decoder.
+```swift
+init(from decoder: Decoder) throws
+```
+
+## Parameters
+
+The decoder to read data from.
+## Discussion
+
+This initializer throws an error if reading from the decoder fails, or if the data read is corrupted or otherwise invalid.

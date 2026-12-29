@@ -1,0 +1,6 @@
+
+# Wrapped
+
+```swift
+associatedtype Wrapped
+```

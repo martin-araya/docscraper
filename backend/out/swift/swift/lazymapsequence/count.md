@@ -1,0 +1,12 @@
+
+# count
+
+The number of elements in the collection.
+```swift
+var count: Int { get }
+```
+
+## Discussion
+
+To check whether the collection is empty, use its `isEmpty` property instead of comparing `count` to zero. Unless the collection guarantees random-access performance, calculating `count` can be an O(*n*) operation.
+O(1) if `Index` conforms to `RandomAccessIndex`; O(*n*) otherwise.

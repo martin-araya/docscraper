@@ -1,0 +1,157 @@
+---
+title: Off-session charges - Polar
+source_url: https://polar.sh/docs/features/off-session-charges
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:37:29.973330Z'
+content_hash: 7b360ebbad65e7087e01f248beaac220c461b3d334fd7f16e9cf78a6dd784a8a
+breadcrumbs: []
+parent: null
+order: 104
+license: null
+---
+
+Billing
+
+# Off-session charges <a id="page-title"></a>
+
+Charge a customer’s saved payment method for a one-off amount, outside checkout and renewals, by creating and finalizing a draft order.
+Off-session charges let you charge a customer’s saved payment method without sending them through checkout, for example for a credit top-up. You create a **draft order**, then **finalize** it to charge the customer.
+> [!NOTE]
+> Off-session charges are in preview. Paid plans have early access to all [preview features](/docs/merchant-of-record/fees#preview-features). In sandbox, opt in to preview features from **Settings → Billing**.
+
+## Prerequisites <a id="prerequisites"></a>
+You can use off-session charges with one-time products only. Free, fixed-price and unit-based products are supported.
+The customer needs a billing address so Polar can calculate tax, and a saved payment method. The address needs at least a country, and also a state, postal code or city in countries that require them. Customers who went through an earlier checkout or have an active subscription already have both. Others can add a payment method in the [Customer Portal](/docs/features/customer-portal/introduction), or on your site with the [Embedded Payment Method](/docs/features/checkout/embed-payment-method).
+
+## Create a draft order <a id="create-a-draft-order"></a>
+`POST /v1/orders/` creates an order with `status: "draft"` and no invoice number. The customer isn’t charged.
+
+| Field | Required | Description |
+|---|---|---|
+| `customer_id` | Yes | The customer to charge |
+| `product_id` | Yes | A one-time fixed-price, free or unit-based product |
+| `amount` | No | A custom amount in the smallest currency unit, such as `2500` for $25.00. Defaults to the product’s price. Can’t be combined with `units` |
+| `units` | No | The quantity to charge for. Required for unit-based products and rejected for others. The amount comes from the price’s tiers |
+| `currency` | No | Lowercase ISO 4217, such as `usd`. Defaults to the organization’s default currency |
+| `description` | No | The line item text on the invoice and receipt. Defaults to the product name |
+| `metadata` | No | Your own key-value data |
+TypeScript
+Python
+cURL
+
+```javascript
+const order = await polar.orders.create({
+  customer_id: customerId,
+  product_id: productId,
+  amount: 2500,
+  description: "5,000 extra tokens",
+});
+```
+
+```python
+order = polar.orders.create(
+    customer_id=customer_id,
+    product_id=product_id,
+    amount=2500,
+    description="5,000 extra tokens",
+)
+```
+
+```bash
+export ORDER_ID=$(curl -s -X POST https://sandbox-api.polar.sh/v1/orders/ \
+  -H "Authorization: Bearer $POLAR_ACCESS_TOKEN" \
+  -H "Polar-Version: 2026-10" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer_id": "'"$CUSTOMER_ID"'",
+    "product_id": "'"$PRODUCT_ID"'",
+    "amount": 2500,
+    "description": "5,000 extra tokens"
+  }' | jq -r .id)
+```
+Creating a draft sends the `order.created` webhook. The customer isn’t emailed.
+
+## Finalize the order <a id="finalize-the-order"></a>
+`POST /v1/orders/{id}/finalize` charges the customer and returns the result. It uses the customer’s default payment method, or the one you pass as `payment_method_id`.
+TypeScript
+Python
+cURL
+
+```javascript
+const paid = await polar.orders.finalize(order.id, {});
+```
+
+```python
+paid = polar.orders.finalize(order.id)
+```
+
+```bash
+curl -X POST "https://sandbox-api.polar.sh/v1/orders/$ORDER_ID/finalize" \
+  -H "Authorization: Bearer $POLAR_ACCESS_TOKEN" \
+  -H "Polar-Version: 2026-10" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+If the charge succeeds, the order becomes `paid` and gets an invoice number. Polar grants the product’s [benefits](/docs/concepts/benefits) before responding, emails the customer a confirmation and sends `order.paid`.
+In the dashboard, the order shows under **Sales → Orders** as **Draft** until it’s finalized, then as **Paid**. Open it to see the **Payment attempts** for each try.
+
+## Handle failures <a id="handle-failures"></a>
+If the charge fails, the API returns an error and the order stays `draft`. Fix the cause and finalize the same order again. Failed attempts don’t use an invoice number.
+
+| Status | When |
+|---|---|
+| `402` | The card was declined, the customer has no payment method, or the charge needs a 3D Secure challenge that can’t be completed off-session |
+| `403` | Off-session charges aren’t enabled for the organization, or it can’t accept payments right now |
+| `412` | The order isn’t a draft anymore, for example because it was already finalized |
+
+### Payment authentication <a id="payment-authentication"></a>
+When a charge needs the customer to authenticate, for example with a 3D Secure challenge, the `402` error is `PaymentActionRequired` and the order stays `draft`. The customer completes the payment on the order’s pay page in the [Customer Portal](/docs/features/customer-portal/introduction):
+
+```text
+https://polar.sh/<org-slug>/portal/orders/<order-id>/pay
+```
+The customer signs in to the portal with an email code. After they pay, Polar grants the benefits and sends `order.paid`, the same as a successful finalize.
+If the customer is already signed in to your app, you can skip the email code. Create a [customer session](/docs/features/customer-portal/navigate-customers#pre-authenticated-links) and add its token to the URL:
+TypeScript
+Python
+cURL
+
+```javascript
+const session = await polar.customerSessions.create({
+  external_customer_id: "user_123",
+});
+
+redirect(
+  `https://sandbox.polar.sh/${orgSlug}/portal/orders/${order.id}/pay?customer_session_token=${session.token}`,
+);
+```
+
+```python
+session = polar.customer_sessions.create(external_customer_id="user_123")
+
+return redirect(
+    f"https://sandbox.polar.sh/{org_slug}/portal/orders/{order.id}/pay"
+    f"?customer_session_token={session.token}"
+)
+```
+
+```bash
+export CUSTOMER_TOKEN=$(curl -s -X POST https://sandbox-api.polar.sh/v1/customer-sessions/ \
+  -H "Authorization: Bearer $POLAR_ACCESS_TOKEN" \
+  -H "Polar-Version: 2026-10" \
+  -H "Content-Type: application/json" \
+  -d '{ "external_customer_id": "user_123" }' | jq -r .token)
+
+echo "https://sandbox.polar.sh/$ORG_SLUG/portal/orders/$ORDER_ID/pay?customer_session_token=$CUSTOMER_TOKEN"
+```
+The token expires after one hour, so create the session when you redirect.
+
+## Learn more <a id="learn-more"></a>
+
+| Resource | Description |
+|---|---|
+| [Orders](/docs/features/orders) | Invoices, receipts and payment attempts |
+| [Orders & subscriptions](/docs/concepts/orders-and-subscriptions) | Order statuses, including `draft` |
+| [Create Order API](/docs/api-reference/current/orders/create-order) | Create a draft order |
+| [Finalize Order API](/docs/api-reference/current/orders/finalize-order) | Charge a draft order |

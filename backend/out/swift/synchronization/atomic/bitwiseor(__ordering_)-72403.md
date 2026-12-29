@@ -1,0 +1,15 @@
+
+# bitwiseOr(\_:ordering:)
+
+Perform an atomic bitwise OR operation and return the old and new value, applying the specified memory ordering.
+```swift
+@discardableResult func bitwiseOr(_ operand: Int, ordering: AtomicUpdateOrdering) -> (oldValue: Int, newValue: Int)
+```
+
+## Parameters
+
+An integer value.
+The memory ordering to apply on this operation.
+## Return Value
+
+A tuple containing the original value before the operation and the new value after the operation.

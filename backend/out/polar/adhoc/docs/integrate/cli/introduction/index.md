@@ -1,0 +1,123 @@
+---
+title: Polar CLI - Polar
+source_url: https://polar.sh/docs/integrate/cli/introduction
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:37:17.455711Z'
+content_hash: 4fed47b73344ca9b91f309114ec146903bcb708a46ce43224f322ce8796bb81e
+breadcrumbs: []
+parent: null
+order: 25
+license: null
+---
+
+CLI
+
+# Polar CLI <a id="page-title"></a>
+
+Install the Polar CLI to manage 22 API resources from your terminal, test webhooks locally, manage your catalog as code, create access tokens and set up coding agents.
+The Polar CLI brings your Polar organization to your terminal. It does four jobs:
+- **Manage resources.** Commands for 22 API resources, from products and customers to meters and webhook endpoints. See [Resource commands](/docs/integrate/cli/resources).
+- **Test webhooks.** Forward your organization’s webhooks to your local server and trigger sample events. See [Webhooks](/docs/integrate/cli/webhooks).
+- **Manage your catalog as code.** Declare meters, benefits and products in a file, then check, draft and publish changes with `polar config`. See [Billing config](/docs/integrate/cli/config).
+- **Set up agents.** `polar agent setup` installs the Polar plugin, MCP servers and skills for Claude Code, Codex and Cursor. See [Skills and plugins](/docs/agents/skills-and-plugins).
+
+## Authentication <a id="_R_8l5dfehld74t9_"></a>
+Sign in to sandbox and production, choose the organization and create access tokens.
+
+## Resource commands <a id="_R_gl5dfehld74t9_"></a>
+Naming, JSON input, field selection and confirmation prompts.
+
+## Webhooks <a id="_R_ol5dfehld74t9_"></a>
+Receive real webhooks locally and trigger sample events on demand.
+
+## Command reference <a id="_R_10l5dfehld74t9_"></a>
+Every command, argument and flag.
+
+## Installation <a id="installation"></a>
+The CLI ships as a single binary for macOS (Apple Silicon and Intel), Linux (x64 and arm64) and Windows (x64).
+
+<!-- tab: macOS and Linux -->
+
+```bash
+curl -fsSL https://polar.sh/install.sh | bash
+```
+<!-- tab: Windows -->
+
+```text
+irm https://polar.sh/install.ps1 | iex
+```
+<!-- tab: Package managers -->
+
+```bash
+npm install -g @polar-sh/cli
+pnpm add -g --allow-build=@polar-sh/cli @polar-sh/cli
+bun install -g --trust @polar-sh/cli
+```
+Check that it works:
+Terminal
+
+```bash
+polar --version
+```
+Then sign in to the sandbox:
+Terminal
+
+```bash
+polar auth login --sandbox
+```
+Run `polar` with no arguments to see the version, the environments you’re signed in to and the active organization.
+
+## Updating <a id="updating"></a>
+The CLI checks for new releases in the background. When one is available it
+says so after a command finishes, at most once a day. Install the new version
+with:
+Terminal
+
+```bash
+polar update
+```
+`polar update` detects how the CLI was installed. Override it with `--method` (`binary`, `npm`, `pnpm`, `bun`, `yarn` or `vp`).
+Add `--plugins` to also update the Polar plugins and skills already set up in your coding agents:
+Terminal
+
+```bash
+polar update --plugins
+```
+
+## Shell completions <a id="shell-completions"></a>
+Print a completion script for your shell and add it to your profile:
+Terminal
+
+```bash
+polar --completions zsh
+```
+Bash, fish and sh are supported too. Run `polar --help` to list every command,
+or add `--help` to a command, like `polar products --help`, to see the flags of
+every command under it at once.
+
+## Telemetry <a id="telemetry"></a>
+The CLI sends one anonymous event per command to help us improve it: the
+command name, the names of the flags used (never their values), whether it
+succeeded, the duration, the CLI version, your operating system, and whether it
+ran in CI or from an AI coding agent. Some commands add a short summary of the
+run, such as how it ended and the codes of any issues found. Events are keyed by
+a random install id. Access tokens, organization names and IDs, URLs and webhook
+payloads are never sent.
+To opt out, set either variable in your environment:
+Terminal
+
+```bash
+export POLAR_CLI_TELEMETRY_OPTOUT=1
+```
+The standard `DO_NOT_TRACK=1` is honored as well.
+
+## Learn more <a id="learn-more"></a>
+
+| Resource | Description |
+|---|---|
+| [Authentication](/docs/integrate/cli/authentication) | Sessions, organizations, `polar auth token` and CI |
+| [Resource commands](/docs/integrate/cli/resources) | How resource commands take input and print output |
+| [Webhooks](/docs/integrate/cli/webhooks) | `polar webhook listen` and `polar webhook trigger` |
+| [Billing config](/docs/integrate/cli/config) | `polar config`: your catalog in a file |
+| [Build with agents](/docs/agents/overview) | The CLI next to the MCP server and plugin |

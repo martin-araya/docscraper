@@ -1,0 +1,303 @@
+---
+title: Authoring Content in Markdown | Starlight
+source_url: https://starlight.astro.build/guides/authoring-content
+tech: starlight
+version: adhoc
+scraped_at: '2026-12-16T22:50:16.387245Z'
+content_hash: 84fba6637069104233e62a08e79f4d15ffd233d87f30c089cce035db9c4b3b27
+breadcrumbs: []
+parent: null
+order: 195
+license: null
+---
+
+# Authoring Content in Markdown <a id="_top"></a>
+
+Starlight supports the full range of [Markdown](https://daringfireball.net/projects/markdown/) syntax in `.md` files as well as frontmatter [YAML](https://dev.to/paulasantamaria/introduction-to-yaml-125f) to define metadata such as a title and description.
+Please be sure to check the [MDX docs](https://mdxjs.com/docs/what-is-mdx/#markdown) or [Markdoc docs](https://markdoc.dev/docs/syntax) if using those file formats, as Markdown support and usage can differ.
+## Frontmatter <a id="frontmatter"></a>
+
+You can customize individual pages in Starlight by setting values in their frontmatter.
+Frontmatter is set at the top of your files between `---` separators:
+*src/content/docs/example.md*
+
+```md
+---title: My page title---
+Page content follows the second `---`.
+```
+
+Every page must include at least a `title`.
+See the [frontmatter reference](/reference/frontmatter/) for all available fields and how to add custom fields.
+## Inline styles <a id="inline-styles"></a>
+
+Text can be **bold**, *italic*, or ~~strikethrough~~.
+```md
+Text can be **bold**, _italic_, or ~~strikethrough~~.
+```
+
+You can [link to another page](/getting-started/).
+```md
+You can [link to another page](/getting-started/).
+```
+
+You can highlight `inline code` with backticks.
+```md
+You can highlight `inline code` with backticks.
+```
+
+## Images <a id="images"></a>
+
+Images in Starlight use [Astro’s built-in optimized asset support](https://docs.astro.build/en/guides/images/).
+Markdown and MDX support the Markdown syntax for displaying images that includes alt-text for screen readers and assistive technology.
+![An illustration of planets and stars featuring the word “astro”](https://raw.githubusercontent.com/withastro/docs/main/public/default-og-image.png)
+```md
+![An illustration of planets and stars featuring the word “astro”](https://raw.githubusercontent.com/withastro/docs/main/public/default-og-image.png)
+```
+
+Relative image paths are also supported for images stored locally in your project.
+*src/content/docs/page-1.md*
+
+```md
+![A rocketship in space](../../assets/images/rocket.svg)
+```
+
+## Headings <a id="headings"></a>
+
+You can structure content using a heading. Headings in Markdown are indicated by a number of `#` at the start of the line.
+### How to structure page content in Starlight <a id="how-to-structure-page-content-in-starlight"></a>
+
+Starlight is configured to automatically use your page title as a top-level heading and will include an “Overview” heading at top of each page’s table of contents. We recommend starting each page with regular paragraph text content and using on-page headings from `<h2>` and down:
+```md
+---title: Markdown Guidedescription: How to use Markdown in Starlight---
+This page describes how to use Markdown in Starlight.
+## Inline Styles
+## Headings
+```
+
+### Automatic heading anchor links <a id="automatic-heading-anchor-links"></a>
+
+Using headings in Markdown will automatically give you anchor links so you can link directly to certain sections of your page:
+```md
+---title: My page of contentdescription: How to use Starlight's built-in anchor links---
+## Introduction
+I can link to [my conclusion](#conclusion) lower on the same page.
+## Conclusion
+`https://my-site.com/page1/#introduction` navigates directly to my Introduction.
+```
+
+Level 2 (`<h2>`) and Level 3 (`<h3>`) headings will automatically appear in the page table of contents.
+Learn more about how Astro processes heading `id`s in [the Astro Documentation](https://docs.astro.build/en/guides/markdown-content/#heading-ids)
+## Asides <a id="asides"></a>
+
+Asides (also known as “admonitions” or “callouts”) are useful for displaying secondary information alongside a page’s main content.
+Starlight provides a custom Markdown syntax for rendering asides. Aside blocks are indicated using a pair of triple colons `:::` to wrap your content, and can be of type `note`, `tip`, `caution` or `danger`.
+You can nest any other Markdown content types inside an aside, but asides are best suited to short and concise chunks of content.
+### Note aside <a id="note-aside"></a>
+
+```md
+:::noteStarlight is a documentation website toolkit built with [Astro](https://astro.build/). You can get started with this command:
+``` shnpm create astro@latest -- --template starlight```
+:::
+```
+
+### Custom aside titles <a id="custom-aside-titles"></a>
+
+You can specify a custom title for the aside in square brackets following the aside type, e.g. `:::tip[Did you know?]`.
+```md
+:::tip[Did you know?]Astro helps you build faster websites with [“Islands Architecture”](https://docs.astro.build/en/concepts/islands/).:::
+```
+
+### Custom aside icons <a id="custom-aside-icons"></a>
+
+You can specify a custom icon for the aside in curly brackets following the aside type or [custom title](#custom-aside-titles), e.g. `:::tip{icon="heart"}` or `:::tip[Did you know?]{icon="heart"}` respectively.
+The icon name must be set to the name of [one of Starlight’s built-in icons](/reference/icons/#all-icons).
+```md
+:::tip{icon="heart"}Astro helps you build faster websites with [“Islands Architecture”](https://docs.astro.build/en/concepts/islands/).:::
+```
+
+### More aside types <a id="more-aside-types"></a>
+
+Caution and danger asides are helpful for drawing a user’s attention to details that may trip them up.
+If you find yourself using these a lot, it may also be a sign that the thing you are documenting could benefit from being redesigned.
+```md
+:::cautionIf you are not sure you want an awesome docs site, think twice before using [Starlight](/).:::
+:::dangerYour users may be more productive and find your product easier to use thanks to helpful Starlight features.
+- Clear navigation- User-configurable colour theme- [i18n support](/guides/i18n/)
+:::
+```
+
+## Blockquotes <a id="blockquotes"></a>
+
+>
+> This is a blockquote, which is commonly used when quoting another person or document.
+> Blockquotes are indicated by a `>` at the start of each line.
+
+```md
+> This is a blockquote, which is commonly used when quoting another person or document.>> Blockquotes are indicated by a `>` at the start of each line.
+```
+
+## Code blocks <a id="code-blocks"></a>
+
+A code block is indicated by a block with three backticks `` ``` `` at the start and end. You can indicate the programming language being used after the opening backticks.
+```js
+// Javascript code with syntax highlighting.var fun = function lang(l) {  dateformat.i18n = require('./lang/' + l);  return true;};
+```
+
+```md
+``` js// Javascript code with syntax highlighting.var fun = function lang(l) {  dateformat.i18n = require('./lang/' + l);  return true;};```
+```
+
+### Expressive Code features <a id="expressive-code-features"></a>
+
+Starlight uses [Expressive Code](https://expressive-code.com/) to extend formatting possibilities for code blocks.
+Expressive Code’s text markers and window frames plugins are enabled by default.
+Code block rendering can be configured using Starlight’s [`expressiveCode` configuration option](/reference/configuration/#expressivecode).
+#### Text markers <a id="text-markers"></a>
+
+You can highlight specific lines or parts of your code blocks using [Expressive Code text markers](https://expressive-code.com/key-features/text-markers/) on the opening line of your code block.
+Use curly braces (`{ }`) to highlight entire lines, and quotation marks to highlight strings of text.
+There are three highlighting styles: neutral for calling attention to code, green for indicating inserted code, and red for indicating deleted code.
+Both text and entire lines can be marked using the default marker, or in combination with `ins=` and `del=` to produce the desired highlighting.
+Expressive Code provides several options for customizing the visual appearance of your code samples.
+Many of these can be combined, for highly illustrative code samples.
+Please explore the [Expressive Code documentation](https://expressive-code.com/key-features/text-markers/#configuration) for the extensive options available.
+Some of the most common examples are shown below:
+- [Mark entire lines & line ranges using the `{ }` marker](https://expressive-code.com/key-features/text-markers/#marking-full-lines--line-ranges):
+
+[Markdown/MDX](#tab-panel-0-0)[Markdoc](#tab-panel-0-1)`` ```js {2-3}function demo() {  // This line (#2) and the next one are highlighted  return 'This is line #3 of this snippet';}``` ```` ```js {% meta="{2-3}" %}function demo() {  // This line (#2) and the next one are highlighted  return 'This is line #3 of this snippet';}``` ``
+
+```js
+function demo() {  // This line (#2) and the next one are highlighted  return 'This is line #3 of this snippet';}
+```
+- [Mark selections of text using the `" "` marker or regular expressions](https://expressive-code.com/key-features/text-markers/#marking-individual-text-inside-lines):
+
+[Markdown/MDX](#tab-panel-1-0)[Markdoc](#tab-panel-1-1)`` ```js "Individual terms" /Even.*supported/// Individual terms can be highlighted, toofunction demo() {  return 'Even regular expressions are supported';}``` ```` ```js {% meta="'Individual terms' /Even.*supported/" %}// Individual terms can be highlighted, toofunction demo() {  return 'Even regular expressions are supported';}``` ``
+
+```js
+// Individual terms can be highlighted, toofunction demo() {  return 'Even regular expressions are supported';}
+```
+- [Mark text or lines as inserted or deleted with `ins` or `del`](https://expressive-code.com/key-features/text-markers/#selecting-inline-marker-types-mark-ins-del):
+
+[Markdown/MDX](#tab-panel-2-0)[Markdoc](#tab-panel-2-1)`` ```js "return true;" ins="inserted" del="deleted"function demo() {  console.log('These are inserted and deleted marker types');  // The return statement uses the default marker type  return true;}``` ```` ```js {% meta="'return true;' ins='inserted' del='deleted'" %}function demo() {  console.log('These are inserted and deleted marker types');  // The return statement uses the default marker type  return true;}``` ``
+
+```js
+function demo() {  console.log('These are inserted and deleted marker types');  // The return statement uses the default marker type  return true;}
+```
+- [Combine syntax highlighting with `diff`-like syntax](https://expressive-code.com/key-features/text-markers/#combining-syntax-highlighting-with-diff-like-syntax):
+
+[Markdown/MDX](#tab-panel-3-0)[Markdoc](#tab-panel-3-1)`` ```diff lang="js"  function thisIsJavaScript() {    // This entire block gets highlighted as JavaScript,    // and we can still add diff markers to it!-   console.log('Old code to be removed')+   console.log('New and shiny code!')  }``` ```` ```diff {% meta="lang='js'" %}  function thisIsJavaScript() {    // This entire block gets highlighted as JavaScript,    // and we can still add diff markers to it!-   console.log('Old code to be removed')+   console.log('New and shiny code!')  }``` ``
+
+```js
+function thisIsJavaScript() {  // This entire block gets highlighted as JavaScript,  // and we can still add diff markers to it!  console.log('Old code to be removed')  console.log('New and shiny code!')}
+```
+
+#### Frames and titles <a id="frames-and-titles"></a>
+
+Code blocks can be rendered inside a window-like frame.
+A frame that looks like a terminal window will be used for shell scripting languages (e.g. `bash` or `sh`).
+Other languages display inside a code editor-style frame if they include a title.
+A code block’s optional title can be set either with a `title="..."` attribute following the code block’s opening backticks and language identifier, or with a file name comment in the first lines of the code.
+- [Markdown/MDX](#tab-panel-4-0)[Markdoc](#tab-panel-4-1)`` ```js// my-test-file.jsconsole.log('Hello World!');``` ```` ```js// my-test-file.jsconsole.log('Hello World!');``` ``
+
+*my-test-file.js*
+
+```js
+console.log('Hello World!');
+```
+- [Add a title to a Terminal window](https://expressive-code.com/key-features/frames/#terminal-frames)
+
+[Markdown/MDX](#tab-panel-5-0)[Markdoc](#tab-panel-5-1)`` ```bash title="Installing dependencies…"npm install``` ```` ```bash {% title="Installing dependencies…" %}npm install``` ``
+
+*Installing dependencies…*
+
+```bash
+npm install
+```
+- [Disable window frames with `frame="none"`](https://expressive-code.com/key-features/frames/#overriding-frame-types)
+
+[Markdown/MDX](#tab-panel-6-0)[Markdoc](#tab-panel-6-1)`` ```bash frame="none"echo "This is not rendered as a terminal despite using the bash language"``` ```` ```bash {% frame="none" %}echo "This is not rendered as a terminal despite using the bash language"``` ``
+
+```bash
+echo "This is not rendered as a terminal despite using the bash language"
+```
+
+## Details <a id="details"></a>
+
+Details (also known as “disclosures” or “accordions”) are useful to hide content that is not immediately relevant.
+Users can click a short summary to expand and view the full content.
+Use the standard HTML [`<details>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/details) and [`<summary>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/summary) elements in your Markdown content to create a disclosure widget.
+You can nest any other Markdown syntax inside a `<details>` element.
+> **Where and when is the Andromeda constellation most visible?**
+
+The [Andromeda constellation](https://en.wikipedia.org/wiki/Andromeda_(constellation)) is most visible in the night sky during the month of November at latitudes between `+90°` and `−40°`.
+```md
+<details><summary>Where and when is the Andromeda constellation most visible?</summary>
+The [Andromeda constellation](<https://en.wikipedia.org/wiki/Andromeda_(constellation)>) is most visible in the night sky during the month of November at latitudes between `+90°` and `−40°`.
+</details>
+```
+
+## Footnotes <a id="footnotes"></a>
+
+[Footnotes](https://www.markdownguide.org/extended-syntax/#footnotes) are useful for adding brief references or clarifications without interrupting the flow of your content. They appear as numbered superscript links that jump to referenced text collected at the bottom of the page.
+Define a footnote using square brackets with a caret and numbered reference:
+```md
+Here is a footnote[^1] with some additional text after it.
+[^1]: My reference.
+```
+
+## Other common Markdown features <a id="other-common-markdown-features"></a>
+
+Starlight supports all other Markdown authoring syntax, such as lists and tables. See the [Markdown Cheat Sheet from The Markdown Guide](https://www.markdownguide.org/cheat-sheet/) for a quick overview of all the Markdown syntax elements.
+## Advanced Markdown and MDX configuration <a id="advanced-markdown-and-mdx-configuration"></a>
+
+Starlight renders Markdown and MDX using Astro’s configurable [`markdown.processor`](https://docs.astro.build/en/reference/configuration-reference/#markdownprocessor). You can add support for custom syntax and behavior by passing plugins and options to your configured processor. See [“Markdown processor plugins”](https://docs.astro.build/en/guides/markdown-content/#markdown-processor-plugins) in the Astro docs to learn more.
+## Markdoc <a id="markdoc"></a>
+
+Starlight supports authoring content in Markdoc using the experimental [Astro Markdoc integration](https://docs.astro.build/en/guides/integrations-guide/markdoc/) and the Starlight Markdoc preset.
+### Create a new project with Markdoc <a id="create-a-new-project-with-markdoc"></a>
+
+Start a new Starlight project with Markdoc pre-configured using `create astro`:
+<!-- tab: npm -->
+
+```sh
+npm create astro@latest -- --template starlight/markdoc
+```
+<!-- tab: pnpm -->
+
+```sh
+pnpm create astro --template starlight/markdoc
+```
+<!-- tab: Yarn -->
+
+```sh
+yarn create astro --template starlight/markdoc
+```
+
+### Add Markdoc to an existing project <a id="add-markdoc-to-an-existing-project"></a>
+
+If you already have a Starlight site and want to add Markdoc, follow these steps.
+1. Add Astro’s Markdoc integration:
+[npm](#tab-panel-8-0)[pnpm](#tab-panel-8-1)[Yarn](#tab-panel-8-2)`npx astro add markdoc``pnpm astro add markdoc``yarn astro add markdoc`
+2. Install the Starlight Markdoc preset:
+[npm](#tab-panel-9-0)[pnpm](#tab-panel-9-1)[Yarn](#tab-panel-9-2)`npm install @astrojs/starlight-markdoc``pnpm add @astrojs/starlight-markdoc``yarn add @astrojs/starlight-markdoc`
+3. Create a Markdoc configuration file at `markdoc.config.mjs` and use the Starlight Markdoc preset:
+
+```js
+import { defineMarkdocConfig } from '@astrojs/markdoc/config';import starlightMarkdoc from '@astrojs/starlight-markdoc';
+export default defineMarkdocConfig({  extends: [starlightMarkdoc()],});
+```
+
+To learn more about the Markdoc syntax and features, see the [Markdoc documentation](https://markdoc.dev/docs/syntax) or the [Astro Markdoc integration guide](https://docs.astro.build/en/guides/integrations-guide/markdoc/).
+### Configuring the Markdoc preset <a id="configuring-the-markdoc-preset"></a>
+
+The `starlightMarkdoc()` preset accepts the following configuration options:
+#### `headingLinks` <a id="headinglinks"></a>
+
+**type:** `boolean`  
+
+**default:** `true`
+Controls whether or not headings are rendered with a clickable anchor link.
+Equivalent to the [`markdown.headingLinks`](/reference/configuration/#markdown) option, which applies to Markdown and MDX files.
+```js
+export default defineMarkdocConfig({  // Disable the default heading anchor link support  extends: [starlightMarkdoc({ headingLinks: false })],});
+```

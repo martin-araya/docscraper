@@ -1,0 +1,21 @@
+
+# Decodable
+
+A type that can decode itself from an external representation.
+```swift
+protocol Decodable
+```
+
+## Inherited By
+
+[SIMD](https://docs.swift.org/latest/documentation/swift/simd)
+## Conforming Types
+
+[Array](https://docs.swift.org/latest/documentation/swift/array) · [Backtrace](https://docs.swift.org/latest/documentation/runtime/backtrace) · [Bool](https://docs.swift.org/latest/documentation/swift/bool) · [ClosedRange](https://docs.swift.org/latest/documentation/swift/closedrange) · [CollectionDifference](https://docs.swift.org/latest/documentation/swift/collectiondifference) · [CollectionDifference.Change](https://docs.swift.org/latest/documentation/swift/collectiondifference/change) · [ContiguousArray](https://docs.swift.org/latest/documentation/swift/contiguousarray) · [ContinuousClock.Instant](https://docs.swift.org/latest/documentation/swift/continuousclock/instant) · [Dictionary](https://docs.swift.org/latest/documentation/swift/dictionary) · [Double](https://docs.swift.org/latest/documentation/swift/double) · [Duration](https://docs.swift.org/latest/documentation/swift/duration) · [Float](https://docs.swift.org/latest/documentation/swift/float) · [Float16](https://docs.swift.org/latest/documentation/swift/float16) · [ImageMap](https://docs.swift.org/latest/documentation/runtime/imagemap) · [Int](https://docs.swift.org/latest/documentation/swift/int) · [Int128](https://docs.swift.org/latest/documentation/swift/int128) · [Int16](https://docs.swift.org/latest/documentation/swift/int16) · [Int32](https://docs.swift.org/latest/documentation/swift/int32) · [Int64](https://docs.swift.org/latest/documentation/swift/int64) · [Int8](https://docs.swift.org/latest/documentation/swift/int8) · [LocalTestingActorID](https://docs.swift.org/latest/documentation/distributed/localtestingactorid) · [Never](https://docs.swift.org/latest/documentation/swift/never) · [ObservationRegistrar](https://docs.swift.org/latest/documentation/observation/observationregistrar) · [Optional](https://docs.swift.org/latest/documentation/swift/optional) · [PartialRangeFrom](https://docs.swift.org/latest/documentation/swift/partialrangefrom) · [PartialRangeThrough](https://docs.swift.org/latest/documentation/swift/partialrangethrough) · [PartialRangeUpTo](https://docs.swift.org/latest/documentation/swift/partialrangeupto) · [Range](https://docs.swift.org/latest/documentation/swift/range) · [SIMD16](https://docs.swift.org/latest/documentation/swift/simd16) · [SIMD2](https://docs.swift.org/latest/documentation/swift/simd2) · [SIMD3](https://docs.swift.org/latest/documentation/swift/simd3) · [SIMD32](https://docs.swift.org/latest/documentation/swift/simd32) · [SIMD4](https://docs.swift.org/latest/documentation/swift/simd4) · [SIMD64](https://docs.swift.org/latest/documentation/swift/simd64) · [SIMD8](https://docs.swift.org/latest/documentation/swift/simd8) · [SIMDMask](https://docs.swift.org/latest/documentation/swift/simdmask) · [Set](https://docs.swift.org/latest/documentation/swift/set) · [String](https://docs.swift.org/latest/documentation/swift/string) · [SuspendingClock.Instant](https://docs.swift.org/latest/documentation/swift/suspendingclock/instant) · [TaskPriority](https://docs.swift.org/latest/documentation/swift/taskpriority) · [UInt](https://docs.swift.org/latest/documentation/swift/uint) · [UInt128](https://docs.swift.org/latest/documentation/swift/uint128) · [UInt16](https://docs.swift.org/latest/documentation/swift/uint16) · [UInt32](https://docs.swift.org/latest/documentation/swift/uint32) · [UInt64](https://docs.swift.org/latest/documentation/swift/uint64) · [UInt8](https://docs.swift.org/latest/documentation/swift/uint8)
+## Custom Encoding and Decoding
+
+- [Codable](https://docs.swift.org/latest/documentation/swift/codable)
+- [Encodable](https://docs.swift.org/latest/documentation/swift/encodable)
+- [CodingKey](https://docs.swift.org/latest/documentation/swift/codingkey)
+- [CodingKeyRepresentable](https://docs.swift.org/latest/documentation/swift/codingkeyrepresentable)
+- [CodingUserInfoKey](https://docs.swift.org/latest/documentation/swift/codinguserinfokey)

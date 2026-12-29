@@ -1,0 +1,2451 @@
+The Responses API supports comprehensive tool calling capabilities, allowing models to call functions, execute tools in parallel, and handle complex multi-step workflows.
+
+## Tool calling with the Agent SDK <a id="tool-calling-with-the-agent-sdk"></a>
+The OpenRouter agent SDK (`@openrouter/agent` for TypeScript, `openrouter_agent` for Python) runs the whole tool-calling loop for you. You define a tool with a typed input schema and an `execute` function. The SDK sends the tool definition to the Responses API, runs your function when the model calls it, returns the result to the model as a `function_call_output`, and gives you the final answer.
+You don’t build `function_call` and `function_call_output` items by hand or manage the follow-up requests. The sections below show that manual protocol in case you need raw HTTP control.
+
+```text
+import { OpenRouter } from '@openrouter/sdk';
+import { callModel, tool } from '@openrouter/agent';
+import { z } from 'zod';
+
+const client = new OpenRouter({ apiKey: process.env.OPENROUTER_API_KEY });
+
+const weatherTool = tool({
+  name: 'get_weather',
+  description: 'Get the current weather in a location',
+  inputSchema: z.object({
+    location: z.string().describe('The city and state, e.g. San Francisco, CA'),
+    unit: z.enum(['celsius', 'fahrenheit']).optional(),
+  }),
+  execute: async ({ location, unit }) => ({
+    location,
+    temperature: unit === 'celsius' ? 22 : 72,
+    unit: unit ?? 'fahrenheit',
+    condition: 'sunny',
+  }),
+});
+
+const result = callModel(client, {
+  model: 'openai/gpt-4o-mini',
+  input: 'What is the weather like in San Francisco?',
+  tools: [weatherTool] as const,
+});
+
+// Tools are executed automatically; this is the model's final answer.
+console.log(await result.getText());
+```
+
+```text
+import asyncio
+import os
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+from openrouter_agent import OpenRouter, call_model, tool
+
+class WeatherInput(BaseModel):
+    location: str = Field(description="The city and state, e.g. San Francisco, CA")
+    unit: Optional[Literal["celsius", "fahrenheit"]] = None
+
+class WeatherOutput(BaseModel):
+    location: str
+    temperature: int
+    unit: str
+    condition: str
+
+def get_weather(params: WeatherInput, ctx) -> WeatherOutput:
+    unit = params.unit or "fahrenheit"
+    return WeatherOutput(
+        location=params.location,
+        temperature=22 if unit == "celsius" else 72,
+        unit=unit,
+        condition="sunny",
+    )
+
+async def main() -> None:
+    client = OpenRouter(api_key=os.environ["OPENROUTER_API_KEY"])
+
+    weather_tool = tool(
+        name="get_weather",
+        description="Get the current weather in a location",
+        input_schema=WeatherInput,
+        output_schema=WeatherOutput,
+        execute=get_weather,
+    )
+
+    result = call_model(
+        client,
+        {
+            "model": "openai/gpt-4o",
+            "input": "What is the weather like in San Francisco?",
+            "tools": [weather_tool],
+        },
+    )
+
+    # Tools are executed automatically; this is the model's final answer.
+    print(await result.get_text())
+
+asyncio.run(main())
+```
+
+```go
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+)
+
+func getWeather(args string) map[string]any {
+	var a struct {
+		Location string `json:"location"`
+		Unit     string `json:"unit"`
+	}
+	json.Unmarshal([]byte(args), &a)
+	temp, unit := 72, "fahrenheit"
+	if a.Unit == "celsius" {
+		temp, unit = 22, "celsius"
+	}
+	return map[string]any{"location": a.Location, "temperature": temp, "unit": unit, "condition": "sunny"}
+}
+
+func main() {
+	tools := []any{map[string]any{
+		"type":        "function",
+		"name":        "get_weather",
+		"description": "Get the current weather in a location",
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"location": map[string]any{"type": "string", "description": "The city and state, e.g. San Francisco, CA"},
+				"unit":     map[string]any{"type": "string", "enum": []string{"celsius", "fahrenheit"}},
+			},
+			"required": []string{"location"},
+		},
+	}}
+	input := []any{map[string]any{"type": "message", "role": "user", "content": "What is the weather like in San Francisco?"}}
+
+	// Loop until the model stops calling tools.
+	for {
+		body, _ := json.Marshal(map[string]any{"model": "openai/gpt-4o-mini", "input": input, "tools": tools})
+		req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			log.Fatal(err)
+		}
+		raw, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			log.Fatalf("%d: %s", resp.StatusCode, raw)
+		}
+		var out struct {
+			Output []map[string]any `json:"output"`
+		}
+		if err := json.Unmarshal(raw, &out); err != nil {
+			log.Fatal(err)
+		}
+
+		calls := 0
+		for _, item := range out.Output {
+			input = append(input, item)
+			if item["type"] == "function_call" {
+				calls++
+				args, _ := item["arguments"].(string)
+				result, _ := json.Marshal(getWeather(args))
+				input = append(input, map[string]any{"type": "function_call_output", "call_id": item["call_id"], "output": string(result)})
+			}
+		}
+		if calls > 0 {
+			continue
+		}
+
+		// No more tool calls: print the model's final answer.
+		for _, item := range out.Output {
+			if item["type"] != "message" {
+				continue
+			}
+			parts, _ := item["content"].([]any)
+			for _, p := range parts {
+				if part, ok := p.(map[string]any); ok && part["type"] == "output_text" {
+					fmt.Println(part["text"])
+				}
+			}
+		}
+		return
+	}
+}
+```
+
+```text
+#!/bin/bash
+# Raw HTTP: run the tool-calling loop yourself against the Responses API.
+TOOLS='[{"type":"function","name":"get_weather","description":"Get the current weather in a location","parameters":{"type":"object","properties":{"location":{"type":"string","description":"The city and state, e.g. San Francisco, CA"},"unit":{"type":"string","enum":["celsius","fahrenheit"]}},"required":["location"]}}]'
+INPUT='[{"type":"message","role":"user","content":"What is the weather like in San Francisco?"}]'
+
+respond() {
+  curl -sS https://openrouter.ai/api/v1/responses \
+    -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d "$(jq -n --argjson input "$1" --argjson tools "$TOOLS" \
+      '{model: "openai/gpt-4o-mini", input: $input, tools: $tools}')"
+}
+
+# 1. The model asks for the tool.
+CALL=$(respond "$INPUT" | jq -c '[.output[] | select(.type == "function_call")][0]')
+
+# 2. Run the tool locally.
+RESULT=$(echo "$CALL" | jq -c '.arguments | fromjson | {location, temperature: (if .unit == "celsius" then 22 else 72 end), unit: (.unit // "fahrenheit"), condition: "sunny"}')
+
+# 3. Send the function_call and its function_call_output back for the final answer.
+NEXT=$(jq -n --argjson input "$INPUT" --argjson call "$CALL" --arg out "$RESULT" \
+  '$input + [$call, {type: "function_call_output", call_id: $call.call_id, output: $out}]')
+respond "$NEXT" | jq -r '.output[] | select(.type == "message") | .content[] | select(.type == "output_text") | .text'
+```
+Output
+
+```text
+The weather in San Francisco, CA, is currently 72°F and sunny.
+```
+
+## How tool calling works under the hood <a id="how-tool-calling-works-under-the-hood"></a>
+The rest of this page builds that loop by hand with raw Responses API requests: defining tools, reading `function_call` items, and sending `function_call_output` items back to the model.
+
+### Basic Tool Definition <a id="basic-tool-definition"></a>
+Define tools using the OpenAI function calling format:
+
+```javascript
+const weatherTool = {
+  type: 'function' as const,
+  name: 'get_weather',
+  description: 'Get the current weather in a location',
+  strict: null,
+  parameters: {
+    type: 'object',
+    properties: {
+      location: {
+        type: 'string',
+        description: 'The city and state, e.g. San Francisco, CA',
+      },
+      unit: {
+        type: 'string',
+        enum: ['celsius', 'fahrenheit'],
+      },
+    },
+    required: ['location'],
+  },
+};
+
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'What is the weather in San Francisco?',
+          },
+        ],
+      },
+    ],
+    tools: [weatherTool] as const,
+    tool_choice: 'auto',
+    max_output_tokens: 9000,
+  }),
+});
+
+const result = await response.json();
+console.log(JSON.stringify(result, null, 2));
+```
+
+```python
+import os
+import json
+import requests
+
+weather_tool = {
+    'type': 'function',
+    'name': 'get_weather',
+    'description': 'Get the current weather in a location',
+    'strict': None,
+    'parameters': {
+        'type': 'object',
+        'properties': {
+            'location': {
+                'type': 'string',
+                'description': 'The city and state, e.g. San Francisco, CA',
+            },
+            'unit': {
+                'type': 'string',
+                'enum': ['celsius', 'fahrenheit'],
+            },
+        },
+        'required': ['location'],
+    },
+}
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'What is the weather in San Francisco?',
+                    },
+                ],
+            },
+        ],
+        'tools': [weather_tool],
+        'tool_choice': 'auto',
+        'max_output_tokens': 9000,
+    }
+)
+
+result = response.json()
+print(json.dumps(result, indent=2))
+```
+
+```bash
+curl -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "What is the weather in San Francisco?"
+          }
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "name": "get_weather",
+        "description": "Get the current weather in a location",
+        "strict": null,
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "location": {
+              "type": "string",
+              "description": "The city and state, e.g. San Francisco, CA"
+            },
+            "unit": {
+              "type": "string",
+              "enum": ["celsius", "fahrenheit"]
+            }
+          },
+          "required": ["location"]
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "max_output_tokens": 9000
+  }'
+```
+
+```go
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	weatherTool := map[string]any{
+		"type":        "function",
+		"name":        "get_weather",
+		"description": "Get the current weather in a location",
+		"strict":      nil,
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"location": map[string]any{
+					"type":        "string",
+					"description": "The city and state, e.g. San Francisco, CA",
+				},
+				"unit": map[string]any{
+					"type": "string",
+					"enum": []string{"celsius", "fahrenheit"},
+				},
+			},
+			"required": []string{"location"},
+		},
+	}
+
+	body, _ := json.Marshal(map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"input": []any{
+			map[string]any{
+				"type": "message",
+				"role": "user",
+				"content": []any{
+					map[string]any{"type": "input_text", "text": "What is the weather in San Francisco?"},
+				},
+			},
+		},
+		"tools":             []any{weatherTool},
+		"tool_choice":       "auto",
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	data, _ := io.ReadAll(resp.Body)
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(out.String())
+}
+```
+Output
+
+```json
+{
+  "id": "gen-1794947626-wfrC8WVOyUdKsBEDqJYy",
+  "object": "response",
+  "created_at": 1794947626,
+  "model": "openai/gpt-4o-mini",
+  "status": "completed",
+  "completed_at": 1794947627,
+  "output": [
+    {
+      "id": "fc_tmp_obdhb66hlx",
+      "type": "function_call",
+      "status": "completed",
+      "call_id": "call_gtKR0Mt9UXdJJQmARAwfQVCg",
+      "name": "get_weather",
+      "arguments": "{\"location\":\"San Francisco, CA\"}"
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": null,
+  "tools": [
+    {
+      "type": "function",
+      "name": "get_weather",
+      "description": "Get the current weather in a location",
+      "strict": null,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "The city and state, e.g. San Francisco, CA"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "celsius",
+              "fahrenheit"
+            ]
+          }
+```
+
+### Tool Choice Options <a id="tool-choice-options"></a>
+Control when and how tools are called:
+
+```mermaid
+block-beta
+columns 2
+  h_0["<b>Tool Choice</b>"]
+  h_1["<b>Description</b>"]
+  c_0_0["`auto`"]
+  c_0_1["Model decides whether to call tools"]
+  c_1_0["`none`"]
+  c_1_1["Model will not call any tools"]
+  c_2_0["`` (type: 'function', name: 'tool_name') ``"]
+  c_2_1["Force specific tool call"]
+```text
+
+| Tool Choice | Description |
+|---|---|
+| `auto` | Model decides whether to call tools |
+| `none` | Model will not call any tools |
+| `` {type: 'function', name: 'tool_name'} `` | Force specific tool call |
+
+
+#### Force Specific Tool <a id="force-specific-tool"></a>
+
+```text
+const weatherTool = {
+  type: 'function',
+  name: 'get_weather',
+  description: 'Get the current weather in a location',
+  strict: null,
+  parameters: {
+    type: 'object',
+    properties: {
+      location: {
+        type: 'string',
+        description: 'The city and state, e.g. San Francisco, CA',
+      },
+      unit: {
+        type: 'string',
+        enum: ['celsius', 'fahrenheit'],
+      },
+    },
+    required: ['location'],
+  },
+};
+
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user',
+        content: [
+          {
+            type: 'input_text',
+            text: 'Hello, how are you?',
+          },
+        ],
+      },
+    ],
+    tools: [weatherTool],
+    tool_choice: { type: 'function', name: 'get_weather' },
+    max_output_tokens: 9000,
+  }),
+});
+
+const result = await response.json();
+console.log(JSON.stringify(result, null, 2));
+```text
+
+```text
+import json
+import os
+
+import requests
+
+weather_tool = {
+    'type': 'function',
+    'name': 'get_weather',
+    'description': 'Get the current weather in a location',
+    'strict': None,
+    'parameters': {
+        'type': 'object',
+        'properties': {
+            'location': {
+                'type': 'string',
+                'description': 'The city and state, e.g. San Francisco, CA',
+            },
+            'unit': {
+                'type': 'string',
+                'enum': ['celsius', 'fahrenheit'],
+            },
+        },
+        'required': ['location'],
+    },
+}
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'Hello, how are you?',
+                    },
+                ],
+            },
+        ],
+        'tools': [weather_tool],
+        'tool_choice': {'type': 'function', 'name': 'get_weather'},
+        'max_output_tokens': 9000,
+    }
+)
+
+result = response.json()
+print(json.dumps(result, indent=2))
+```text
+
+```text
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	weatherTool := map[string]any{
+		"type":        "function",
+		"name":        "get_weather",
+		"description": "Get the current weather in a location",
+		"strict":      nil,
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"location": map[string]any{
+					"type":        "string",
+					"description": "The city and state, e.g. San Francisco, CA",
+				},
+				"unit": map[string]any{
+					"type": "string",
+					"enum": []string{"celsius", "fahrenheit"},
+				},
+			},
+			"required": []string{"location"},
+		},
+	}
+
+	body, _ := json.Marshal(map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"input": []any{
+			map[string]any{
+				"type": "message",
+				"role": "user",
+				"content": []any{
+					map[string]any{"type": "input_text", "text": "Hello, how are you?"},
+				},
+			},
+		},
+		"tools":             []any{weatherTool},
+		"tool_choice":       map[string]any{"type": "function", "name": "get_weather"},
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	data, _ := io.ReadAll(resp.Body)
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(out.String())
+}
+```text
+
+```text
+curl -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "Hello, how are you?"
+          }
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "name": "get_weather",
+        "description": "Get the current weather in a location",
+        "parameters": {
+          "type": "object",
+          "properties": { "location": { "type": "string" } },
+          "required": ["location"]
+        }
+      }
+    ],
+    "tool_choice": { "type": "function", "name": "get_weather" },
+    "max_output_tokens": 9000
+  }'
+```text
+Output
+
+```text
+{
+  "id": "gen-1795430705-UPhkMONZbKnoCZFS6sdX",
+  "object": "response",
+  "created_at": 1795430705,
+  "model": "openai/gpt-4o-mini",
+  "status": "completed",
+  "completed_at": 1795430706,
+  "output": [
+    {
+      "id": "fc_tmp_mbgdaaz47t",
+      "type": "function_call",
+      "status": "completed",
+      "call_id": "call_YDB09y0YLJlEdjUMfQbMtc33",
+      "name": "get_weather",
+      "arguments": "{\"location\":\"San Francisco, CA\"}"
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": null,
+  "tools": [
+    {
+      "type": "function",
+      "name": "get_weather",
+      "description": "Get the current weather in a location",
+      "strict": null,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "The city and state, e.g. San Francisco, CA"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "celsius",
+              "fahrenheit"
+            ]
+          }
+```text
+
+#### Disable Tool Calling <a id="disable-tool-calling"></a>
+
+```text
+const weatherTool = {
+  type: 'function',
+  name: 'get_weather',
+  description: 'Get the current weather in a location',
+  strict: null,
+  parameters: {
+    type: 'object',
+    properties: {
+      location: {
+        type: 'string',
+        description: 'The city and state, e.g. San Francisco, CA',
+      },
+      unit: {
+        type: 'string',
+        enum: ['celsius', 'fahrenheit'],
+      },
+    },
+    required: ['location'],
+  },
+};
+
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user',
+        content: [
+          {
+            type: 'input_text',
+            text: 'What is the weather in Paris?',
+          },
+        ],
+      },
+    ],
+    tools: [weatherTool],
+    tool_choice: 'none',
+    max_output_tokens: 9000,
+  }),
+});
+
+const result = await response.json();
+console.log(JSON.stringify(result, null, 2));
+```text
+
+```text
+import json
+import os
+
+import requests
+
+weather_tool = {
+    'type': 'function',
+    'name': 'get_weather',
+    'description': 'Get the current weather in a location',
+    'strict': None,
+    'parameters': {
+        'type': 'object',
+        'properties': {
+            'location': {
+                'type': 'string',
+                'description': 'The city and state, e.g. San Francisco, CA',
+            },
+            'unit': {
+                'type': 'string',
+                'enum': ['celsius', 'fahrenheit'],
+            },
+        },
+        'required': ['location'],
+    },
+}
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'What is the weather in Paris?',
+                    },
+                ],
+            },
+        ],
+        'tools': [weather_tool],
+        'tool_choice': 'none',
+        'max_output_tokens': 9000,
+    }
+)
+
+result = response.json()
+print(json.dumps(result, indent=2))
+```text
+
+```text
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	weatherTool := map[string]any{
+		"type":        "function",
+		"name":        "get_weather",
+		"description": "Get the current weather in a location",
+		"strict":      nil,
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"location": map[string]any{
+					"type":        "string",
+					"description": "The city and state, e.g. San Francisco, CA",
+				},
+				"unit": map[string]any{
+					"type": "string",
+					"enum": []string{"celsius", "fahrenheit"},
+				},
+			},
+			"required": []string{"location"},
+		},
+	}
+
+	body, _ := json.Marshal(map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"input": []any{
+			map[string]any{
+				"type": "message",
+				"role": "user",
+				"content": []any{
+					map[string]any{"type": "input_text", "text": "What is the weather in Paris?"},
+				},
+			},
+		},
+		"tools":             []any{weatherTool},
+		"tool_choice":       "none",
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		panic(err)
+	}
+	var pretty bytes.Buffer
+	if err := json.Indent(&pretty, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(pretty.String())
+}
+```text
+
+```text
+curl -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "What is the weather in Paris?"
+          }
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "name": "get_weather",
+        "description": "Get the current weather in a location",
+        "parameters": {
+          "type": "object",
+          "properties": { "location": { "type": "string" } },
+          "required": ["location"]
+        }
+      }
+    ],
+    "tool_choice": "none",
+    "max_output_tokens": 9000
+  }'
+```text
+Output
+
+```text
+{
+  "id": "gen-1795430793-xeP21XdFdNTiudUpkvre",
+  "object": "response",
+  "created_at": 1795430793,
+  "model": "openai/gpt-4o-mini",
+  "status": "completed",
+  "completed_at": 1795430794,
+  "output": [
+    {
+      "id": "msg_tmp_xp5n13ibztm",
+      "type": "message",
+      "role": "assistant",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "I'm unable to provide real-time weather updates. For the most accurate and current weather information in Paris or any other location, I recommend checking a reliable weather website or app.",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": null,
+  "tools": [
+    {
+      "type": "function",
+      "name": "get_weather",
+      "description": "Get the current weather in a location",
+      "strict": null,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "The city and state, e.g. San Francisco, CA"
+          },
+          "unit": {
+```text
+
+### Multiple Tools <a id="multiple-tools"></a>
+Define multiple tools for complex workflows:
+
+```text
+const weatherTool = {
+  type: 'function' as const,
+  name: 'get_weather',
+  description: 'Get the current weather in a location',
+  strict: null,
+  parameters: {
+    type: 'object',
+    properties: {
+      location: {
+        type: 'string',
+        description: 'The city and state, e.g. San Francisco, CA',
+      },
+      unit: {
+        type: 'string',
+        enum: ['celsius', 'fahrenheit'],
+      },
+    },
+    required: ['location'],
+  },
+};
+
+const calculatorTool = {
+  type: 'function' as const,
+  name: 'calculate',
+  description: 'Perform mathematical calculations',
+  strict: null,
+  parameters: {
+    type: 'object',
+    properties: {
+      expression: {
+        type: 'string',
+        description: 'The mathematical expression to evaluate',
+      },
+    },
+    required: ['expression'],
+  },
+};
+
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'What is 25 * 4?',
+          },
+        ],
+      },
+    ],
+    tools: [weatherTool, calculatorTool],
+    tool_choice: 'auto',
+    max_output_tokens: 9000,
+  }),
+});
+
+const result = await response.json();
+console.log(JSON.stringify(result, null, 2));
+```text
+
+```text
+import json
+import os
+
+import requests
+
+weather_tool = {
+    'type': 'function',
+    'name': 'get_weather',
+    'description': 'Get the current weather in a location',
+    'strict': None,
+    'parameters': {
+        'type': 'object',
+        'properties': {
+            'location': {
+                'type': 'string',
+                'description': 'The city and state, e.g. San Francisco, CA',
+            },
+            'unit': {
+                'type': 'string',
+                'enum': ['celsius', 'fahrenheit'],
+            },
+        },
+        'required': ['location'],
+    },
+}
+
+calculator_tool = {
+    'type': 'function',
+    'name': 'calculate',
+    'description': 'Perform mathematical calculations',
+    'strict': None,
+    'parameters': {
+        'type': 'object',
+        'properties': {
+            'expression': {
+                'type': 'string',
+                'description': 'The mathematical expression to evaluate',
+            },
+        },
+        'required': ['expression'],
+    },
+}
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'What is 25 * 4?',
+                    },
+                ],
+            },
+        ],
+        'tools': [weather_tool, calculator_tool],
+        'tool_choice': 'auto',
+        'max_output_tokens': 9000,
+    }
+)
+
+result = response.json()
+print(json.dumps(result, indent=2))
+```text
+
+```text
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	weatherTool := map[string]any{
+		"type":        "function",
+		"name":        "get_weather",
+		"description": "Get the current weather in a location",
+		"strict":      nil,
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"location": map[string]any{
+					"type":        "string",
+					"description": "The city and state, e.g. San Francisco, CA",
+				},
+				"unit": map[string]any{
+					"type": "string",
+					"enum": []string{"celsius", "fahrenheit"},
+				},
+			},
+			"required": []string{"location"},
+		},
+	}
+
+	calculatorTool := map[string]any{
+		"type":        "function",
+		"name":        "calculate",
+		"description": "Perform mathematical calculations",
+		"strict":      nil,
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"expression": map[string]any{
+					"type":        "string",
+					"description": "The mathematical expression to evaluate",
+				},
+			},
+			"required": []string{"expression"},
+		},
+	}
+
+	body, _ := json.Marshal(map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"input": []any{
+			map[string]any{
+				"type": "message",
+				"role": "user",
+				"content": []any{
+					map[string]any{"type": "input_text", "text": "What is 25 * 4?"},
+				},
+			},
+		},
+		"tools":             []any{weatherTool, calculatorTool},
+		"tool_choice":       "auto",
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	data, _ := io.ReadAll(resp.Body)
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(out.String())
+}
+```text
+
+```text
+curl -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "What is 25 * 4?"
+          }
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "name": "get_weather",
+        "description": "Get the current weather in a location",
+        "strict": null,
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "location": {
+              "type": "string",
+              "description": "The city and state, e.g. San Francisco, CA"
+            },
+            "unit": {
+              "type": "string",
+              "enum": ["celsius", "fahrenheit"]
+            }
+          },
+          "required": ["location"]
+        }
+      },
+      {
+        "type": "function",
+        "name": "calculate",
+        "description": "Perform mathematical calculations",
+        "strict": null,
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "expression": {
+              "type": "string",
+              "description": "The mathematical expression to evaluate"
+            }
+          },
+          "required": ["expression"]
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "max_output_tokens": 9000
+  }'
+```text
+Output
+
+```text
+{
+  "id": "gen-1794947916-JqitACgZxVM6a051leDL",
+  "object": "response",
+  "created_at": 1794947916,
+  "model": "openai/gpt-4o-mini",
+  "status": "completed",
+  "completed_at": 1794947916,
+  "output": [
+    {
+      "id": "fc_tmp_84h9i390srq",
+      "type": "function_call",
+      "status": "completed",
+      "call_id": "call_njcjjHkGCOfs99rVDKYW3Xs9",
+      "name": "calculate",
+      "arguments": "{\"expression\":\"25 * 4\"}"
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": null,
+  "tools": [
+    {
+      "type": "function",
+      "name": "get_weather",
+      "description": "Get the current weather in a location",
+      "strict": null,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "The city and state, e.g. San Francisco, CA"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "celsius",
+              "fahrenheit"
+            ]
+          }
+```text
+
+### Parallel Tool Calls <a id="parallel-tool-calls"></a>
+The API supports parallel execution of multiple tools:
+
+```text
+const weatherTool = {
+  type: 'function' as const,
+  name: 'get_weather',
+  description: 'Get the current weather in a location',
+  strict: null,
+  parameters: {
+    type: 'object',
+    properties: {
+      location: {
+        type: 'string',
+        description: 'The city and state, e.g. San Francisco, CA',
+      },
+      unit: {
+        type: 'string',
+        enum: ['celsius', 'fahrenheit'],
+      },
+    },
+    required: ['location'],
+  },
+};
+
+const calculatorTool = {
+  type: 'function' as const,
+  name: 'calculate',
+  description: 'Perform mathematical calculations',
+  strict: null,
+  parameters: {
+    type: 'object',
+    properties: {
+      expression: {
+        type: 'string',
+        description: 'The mathematical expression to evaluate',
+      },
+    },
+    required: ['expression'],
+  },
+};
+
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'Calculate 10*5 and also tell me the weather in Miami',
+          },
+        ],
+      },
+    ],
+    tools: [weatherTool, calculatorTool],
+    tool_choice: 'auto',
+    max_output_tokens: 9000,
+  }),
+});
+
+const result = await response.json();
+console.log(JSON.stringify(result, null, 2));
+```text
+
+```text
+import os
+import json
+import requests
+
+weather_tool = {
+    'type': 'function',
+    'name': 'get_weather',
+    'description': 'Get the current weather in a location',
+    'strict': None,
+    'parameters': {
+        'type': 'object',
+        'properties': {
+            'location': {
+                'type': 'string',
+                'description': 'The city and state, e.g. San Francisco, CA',
+            },
+            'unit': {
+                'type': 'string',
+                'enum': ['celsius', 'fahrenheit'],
+            },
+        },
+        'required': ['location'],
+    },
+}
+
+calculator_tool = {
+    'type': 'function',
+    'name': 'calculate',
+    'description': 'Perform mathematical calculations',
+    'strict': None,
+    'parameters': {
+        'type': 'object',
+        'properties': {
+            'expression': {
+                'type': 'string',
+                'description': 'The mathematical expression to evaluate',
+            },
+        },
+        'required': ['expression'],
+    },
+}
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'Calculate 10*5 and also tell me the weather in Miami',
+                    },
+                ],
+            },
+        ],
+        'tools': [weather_tool, calculator_tool],
+        'tool_choice': 'auto',
+        'max_output_tokens': 9000,
+    }
+)
+
+result = response.json()
+print(json.dumps(result, indent=2))
+```text
+
+```text
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	weatherTool := map[string]any{
+		"type":        "function",
+		"name":        "get_weather",
+		"description": "Get the current weather in a location",
+		"strict":      nil,
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"location": map[string]any{
+					"type":        "string",
+					"description": "The city and state, e.g. San Francisco, CA",
+				},
+				"unit": map[string]any{
+					"type": "string",
+					"enum": []string{"celsius", "fahrenheit"},
+				},
+			},
+			"required": []string{"location"},
+		},
+	}
+
+	calculatorTool := map[string]any{
+		"type":        "function",
+		"name":        "calculate",
+		"description": "Perform mathematical calculations",
+		"strict":      nil,
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"expression": map[string]any{
+					"type":        "string",
+					"description": "The mathematical expression to evaluate",
+				},
+			},
+			"required": []string{"expression"},
+		},
+	}
+
+	body, _ := json.Marshal(map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"input": []any{
+			map[string]any{
+				"type": "message",
+				"role": "user",
+				"content": []any{
+					map[string]any{"type": "input_text", "text": "Calculate 10*5 and also tell me the weather in Miami"},
+				},
+			},
+		},
+		"tools":             []any{weatherTool, calculatorTool},
+		"tool_choice":       "auto",
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	data, _ := io.ReadAll(resp.Body)
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(out.String())
+}
+```text
+
+```text
+curl -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "Calculate 10*5 and also tell me the weather in Miami"
+          }
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "name": "get_weather",
+        "description": "Get the current weather in a location",
+        "strict": null,
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "location": {
+              "type": "string",
+              "description": "The city and state, e.g. San Francisco, CA"
+            },
+            "unit": {
+              "type": "string",
+              "enum": ["celsius", "fahrenheit"]
+            }
+          },
+          "required": ["location"]
+        }
+      },
+      {
+        "type": "function",
+        "name": "calculate",
+        "description": "Perform mathematical calculations",
+        "strict": null,
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "expression": {
+              "type": "string",
+              "description": "The mathematical expression to evaluate"
+            }
+          },
+          "required": ["expression"]
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "max_output_tokens": 9000
+  }'
+```text
+Output
+
+```text
+{
+  "id": "gen-1794948028-pOJsgjWbBhVMri9oSatO",
+  "object": "response",
+  "created_at": 1794948028,
+  "model": "openai/gpt-4o-mini",
+  "status": "completed",
+  "completed_at": 1794948030,
+  "output": [
+    {
+      "id": "fc_tmp_4bzk69qn9xw",
+      "type": "function_call",
+      "status": "completed",
+      "call_id": "call_ls7QxqPyMXCm0EGZyUTsvqpd",
+      "name": "calculate",
+      "arguments": "{\"expression\": \"10*5\"}"
+    },
+    {
+      "id": "fc_tmp_wv729ikcrq",
+      "type": "function_call",
+      "status": "completed",
+      "call_id": "call_tyhKhpubo7N6m4YVBvg0g8Kg",
+      "name": "get_weather",
+      "arguments": "{\"location\": \"Miami, FL\"}"
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": null,
+  "tools": [
+    {
+      "type": "function",
+      "name": "get_weather",
+      "description": "Get the current weather in a location",
+      "strict": null,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "The city and state, e.g. San Francisco, CA"
+```text
+
+### Tool Call Response <a id="tool-call-response"></a>
+When tools are called, the response includes function call information:
+
+```text
+{
+  "id": "resp_1234567890",
+  "object": "response",
+  "created_at": 1234567890,
+  "model": "openai/o4-mini",
+  "output": [
+    {
+      "type": "function_call",
+      "id": "fc_abc123",
+      "call_id": "call_xyz789",
+      "name": "get_weather",
+      "arguments": "{\"location\":\"San Francisco, CA\"}"
+    }
+  ],
+  "usage": {
+    "input_tokens": 45,
+    "output_tokens": 25,
+    "total_tokens": 70
+  },
+  "status": "completed"
+}
+```text
+
+### Tool Responses in Conversation <a id="tool-responses-in-conversation"></a>
+Include tool responses in follow-up requests:
+
+```text
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'What is the weather in Boston?',
+          },
+        ],
+      },
+      {
+        type: 'function_call',
+        id: 'fc_1',
+        call_id: 'call_123',
+        name: 'get_weather',
+        arguments: JSON.stringify({ location: 'Boston, MA' }),
+      },
+      {
+        type: 'function_call_output',
+        id: 'fc_output_1',
+        call_id: 'call_123',
+        output: JSON.stringify({ temperature: '72°F', condition: 'Sunny' }),
+      },
+      {
+        type: 'message',
+        role: 'assistant',
+        id: 'msg_abc123',
+        status: 'completed',
+        content: [
+          {
+            type: 'output_text',
+            text: 'The weather in Boston is currently 72°F and sunny. This looks like perfect weather for a picnic!',
+            annotations: []
+          }
+        ]
+      },
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'Is that good weather for a picnic?',
+          },
+        ],
+      },
+    ],
+    max_output_tokens: 9000,
+  }),
+});
+
+const result = await response.json();
+console.log(JSON.stringify(result, null, 2));
+```text
+
+```text
+import os
+import json
+import requests
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'What is the weather in Boston?',
+                    },
+                ],
+            },
+            {
+                'type': 'function_call',
+                'id': 'fc_1',
+                'call_id': 'call_123',
+                'name': 'get_weather',
+                'arguments': '{"location": "Boston, MA"}',
+            },
+            {
+                'type': 'function_call_output',
+                'id': 'fc_output_1',
+                'call_id': 'call_123',
+                'output': '{"temperature": "72°F", "condition": "Sunny"}',
+            },
+            {
+                'type': 'message',
+                'role': 'assistant',
+                'id': 'msg_abc123',
+                'status': 'completed',
+                'content': [
+                    {
+                        'type': 'output_text',
+                        'text': 'The weather in Boston is currently 72°F and sunny. This looks like perfect weather for a picnic!',
+                        'annotations': []
+                    }
+                ]
+            },
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'Is that good weather for a picnic?',
+                    },
+                ],
+            },
+        ],
+        'max_output_tokens': 9000,
+    }
+)
+
+result = response.json()
+print(json.dumps(result, indent=2))
+```text
+
+```text
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	body, _ := json.Marshal(map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"input": []any{
+			map[string]any{
+				"type": "message",
+				"role": "user",
+				"content": []any{
+					map[string]any{"type": "input_text", "text": "What is the weather in Boston?"},
+				},
+			},
+			map[string]any{
+				"type":      "function_call",
+				"id":        "fc_1",
+				"call_id":   "call_123",
+				"name":      "get_weather",
+				"arguments": `{"location":"Boston, MA"}`,
+			},
+			map[string]any{
+				"type":    "function_call_output",
+				"id":      "fc_output_1",
+				"call_id": "call_123",
+				"output":  `{"temperature":"72°F","condition":"Sunny"}`,
+			},
+			map[string]any{
+				"type":   "message",
+				"role":   "assistant",
+				"id":     "msg_abc123",
+				"status": "completed",
+				"content": []any{
+					map[string]any{
+						"type":        "output_text",
+						"text":        "The weather in Boston is currently 72°F and sunny. This looks like perfect weather for a picnic!",
+						"annotations": []any{},
+					},
+				},
+			},
+			map[string]any{
+				"type": "message",
+				"role": "user",
+				"content": []any{
+					map[string]any{"type": "input_text", "text": "Is that good weather for a picnic?"},
+				},
+			},
+		},
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	data, _ := io.ReadAll(resp.Body)
+	var out bytes.Buffer
+	if err := json.Indent(&out, data, "", "  "); err != nil {
+		fmt.Println(string(data))
+		return
+	}
+	fmt.Println(out.String())
+}
+```text
+
+```text
+curl -X POST https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "What is the weather in Boston?"
+          }
+        ]
+      },
+      {
+        "type": "function_call",
+        "id": "fc_1",
+        "call_id": "call_123",
+        "name": "get_weather",
+        "arguments": "{\"location\":\"Boston, MA\"}"
+      },
+      {
+        "type": "function_call_output",
+        "id": "fc_output_1",
+        "call_id": "call_123",
+        "output": "{\"temperature\":\"72°F\",\"condition\":\"Sunny\"}"
+      },
+      {
+        "type": "message",
+        "role": "assistant",
+        "id": "msg_abc123",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "The weather in Boston is currently 72°F and sunny. This looks like perfect weather for a picnic!",
+            "annotations": []
+          }
+        ]
+      },
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "Is that good weather for a picnic?"
+          }
+        ]
+      }
+    ],
+    "max_output_tokens": 9000
+  }'
+```text
+Output
+
+```text
+{
+  "id": "gen-1794948128-fwzhtqjBeTidFyD55QW5",
+  "object": "response",
+  "created_at": 1794948128,
+  "model": "openai/gpt-4o-mini",
+  "status": "completed",
+  "completed_at": 1794948130,
+  "output": [
+    {
+      "id": "msg_tmp_opeouv3gaa",
+      "type": "message",
+      "role": "assistant",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "Yes, 72°F and sunny is typically considered great weather for a picnic! It's warm but not too hot, and the sunshine makes for a pleasant outdoor experience. Just be sure to bring some sunscreen and stay hydrated!",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "incomplete_details": null,
+  "access_programs": null,
+  "tools": [],
+  "tool_choice": "auto",
+  "parallel_tool_calls": true,
+  "max_output_tokens": 9000,
+  "temperature": 1,
+  "top_p": 1,
+  "presence_penalty": 0,
+  "frequency_penalty": 0,
+  "top_logprobs": 0,
+  "max_tool_calls": null,
+  "metadata": {},
+  "background": false,
+  "previous_response_id": null,
+  "service_tier": "default",
+```text
+
+> [!NOTE]
+> **Optional Field**
+> The `id` field is optional for `function_call_output` objects. Only `type`, `call_id`, and `output` are required — `call_id` is what pairs the output with its originating `function_call`. The examples above include `id` for completeness, but you can safely omit it.
+
+#### Multimodal tool outputs <a id="multimodal-tool-outputs"></a>
+`function_call_output.output` accepts either a string or an array of input content parts (`input_text`, `input_image`, `input_file`) — the same shape as user-message content. Use the array form to return images or files from a tool; the non-text parts are only forwarded to supported multimodal models.
+
+```text
+{
+  "type": "function_call_output",
+  "call_id": "call_123",
+  "output": [
+    {
+      "type": "input_text",
+      "text": "{\"results\":[{\"title\":\"Golden Gate Bridge\"}]}"
+    },
+    {
+      "type": "input_image",
+      "image_url": "https://example.com/image.jpg"
+    }
+  ]
+}
+```text
+
+### Streaming Tool Calls <a id="streaming-tool-calls"></a>
+Monitor tool calls in real-time with streaming:
+
+```text
+const weatherTool = {
+  type: 'function' as const,
+  name: 'get_weather',
+  description: 'Get the current weather in a given location',
+  strict: null,
+  parameters: {
+    type: 'object',
+    properties: {
+      location: {
+        type: 'string',
+        description: 'The city and state, e.g. San Francisco, CA',
+      },
+      unit: {
+        type: 'string',
+        enum: ['celsius', 'fahrenheit'],
+      },
+    },
+    required: ['location'],
+  },
+};
+
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-4o-mini',
+    input: [
+      {
+        type: 'message',
+        role: 'user' as const,
+        content: [
+          {
+            type: 'input_text',
+            text: 'What is the weather like in Tokyo, Japan? Please check the weather.',
+          },
+        ],
+      },
+    ],
+    tools: [weatherTool] as const,
+    tool_choice: 'auto',
+    stream: true,
+    max_output_tokens: 9000,
+  }),
+});
+
+const reader = response.body!.getReader();
+const decoder = new TextDecoder();
+let buffer = '';
+
+stream: while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+
+  buffer += decoder.decode(value, { stream: true });
+  const lines = buffer.split('\n');
+  buffer = lines.pop() ?? '';
+
+  for (const line of lines) {
+    if (line.startsWith('data: ')) {
+      const data = line.slice(6);
+      if (data === '[DONE]') break stream;
+
+      try {
+        const parsed = JSON.parse(data);
+        if (parsed.type === 'response.output_item.added' &&
+            parsed.item?.type === 'function_call') {
+          console.log('Function call:', parsed.item.name);
+        }
+        if (parsed.type === 'response.function_call_arguments.done') {
+          console.log('Arguments:', parsed.arguments);
+        }
+        if (parsed.type === 'response.output_text.delta') {
+          process.stdout.write(parsed.delta);
+        }
+        if (parsed.type === 'response.completed') {
+          console.log('\nResponse completed with status:', parsed.response?.status);
+        }
+      } catch (e) {
+        // Skip invalid JSON
+      }
+    }
+  }
+}
+```text
+
+```text
+import os
+import requests
+import json
+
+weather_tool = {
+    'type': 'function',
+    'name': 'get_weather',
+    'description': 'Get the current weather in a given location',
+    'strict': None,
+    'parameters': {
+        'type': 'object',
+        'properties': {
+            'location': {
+                'type': 'string',
+                'description': 'The city and state, e.g. San Francisco, CA',
+            },
+            'unit': {
+                'type': 'string',
+                'enum': ['celsius', 'fahrenheit'],
+            },
+        },
+        'required': ['location'],
+    },
+}
+
+response = requests.post(
+    'https://openrouter.ai/api/v1/responses',
+    headers={
+        'Authorization': f'Bearer {os.environ["OPENROUTER_API_KEY"]}',
+        'Content-Type': 'application/json',
+    },
+    json={
+        'model': 'openai/gpt-4o-mini',
+        'input': [
+            {
+                'type': 'message',
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'input_text',
+                        'text': 'What is the weather like in Tokyo, Japan? Please check the weather.',
+                    },
+                ],
+            },
+        ],
+        'tools': [weather_tool],
+        'tool_choice': 'auto',
+        'stream': True,
+        'max_output_tokens': 9000,
+    },
+    stream=True
+)
+
+for line in response.iter_lines(decode_unicode=True):
+    if line:
+        line_str = line if isinstance(line, str) else line.decode('utf-8')
+        if line_str.startswith('data: '):
+            data = line_str[6:]
+            if data == '[DONE]':
+                break
+            try:
+                parsed = json.loads(data)
+                if (parsed.get('type') == 'response.output_item.added' and
+                    parsed.get('item', {}).get('type') == 'function_call'):
+                    print(f"Function call: {parsed['item']['name']}")
+                if parsed.get('type') == 'response.function_call_arguments.done':
+                    print(f"Arguments: {parsed.get('arguments', '')}")
+                if parsed.get('type') == 'response.output_text.delta':
+                    print(parsed.get('delta', ''), end='', flush=True)
+                if parsed.get('type') == 'response.completed':
+                    print(f"\nResponse completed with status: {parsed.get('response', {}).get('status')}")
+            except json.JSONDecodeError:
+                continue
+```text
+
+```text
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"strings"
+)
+
+func main() {
+	weatherTool := map[string]any{
+		"type":        "function",
+		"name":        "get_weather",
+		"description": "Get the current weather in a given location",
+		"strict":      nil,
+		"parameters": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"location": map[string]any{
+					"type":        "string",
+					"description": "The city and state, e.g. San Francisco, CA",
+				},
+				"unit": map[string]any{
+					"type": "string",
+					"enum": []string{"celsius", "fahrenheit"},
+				},
+			},
+			"required": []string{"location"},
+		},
+	}
+
+	body, _ := json.Marshal(map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"input": []any{
+			map[string]any{
+				"type": "message",
+				"role": "user",
+				"content": []any{
+					map[string]any{"type": "input_text", "text": "What is the weather like in Tokyo, Japan? Please check the weather."},
+				},
+			},
+		},
+		"tools":             []any{weatherTool},
+		"tool_choice":       "auto",
+		"stream":            true,
+		"max_output_tokens": 9000,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 1024*1024), 1024*1024)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if !strings.HasPrefix(line, "data: ") {
+			continue
+		}
+		data := strings.TrimPrefix(line, "data: ")
+		if data == "[DONE]" {
+			break
+		}
+
+		var parsed struct {
+			Type      string `json:"type"`
+			Delta     string `json:"delta"`
+			Arguments string `json:"arguments"`
+			Item      *struct {
+				Type string `json:"type"`
+				Name string `json:"name"`
+			} `json:"item"`
+			Response *struct {
+				Status string `json:"status"`
+			} `json:"response"`
+		}
+		if err := json.Unmarshal([]byte(data), &parsed); err != nil {
+			continue // Skip invalid JSON
+		}
+
+		switch parsed.Type {
+		case "response.output_item.added":
+			if parsed.Item != nil && parsed.Item.Type == "function_call" {
+				fmt.Println("Function call:", parsed.Item.Name)
+			}
+		case "response.function_call_arguments.done":
+			fmt.Println("Arguments:", parsed.Arguments)
+		case "response.output_text.delta":
+			fmt.Print(parsed.Delta)
+		case "response.completed":
+			status := ""
+			if parsed.Response != nil {
+				status = parsed.Response.Status
+			}
+			fmt.Println("\nResponse completed with status:", status)
+		}
+	}
+}
+```text
+
+```text
+curl -sN https://openrouter.ai/api/v1/responses \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "openai/gpt-4o-mini",
+    "input": [
+      {
+        "type": "message",
+        "role": "user",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "What is the weather like in Tokyo, Japan? Please check the weather."
+          }
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "name": "get_weather",
+        "description": "Get the current weather in a given location",
+        "strict": null,
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "location": {
+              "type": "string",
+              "description": "The city and state, e.g. San Francisco, CA"
+            },
+            "unit": {
+              "type": "string",
+              "enum": ["celsius", "fahrenheit"]
+            }
+          },
+          "required": ["location"]
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "stream": true,
+    "max_output_tokens": 9000
+  }' | sed -n 's/^data: //p' | jq -rjR --unbuffered 'fromjson? |
+    if .type == "response.output_item.added" and .item.type == "function_call" then "Function call: \(.item.name)\n"
+    elif .type == "response.function_call_arguments.done" then "Arguments: \(.arguments)\n"
+    elif .type == "response.output_text.delta" then .delta
+    elif .type == "response.completed" then "\nResponse completed with status: \(.response.status)\n"
+    else empty end'
+```text
+Output
+
+```text
+Function call: get_weather
+Arguments: {"location":"Tokyo, Japan"}
+
+Response completed with status: completed
+```text
+
+### Tool Validation <a id="tool-validation"></a>
+Ensure tool calls have proper structure:
+
+```text
+{
+  "type": "function_call",
+  "id": "fc_abc123",
+  "call_id": "call_xyz789",
+  "name": "get_weather",
+  "arguments": "{\"location\":\"Seattle, WA\"}"
+}
+```text
+Required fields:
+
+- `type`: Always “function\_call”
+- `id`: Unique identifier for the function call object
+- `name`: Function name matching tool definition
+- `arguments`: Valid JSON string with function parameters
+- `call_id`: Unique identifier for the call
+
+### Best Practices <a id="best-practices"></a>
+
+1. **Clear descriptions**: Provide detailed function descriptions and parameter explanations
+2. **Proper schemas**: Use valid JSON Schema for parameters
+3. **Error handling**: Handle cases where tools might not be called
+4. **Parallel execution**: Design tools to work independently when possible
+5. **Conversation flow**: Include tool responses in follow-up requests for context
+
+### Next Steps <a id="next-steps"></a>
+
+- Learn about [Web Search](/docs/api_reference/responses/web-search) integration
+- Explore [Reasoning](/docs/api_reference/responses/reasoning) with tools
+- Review [Basic Usage](/docs/api_reference/responses/basic-usage) fundamentals

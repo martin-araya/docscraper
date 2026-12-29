@@ -1,0 +1,71 @@
+---
+title: polar docs - Polar
+source_url: https://polar.sh/docs/integrate/cli/reference/docs
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:28.546123Z'
+content_hash: 2a1dd772e6d82cbe8c011432e01bb893b4e52867772db2b05697ea6a775a1048
+breadcrumbs: []
+parent: null
+order: 34
+license: null
+---
+
+CLI commands
+
+# polar docs <a id="page-title"></a>
+
+Search and read the Polar documentation from the terminal
+```bash
+polar docs <subcommand> [flags]
+```
+**Subcommands**
+
+- [`polar docs search`](#polar-docs-search) Search the Polar docs for guides, concepts and integration examples. Prints the matching sections as markdown, with the page to read in full
+- [`polar docs read`](#polar-docs-read) Print a whole Polar docs page as markdown
+
+## polar docs search <a id="polar-docs-search"></a>
+Search the Polar docs for guides, concepts and integration examples. Prints the matching sections as markdown, with the page to read in full
+
+```bash
+polar docs search [flags] <query...>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `query...` | `string` | What to look for, in natural language or keywords. Quotes are optional |
+**Examples**
+Find the sections that explain usage-based billing
+
+```bash
+polar docs search usage based billing with meters
+```
+Get the results as JSON
+
+```bash
+polar docs search "verify webhook signatures" --json
+```
+
+## polar docs read <a id="polar-docs-read"></a>
+Print a whole Polar docs page as markdown
+
+```bash
+polar docs read [flags] <page>
+```
+**Arguments**
+
+| Argument | Type | Description |
+|---|---|---|
+| `page` | `string` | Page path or URL from `polar docs search`, e.g. features/checkout/links |
+**Examples**
+Read the checkout links page
+
+```bash
+polar docs read features/checkout/links
+```
+Read a page by URL and get it as JSON
+
+```bash
+polar docs read https://polar.sh/docs/concepts/usage --json
+```

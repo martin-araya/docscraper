@@ -1,0 +1,15 @@
+
+# Double
+
+A double-precision (64-bit), floating-point value type.
+```swift
+@frozen struct Double
+```
+
+## Conforms To
+
+[AdditiveArithmetic](https://docs.swift.org/latest/documentation/swift/additivearithmetic) · [AtomicRepresentable](https://docs.swift.org/latest/documentation/synchronization/atomicrepresentable) · [BinaryFloatingPoint](https://docs.swift.org/latest/documentation/swift/binaryfloatingpoint) · [BitwiseCopyable](https://docs.swift.org/latest/documentation/swift/bitwisecopyable) · [CVarArg](https://docs.swift.org/latest/documentation/swift/cvararg) · [Comparable](https://docs.swift.org/latest/documentation/swift/comparable) · [ConvertibleFromBytes](https://docs.swift.org/latest/documentation/swift/convertiblefrombytes) · [ConvertibleToBytes](https://docs.swift.org/latest/documentation/swift/convertibletobytes) · [Copyable](https://docs.swift.org/latest/documentation/swift/copyable) · [CustomDebugStringConvertible](https://docs.swift.org/latest/documentation/swift/customdebugstringconvertible) · [CustomReflectable](https://docs.swift.org/latest/documentation/swift/customreflectable) · [CustomStringConvertible](https://docs.swift.org/latest/documentation/swift/customstringconvertible) · [Decodable](https://docs.swift.org/latest/documentation/swift/decodable) · [Differentiable](https://docs.swift.org/latest/documentation/_differentiation/differentiable) · [Encodable](https://docs.swift.org/latest/documentation/swift/encodable) · [Equatable](https://docs.swift.org/latest/documentation/swift/equatable) · [Escapable](https://docs.swift.org/latest/documentation/swift/escapable) · [ExpressibleByFloatLiteral](https://docs.swift.org/latest/documentation/swift/expressiblebyfloatliteral) · [ExpressibleByIntegerLiteral](https://docs.swift.org/latest/documentation/swift/expressiblebyintegerliteral) · [FloatingPoint](https://docs.swift.org/latest/documentation/swift/floatingpoint) · [Hashable](https://docs.swift.org/latest/documentation/swift/hashable) · [LosslessStringConvertible](https://docs.swift.org/latest/documentation/swift/losslessstringconvertible) · [Numeric](https://docs.swift.org/latest/documentation/swift/numeric) · [SIMDScalar](https://docs.swift.org/latest/documentation/swift/simdscalar) · [Sendable](https://docs.swift.org/latest/documentation/swift/sendable) · [SendableMetatype](https://docs.swift.org/latest/documentation/swift/sendablemetatype) · [SignedNumeric](https://docs.swift.org/latest/documentation/swift/signednumeric) · [Strideable](https://docs.swift.org/latest/documentation/swift/strideable) · [TextOutputStreamable](https://docs.swift.org/latest/documentation/swift/textoutputstreamable)
+## Numeric Values
+
+- [Int](https://docs.swift.org/latest/documentation/swift/int)
+- [Float](https://docs.swift.org/latest/documentation/swift/float)

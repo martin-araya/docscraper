@@ -1,0 +1,653 @@
+---
+title: Update Order - Polar
+source_url: https://polar.sh/docs/api-reference/2026-10/orders/update-order
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:29.106808Z'
+content_hash: 6ba240339418da55dd5bd5d3e2f7dc096c6699e7b63257462cf5f915b4dab1ca
+breadcrumbs: []
+parent: null
+order: 407
+license: null
+---
+
+Orders
+
+# Update Order <a id="page-title"></a>
+
+Update an order.
+**Scopes**: `orders:write`
+PATCH
+/
+v1
+/
+orders
+/
+{id}
+Try it
+Python
+Python
+```python
+from polar.v2026_10 import Polar
+
+polar = Polar("polar_oat_xxx")
+
+response = polar.orders.update(
+    '00000000-0000-4000-8000-000000000000',
+)
+print(response)
+```
+
+```javascript
+import { createPolar } from "@polar-sh/sdk/2026-10";
+
+const polar = createPolar({
+  accessToken: "polar_oat_xxx",
+});
+
+const response = await polar.orders.update(
+  "00000000-0000-4000-8000-000000000000",
+  {},
+);
+console.log(response);
+```
+
+```bash
+curl --request PATCH \
+  --url https://api.polar.sh/v1/orders/{id} \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '
+{
+  "billing_name": "<string>",
+  "billing_address": {
+    "country": "US",
+    "line1": "<string>",
+    "line2": "<string>",
+    "postal_code": "<string>",
+    "city": "<string>",
+    "state": "<string>"
+  }
+}
+'
+```
+
+```javascript
+const options = {
+  method: 'PATCH',
+  headers: {Authorization: 'Bearer <token>', 'Content-Type': 'application/json'},
+  body: JSON.stringify({
+    billing_name: '<string>',
+    billing_address: {
+      country: 'US',
+      line1: '<string>',
+      line2: '<string>',
+      postal_code: '<string>',
+      city: '<string>',
+      state: '<string>'
+    }
+  })
+};
+
+fetch('https://api.polar.sh/v1/orders/{id}', options)
+  .then(res => res.json())
+  .then(res => console.log(res))
+  .catch(err => console.error(err));
+```
+
+```php
+<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+  CURLOPT_URL => "https://api.polar.sh/v1/orders/{id}",
+  CURLOPT_RETURNTRANSFER => true,
+  CURLOPT_ENCODING => "",
+  CURLOPT_MAXREDIRS => 10,
+  CURLOPT_TIMEOUT => 30,
+  CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+  CURLOPT_CUSTOMREQUEST => "PATCH",
+  CURLOPT_POSTFIELDS => json_encode([
+    'billing_name' => '<string>',
+    'billing_address' => [
+        'country' => 'US',
+        'line1' => '<string>',
+        'line2' => '<string>',
+        'postal_code' => '<string>',
+        'city' => '<string>',
+        'state' => '<string>'
+    ]
+  ]),
+  CURLOPT_HTTPHEADER => [
+    "Authorization: Bearer <token>",
+    "Content-Type: application/json"
+  ],
+]);
+
+$response = curl_exec($curl);
+$err = curl_error($curl);
+
+curl_close($curl);
+
+if ($err) {
+  echo "cURL Error #:" . $err;
+} else {
+  echo $response;
+}
+```
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+	"net/http"
+	"io"
+)
+
+func main() {
+
+	url := "https://api.polar.sh/v1/orders/{id}"
+
+	payload := strings.NewReader("{\n  \"billing_name\": \"<string>\",\n  \"billing_address\": {\n    \"country\": \"US\",\n    \"line1\": \"<string>\",\n    \"line2\": \"<string>\",\n    \"postal_code\": \"<string>\",\n    \"city\": \"<string>\",\n    \"state\": \"<string>\"\n  }\n}")
+
+	req, _ := http.NewRequest("PATCH", url, payload)
+
+	req.Header.Add("Authorization", "Bearer <token>")
+	req.Header.Add("Content-Type", "application/json")
+
+	res, _ := http.DefaultClient.Do(req)
+
+	defer res.Body.Close()
+	body, _ := io.ReadAll(res.Body)
+
+	fmt.Println(string(body))
+
+}
+```
+
+```java
+HttpResponse<String> response = Unirest.patch("https://api.polar.sh/v1/orders/{id}")
+  .header("Authorization", "Bearer <token>")
+  .header("Content-Type", "application/json")
+  .body("{\n  \"billing_name\": \"<string>\",\n  \"billing_address\": {\n    \"country\": \"US\",\n    \"line1\": \"<string>\",\n    \"line2\": \"<string>\",\n    \"postal_code\": \"<string>\",\n    \"city\": \"<string>\",\n    \"state\": \"<string>\"\n  }\n}")
+  .asString();
+```
+
+```ruby
+require 'uri'
+require 'net/http'
+
+url = URI("https://api.polar.sh/v1/orders/{id}")
+
+http = Net::HTTP.new(url.host, url.port)
+http.use_ssl = true
+
+request = Net::HTTP::Patch.new(url)
+request["Authorization"] = 'Bearer <token>'
+request["Content-Type"] = 'application/json'
+request.body = "{\n  \"billing_name\": \"<string>\",\n  \"billing_address\": {\n    \"country\": \"US\",\n    \"line1\": \"<string>\",\n    \"line2\": \"<string>\",\n    \"postal_code\": \"<string>\",\n    \"city\": \"<string>\",\n    \"state\": \"<string>\"\n  }\n}"
+
+response = http.request(request)
+puts response.read_body
+```
+200
+404
+422
+
+```json
+{
+  "id": "<string>",
+  "created_at": "2026-01-01T00:00:00.000000Z",
+  "modified_at": "2026-01-01T00:00:00.000000Z",
+  "status": "paid",
+  "paid": true,
+  "subtotal_amount": 10000,
+  "discount_amount": 1000,
+  "net_amount": 9000,
+  "tax_amount": 720,
+  "total_amount": 9720,
+  "applied_balance_amount": 0,
+  "due_amount": 0,
+  "refunded_amount": 0,
+  "refunded_tax_amount": 0,
+  "currency": "usd",
+  "billing_reason": "purchase",
+  "billing_name": "<string>",
+  "billing_address": {
+    "country": "US",
+    "line1": "<string>",
+    "line2": "<string>",
+    "postal_code": "<string>",
+    "city": "<string>",
+    "state": "<string>"
+  },
+  "invoice_number": "<string>",
+  "is_invoice_generated": true,
+  "receipt_number": "<string>",
+  "units": 123,
+  "customer_id": "<string>",
+  "product_id": "<string>",
+  "discount_id": "<string>",
+  "subscription_id": "<string>",
+  "checkout_id": "<string>",
+  "metadata": {},
+  "platform_fee_amount": 500,
+  "platform_fee_currency": "usd",
+  "customer": {
+    "id": "992fae2a-2a17-4b7a-8d9e-e287cf90131b",
+    "created_at": "2026-01-01T00:00:00.000000Z",
+    "modified_at": "2026-01-01T00:00:00.000000Z",
+    "metadata": {},
+    "email_verified": true,
+    "type": "individual",
+    "name": "John Doe",
+    "billing_name": "John Doe",
+    "billing_address": {
+      "country": "US",
+      "line1": "<string>",
+      "line2": "<string>",
+      "postal_code": "<string>",
+      "city": "<string>",
+      "state": "<string>"
+    },
+    "tax_id": {
+      "[0]": "<string>"
+    },
+    "organization_id": "1dbfc517-0bbf-4301-9ba8-555ca42b9737",
+    "deleted_at": "2026-01-01T00:00:00.000000Z",
+    "first_user_event_at": "2026-01-01T00:00:00.000000Z",
+    "avatar_url": "https://www.gravatar.com/avatar/xxx?d=404",
+    "external_id": "usr_1337",
+    "email": "customer@example.com",
+    "locale": "<string>",
+    "default_payment_method_id": "<string>"
+  },
+  "product": {
+    "metadata": {},
+    "id": "<string>",
+    "created_at": "2026-01-01T00:00:00.000000Z",
+    "modified_at": "2026-01-01T00:00:00.000000Z",
+    "trial_interval": "day",
+    "trial_interval_count": 123,
+    "name": "<string>",
+    "description": "<string>",
+    "visibility": "draft",
+    "recurring_interval": "day",
+    "recurring_interval_count": 123,
+    "meter_interval": "day",
+    "meter_interval_count": 123,
+    "is_recurring": true,
+    "is_archived": true,
+    "organization_id": "<string>"
+  },
+  "discount": {
+    "duration": "once",
+    "type": "fixed",
+    "amount": 1000,
+    "currency": "usd",
+    "amounts": {
+      "eur": 900,
+      "usd": 1000
+    },
+    "created_at": "2026-01-01T00:00:00.000000Z",
+    "modified_at": "2026-01-01T00:00:00.000000Z",
+    "id": "<string>",
+    "metadata": {},
+    "name": "<string>",
+    "code": "<string>",
+    "starts_at": "2026-01-01T00:00:00.000000Z",
+    "ends_at": "2026-01-01T00:00:00.000000Z",
+    "max_redemptions": 123,
+    "max_redemptions_per_customer": 123,
+    "redemptions_count": 123,
+    "organization_id": "1dbfc517-0bbf-4301-9ba8-555ca42b9737"
+  },
+  "subscription": {
+    "metadata": {},
+    "created_at": "2026-01-01T00:00:00.000000Z",
+    "modified_at": "2026-01-01T00:00:00.000000Z",
+    "id": "<string>",
+    "amount": 10000,
+    "currency": "usd",
+    "recurring_interval": "month",
+    "recurring_interval_count": 123,
+    "status": "active",
+    "current_period_start": "2026-01-01T00:00:00.000000Z",
+    "current_period_end": "2026-01-01T00:00:00.000000Z",
+    "current_meter_period_start": "2026-01-01T00:00:00.000000Z",
+    "current_meter_period_end": "2026-01-01T00:00:00.000000Z",
+    "trial_start": "2026-01-01T00:00:00.000000Z",
+    "trial_end": "2026-01-01T00:00:00.000000Z",
+    "cancel_at_period_end": true,
+    "canceled_at": "2026-01-01T00:00:00.000000Z",
+    "started_at": "2026-01-01T00:00:00.000000Z",
+    "ends_at": "2026-01-01T00:00:00.000000Z",
+    "ended_at": "2026-01-01T00:00:00.000000Z",
+    "pause_at_period_end": true,
+    "paused_at": "2026-01-01T00:00:00.000000Z",
+    "resumes_at": "2026-01-01T00:00:00.000000Z",
+    "customer_id": "<string>",
+    "product_id": "<string>",
+    "discount_id": "<string>",
+    "checkout_id": "<string>",
+    "units": 123,
+    "customer_cancellation_reason": "customer_service",
+    "customer_cancellation_comment": "<string>",
+    "past_due_at": "2026-01-01T00:00:00.000000Z",
+    "seats": 123
+  },
+  "items": [
+    {
+      "created_at": "2026-01-01T00:00:00.000000Z",
+      "modified_at": "2026-01-01T00:00:00.000000Z",
+      "id": "<string>",
+      "label": "Pro Plan",
+      "amount": 10000,
+      "tax_amount": 720,
+      "proration": false,
+      "product_price_id": "<string>",
+      "start_timestamp": "2026-01-01T00:00:00.000000Z",
+      "end_timestamp": "2026-01-01T00:00:00.000000Z"
+    }
+  ],
+  "description": "Pro Plan",
+  "refundable_amount": 9000,
+  "refundable_tax_amount": 720,
+  "seats": 123,
+  "next_payment_attempt_at": "2026-01-01T00:00:00.000000Z",
+  "custom_field_data": {}
+}
+```
+
+```json
+{
+  "error": "ResourceNotFound",
+  "detail": "<string>"
+}
+```
+
+```json
+{
+  "detail": [
+    {
+      "loc": [
+        "<string>"
+      ],
+      "msg": "<string>",
+      "type": "<string>",
+      "input": "<unknown>",
+      "ctx": {}
+    }
+  ]
+}
+```
+
+#### Authorizations
+pat
+oat
+Authorization
+string
+header
+required
+
+You can generate a Personal Access Token from your [settings](https://polar.sh/settings).
+#### Scopes
+orders:write
+pat
+orders:write
+oat
+
+#### Path Parameters
+id
+string\<uuid4\>
+required
+
+The order ID.
+#### Body
+application/json
+
+Schema to update an order.
+billing_name
+string | null
+The name of the customer that should appear on the invoice.
+billing_address
+AddressInput · object | null
+The address of the customer that should appear on the invoice. Address fields used for tax calculation can only be updated on draft orders.
+> **Show child attributes**
+
+#### Response
+200
+application/json
+
+Successful Response
+id
+string\<uuid4\>
+required
+The ID of the object.
+created_at
+string\<date-time\>
+required
+Creation timestamp of the object.
+Example:
+`"2026-01-01T00:00:00.000000Z"`
+modified_at
+string\<date-time\> | null
+required
+Last modification timestamp of the object.
+Example:
+`"2026-01-01T00:00:00.000000Z"`
+status
+enum\<string\>
+required
+Available options
+:
+`draft`
+,
+`pending`
+,
+`paid`
+,
+`refunded`
+,
+`partially_refunded`
+,
+`void`
+Example:
+`"paid"`
+paid
+boolean
+required
+Whether the order has been paid for.
+Example:
+`true`
+subtotal_amount
+integer
+required
+Amount in cents, before discounts and taxes.
+Example:
+`10000`
+discount_amount
+integer
+required
+Discount amount in cents.
+Example:
+`1000`
+net_amount
+integer
+required
+Amount in cents, after discounts but before taxes.
+Example:
+`9000`
+tax_amount
+integer
+required
+Sales tax amount in cents.
+Example:
+`720`
+total_amount
+integer
+required
+Amount in cents, after discounts and taxes.
+Example:
+`9720`
+applied_balance_amount
+integer
+required
+Customer's balance amount applied to this invoice. Can increase the total amount paid, if the customer has a negative balance,  or decrease it, if the customer has a positive balance.Amount in cents.
+Example:
+`0`
+due_amount
+integer
+required
+Amount in cents that is due for this order.
+Example:
+`0`
+refunded_amount
+integer
+required
+Amount refunded in cents.
+Example:
+`0`
+refunded_tax_amount
+integer
+required
+Sales tax refunded in cents.
+Example:
+`0`
+currency
+string
+required
+Example:
+`"usd"`
+billing_reason
+enum\<string\>
+required
+Available options
+:
+`purchase`
+,
+`subscription_create`
+,
+`subscription_cycle`
+,
+`subscription_update`
+,
+`subscription_meter_cycle`
+billing_name
+string | null
+required
+The name of the customer that should appear on the invoice.
+billing_address
+Address · object | null
+required
+> **Show child attributes**
+invoice_number
+string | null
+required
+
+The invoice number associated with this order. `null` while the order is in `draft` status; assigned at finalize.
+is_invoice_generated
+boolean
+required
+Whether an invoice has been generated for this order.
+receipt_number
+string | null
+required
+The receipt number for this order. Set once the order is paid for organizations with receipts enabled. When set, a downloadable receipt PDF can be obtained via the receipt endpoint.
+units
+integer | null
+required
+Number of units purchased (for unit-based pricing).
+customer_id
+string\<uuid4\>
+required
+product_id
+string\<uuid4\> | null
+required
+discount_id
+string\<uuid4\> | null
+required
+subscription_id
+string\<uuid4\> | null
+required
+checkout_id
+string\<uuid4\> | null
+required
+metadata
+object
+required
+> **Show child attributes**
+platform_fee_amount
+integer
+required
+
+Platform fee amount in cents.
+Example:
+`500`
+platform_fee_currency
+string | null
+required
+Currency of the platform fee.
+Example:
+`"usd"`
+customer
+OrderCustomer · object
+required
+> **Show child attributes**
+product
+OrderProduct · object | null
+required
+
+> **Show child attributes**
+discount
+DiscountFixedOnceForeverDurationBase · object
+required
+
+> **Show child attributes**
+subscription
+OrderSubscription · object | null
+required
+
+> **Show child attributes**
+items
+OrderItemSchema · object\[\]
+required
+
+Line items composing the order.
+> **Show child attributes**
+description
+string
+required
+
+A summary description of the order.
+Example:
+`"Pro Plan"`
+refundable_amount
+integer
+required
+read-only
+Amount in cents that can still be refunded (net, before taxes). Accounts for any applied customer balance and previous refunds.
+Example:
+`9000`
+refundable_tax_amount
+integer
+required
+read-only
+Sales tax in cents that would be refunded if the full refundable amount is refunded.
+Example:
+`720`
+seats
+integer | null
+Number of seats purchased (for seat-based one-time orders).
+next_payment_attempt_at
+string\<date-time\> | null
+When the next automatic payment retry is scheduled. `null` if the order is not in dunning or all retries have been exhausted.
+Example:
+`"2026-01-01T00:00:00.000000Z"`
+custom_field_data
+Custom Field Data · object
+Key-value object storing custom field values.
+> **Show child attributes**

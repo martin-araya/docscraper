@@ -1,0 +1,84 @@
+
+# 컴포넌트 재정의 <a id="_top"></a>
+
+Starlight의 기본 UI 및 구성 옵션은 유연하고 다양한 콘텐츠에 작동하도록 설계되었습니다. Starlight의 기본 형태는 대부분 [CSS](/ko/guides/css-and-tailwind/) 및 [구성 옵션](/ko/guides/customization/)을 사용하여 변경할 수 있습니다.
+기본적으로 Starlight는 가능한 것보다 더 많은 것이 필요한 경우, 기본 컴포넌트를 확장하거나 재정의(완전히 대체)하기 위한 자체 사용자 정의 컴포넌트 구축을 지원합니다.
+## 재정의가 필요한 경우 <a id="재정의가-필요한-경우"></a>
+
+Starlight의 기본 컴포넌트를 재정의하는 것은 다음과 같은 경우에 유용할 수 있습니다.
+- [사용자 정의 CSS](/ko/guides/css-and-tailwind/)로는 불가능한 방식으로 Starlight UI를 변경하고 싶은 경우.
+- Starlight UI의 일부 동작을 변경하고 싶은 경우.
+- Starlight의 기존 UI 외 새로운 UI를 추가하고 싶은 경우.
+
+## 재정의 방법 <a id="재정의-방법"></a>
+
+1. 재정의하려는 Starlight 컴포넌트를 선택합니다.
+[재정의 참조](/ko/reference/overrides/)에서 전체 컴포넌트 목록을 확인할 수 있습니다.
+
+이 예시는 페이지 탐색 바에 있는 Starlight의 [`SocialIcons`](/ko/reference/overrides/#socialicons) 컴포넌트를 재정의합니다.
+2. Starlight 컴포넌트를 대체할 Astro 컴포넌트를 생성합니다.
+이 예시는 연락처 링크를 렌더링합니다.
+
+*src/components/EmailLink.astro*
+
+```text
+---const email = '[email protected]';---
+<a href=`mailto:${email}`>메일 보내기</a>
+```
+3. `astro.config.mjs` 파일의 [`components`](/ko/reference/configuration/#components) 구성 옵션에서 사용자 정의 컴포넌트를 사용하기 위한 설정을 추가합니다.
+
+*astro.config.mjs*
+
+```js
+import { defineConfig } from 'astro/config';import starlight from '@astrojs/starlight';
+export default defineConfig({  integrations: [    starlight({      title: '재정의된 문서',      components: {        // 기존 `SocialIcons` 컴포넌트를 재정의합니다.        SocialIcons: './src/components/EmailLink.astro',      },    }),  ],});
+```
+
+## 내장 컴포넌트 재사용 <a id="내장-컴포넌트-재사용"></a>
+
+Starlight의 기본 UI 컴포넌트를 사용하여 나만의 컴포넌트를 구축할 수 있습니다. 즉, 사용자 정의 컴포넌트에 Starlight UI 컴포넌트를 가져와 렌더링할 수 있습니다. 이를 통해 기존 Starlight UI를 유지하면서 새로운 UI를 추가할 수 있습니다.
+아래 예시는 기존 `SocialIcons` 컴포넌트와 함께 이메일 링크를 렌더링하는 사용자 정의 컴포넌트를 나타냅니다.
+*src/components/EmailLink.astro*
+
+```text
+---import Default from '@astrojs/starlight/components/SocialIcons.astro';---
+<a href="mailto:[email protected]">메일 보내기</a><Default><slot /></Default>
+```
+
+사용자 정의 컴포넌트 내부에 내장 컴포넌트를 렌더링할 때 기본 컴포넌트 내부에 [`<slot />`](https://docs.astro.build/ko/basics/astro-components/#%EC%8A%AC%EB%A1%AF)을 추가하세요. 이렇게 하면 컴포넌트에 자식 요소가 전달될 경우 Astro가 해당 요소를 렌더링할 위치를 알 수 있습니다.
+[명명된 슬롯](https://docs.astro.build/ko/basics/astro-components/#%EB%AA%85%EB%AA%85%EB%90%9C-%EC%8A%AC%EB%A1%AF)이 포함된 [`PageFrame`](/ko/reference/overrides/#pageframe) 또는 [`TwoColumnContent`](/ko/reference/overrides/#twocolumncontent) 컴포넌트를 재사용하는 경우 이러한 슬롯도 [전송](https://docs.astro.build/ko/basics/astro-components/#%EC%8A%AC%EB%A1%AF-%EC%A0%84%EC%86%A1)해야 합니다.
+아래 예시는 `TwoColumnContent` 컴포넌트를 재사용하는 사용자 정의 컴포넌트를 보여줍니다. 이 컴포넌트는 `right-sidebar`라는 이름의 추가 슬롯을 포함하여 전송합니다.
+*src/components/CustomContent.astro*
+
+```text
+---import Default from '@astrojs/starlight/components/TwoColumnContent.astro';---
+<Default>  <slot />  <slot name="right-sidebar" slot="right-sidebar" /></Default>
+```
+
+## 페이지 데이터 사용 <a id="페이지-데이터-사용"></a>
+
+Starlight 컴포넌트를 재정의할 때, 현재 페이지의 모든 데이터를 포함하는 전역 [`starlightRoute` 객체](/ko/guides/route-data/)에 접근할 수 있습니다.
+전달받은 값을 사용하여 컴포넌트 템플릿이 렌더링되는 방식을 제어할 수 있습니다.
+다음 예제에서 대체된 [`PageTitle`](/ko/reference/overrides/#pagetitle) 컴포넌트는 콘텐츠 프런트매터에 설정된 현재 페이지의 제목을 표시합니다:
+*src/components/Title.astro*
+
+```text
+---const { title } = Astro.locals.starlightRoute.entry.data;---
+<h1 id="_top">{title}</h1>
+<style>  h1 {    font-family: 'Comic Sans';  }</style>
+```
+
+[경로 데이터 참조](/ko/reference/route-data/)에서 사용 가능한 모든 속성에 대해 자세히 알아보세요.
+### 특정 페이지 재정의 <a id="특정-페이지-재정의"></a>
+
+컴포넌트 재정의는 모든 페이지에 적용됩니다. 하지만, 사용자 정의 UI, Starlight의 기본 UI, 또는 완전히 다른 무언가가 나타나는 시기를 결정하기 위해 `starlightRoute`의 값을 사용하여 조건부 렌더링이 가능합니다.
+다음 예시에서 Starlight의 [`Footer`](/ko/reference/overrides/#footer)를 재정의하는 컴포넌트는 “Starlight 🌟 를 사용하여 구축”을 홈페이지에만 표시하고, 다른 모든 페이지에는 기본 바닥글만 표시합니다.
+*src/components/ConditionalFooter.astro*
+
+```text
+---import Default from '@astrojs/starlight/components/Footer.astro';
+const isHomepage = Astro.locals.starlightRoute.id === '';---
+{isHomepage ? (  <footer>Starlight 🌟 를 사용하여 구축</footer>) : (  <Default><slot /></Default>)}
+```
+
+[Astro의 템플릿 구문 가이드](https://docs.astro.build/ko/basics/astro-syntax/#%EB%8F%99%EC%A0%81-html)에서 조건부 렌더링에 대해 자세히 알아보세요.

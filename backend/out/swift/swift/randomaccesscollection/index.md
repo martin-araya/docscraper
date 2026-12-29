@@ -1,0 +1,26 @@
+
+# RandomAccessCollection
+
+A collection that supports efficient random-access index traversal.
+```swift
+protocol RandomAccessCollection<Element> : BidirectionalCollection where Self.Indices : RandomAccessCollection, Self.SubSequence : RandomAccessCollection
+```
+
+## Overview
+
+Random-access collections can move indices any distance and measure the distance between indices in O(1) time. Therefore, the fundamental difference between random-access and bidirectional collections is that operations that depend on index movement or distance measurement offer significantly improved efficiency. For example, a random-access collection’s `count` property is calculated in O(1) instead of requiring iteration of an entire collection.
+## Conforming to the RandomAccessCollection Protocol
+
+The `RandomAccessCollection` protocol adds further constraints on the associated `Indices` and `SubSequence` types, but otherwise imposes no additional requirements over the `BidirectionalCollection` protocol. However, in order to meet the complexity guarantees of a random-access collection, either the index for your custom type must conform to the `Strideable` protocol or you must implement the `index(_:offsetBy:)` and `distance(from:to:)` methods with O(1) efficiency.
+## Inherits From
+
+[BidirectionalCollection](https://docs.swift.org/latest/documentation/swift/bidirectionalcollection) · [Collection](https://docs.swift.org/latest/documentation/swift/collection) · [Sequence](https://docs.swift.org/latest/documentation/swift/sequence)
+## Inherited By
+
+[CxxMutableRandomAccessCollection](https://docs.swift.org/latest/documentation/cxx/cxxmutablerandomaccesscollection) · [CxxRandomAccessCollection](https://docs.swift.org/latest/documentation/cxx/cxxrandomaccesscollection)
+## Conforming Types
+
+[AnyRandomAccessCollection](https://docs.swift.org/latest/documentation/swift/anyrandomaccesscollection) · [AnyRegexOutput](https://docs.swift.org/latest/documentation/swift/anyregexoutput) · [Array](https://docs.swift.org/latest/documentation/swift/array) · [ArraySlice](https://docs.swift.org/latest/documentation/swift/arrayslice) · [ClosedRange](https://docs.swift.org/latest/documentation/swift/closedrange) · [CollectionOfOne](https://docs.swift.org/latest/documentation/swift/collectionofone) · [ContiguousArray](https://docs.swift.org/latest/documentation/swift/contiguousarray) · [DefaultIndices](https://docs.swift.org/latest/documentation/swift/defaultindices) · [EmptyCollection](https://docs.swift.org/latest/documentation/swift/emptycollection) · [EnumeratedSequence](https://docs.swift.org/latest/documentation/swift/enumeratedsequence) · [Int.Words](https://docs.swift.org/latest/documentation/swift/int/words-swift.struct) · [Int16.Words](https://docs.swift.org/latest/documentation/swift/int16/words-swift.struct) · [Int32.Words](https://docs.swift.org/latest/documentation/swift/int32/words-swift.struct) · [Int64.Words](https://docs.swift.org/latest/documentation/swift/int64/words-swift.struct) · [Int8.Words](https://docs.swift.org/latest/documentation/swift/int8/words-swift.struct) · [KeyValuePairs](https://docs.swift.org/latest/documentation/swift/keyvaluepairs) · [LazyMapSequence](https://docs.swift.org/latest/documentation/swift/lazymapsequence) · [LazySequence](https://docs.swift.org/latest/documentation/swift/lazysequence) · [Range](https://docs.swift.org/latest/documentation/swift/range) · [RangeSet.Ranges](https://docs.swift.org/latest/documentation/swift/rangeset/ranges-swift.struct) · [Repeated](https://docs.swift.org/latest/documentation/swift/repeated) · [ReversedCollection](https://docs.swift.org/latest/documentation/swift/reversedcollection) · [Slice](https://docs.swift.org/latest/documentation/swift/slice) · [UInt.Words](https://docs.swift.org/latest/documentation/swift/uint/words-swift.struct) · [UInt128.Words](https://docs.swift.org/latest/documentation/swift/uint128/words-swift.struct) · [UInt16.Words](https://docs.swift.org/latest/documentation/swift/uint16/words-swift.struct) · [UInt32.Words](https://docs.swift.org/latest/documentation/swift/uint32/words-swift.struct) · [UInt64.Words](https://docs.swift.org/latest/documentation/swift/uint64/words-swift.struct) · [UInt8.Words](https://docs.swift.org/latest/documentation/swift/uint8/words-swift.struct) · [Unicode.Scalar.UTF16View](https://docs.swift.org/latest/documentation/swift/unicode/scalar/utf16view) · [Unicode.Scalar.UTF8View](https://docs.swift.org/latest/documentation/swift/unicode/scalar/utf8view) · [UnsafeBufferPointer](https://docs.swift.org/latest/documentation/swift/unsafebufferpointer) · [UnsafeMutableBufferPointer](https://docs.swift.org/latest/documentation/swift/unsafemutablebufferpointer) · [UnsafeMutableRawBufferPointer](https://docs.swift.org/latest/documentation/swift/unsafemutablerawbufferpointer) · [UnsafeRawBufferPointer](https://docs.swift.org/latest/documentation/swift/unsaferawbufferpointer)
+## Collection Traversal
+
+- [BidirectionalCollection](https://docs.swift.org/latest/documentation/swift/bidirectionalcollection)

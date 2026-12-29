@@ -1,0 +1,260 @@
+You can cover model costs with OpenRouter API keys.
+Our API authenticates requests using Bearer tokens. This allows you to use `curl` or the [OpenAI SDK](https://platform.openai.com/docs/frameworks) directly with OpenRouter.
+
+> [!NOTE]
+> API keys on OpenRouter are more powerful than keys used directly for model APIs.
+> They allow users to set credit limits for apps, and they can be used in [OAuth](/docs/guides/overview/auth/oauth) flows.
+
+## Accepted credentials <a id="accepted-credentials"></a>
+Send one credential per request in the `Authorization` header as `` Bearer <credential> ``. For clients built on the Anthropic SDK, you can also send an API key (not an access token) in the `x-api-key` header. OpenRouter accepts the following credential types:
+
+```mermaid
+block-beta
+columns 3
+  h_0["<b>Credential</b>"]
+  h_1["<b>Format</b>"]
+  h_2["<b>How you get it</b>"]
+  c_0_0["API key"]
+  c_0_1["`sk-or-v1-` followed by 64 lowercase hexadecimal characters, for example `sk-or-v1-0123…cdef` (73 characters in total)."]
+  c_0_2["Create one on the API keys page, or receive one through OAuth PKCE. Management keys use the same format."]
+  c_1_0["OpenRouter access token"]
+  c_1_1["A signed JWT (three base64url segments separated by `.`) with `` typ: at+jwt ``, issuer `https://openrouter.ai`, and ..."]
+  c_1_2["Exchange a JWT from your own identity provider with workload identity federation."]
+  c_2_0["OpenRouter sign-in (OIDC) access token"]
+  c_2_1["A signed JWT issued by `https://clerk.openrouter.ai` that carries the `inference` scope."]
+  c_2_2["Sign in to OpenRouter through an OIDC client, for example Claude Desktop with OpenRouter sign-in."]
+```text
+
+| Credential | Format | How you get it |
+|---|---|---|
+| API key | `sk-or-v1-` followed by 64 lowercase hexadecimal characters, for example `sk-or-v1-0123…cdef` (73 characters in total). | Create one on the [API keys page](https://openrouter.ai/keys), or receive one through [OAuth PKCE](/docs/guides/overview/auth/oauth). [Management keys](/docs/guides/overview/auth/management-api-keys) use the same format. |
+| OpenRouter access token | A signed JWT (three base64url segments separated by `.`) with `` typ: at+jwt ``, issuer `https://openrouter.ai`, and an `inference` or `management` scope. Signed with `ES256`; public keys are at `https://openrouter.ai/api/v1/oauth/jwks`. Valid for at most 15 minutes. | Exchange a JWT from your own identity provider with [workload identity federation](/docs/guides/overview/auth/workload-identity-federation). |
+| OpenRouter sign-in (OIDC) access token | A signed JWT issued by `https://clerk.openrouter.ai` that carries the `inference` scope. | Sign in to OpenRouter through an OIDC client, for example [Claude Desktop with OpenRouter sign-in](/docs/cookbook/coding-agents/claude-desktop-oidc). |
+
+Send the credential exactly as issued, with no extra whitespace or quotes. OpenRouter treats a bearer that starts with `sk-or-v1-` as an API key. It treats a JWT as an access token only when its issuer is `https://openrouter.ai` or `https://clerk.openrouter.ai`, and rejects any other bearer. OpenRouter also rejects an expired JWT and a JWT without the scope the endpoint requires. Some endpoints accept only an API key, so an access token with the `inference` scope doesn’t replace an API key everywhere. To use a token from your own identity provider, exchange it for an OpenRouter access token first; OpenRouter doesn’t accept third-party JWTs directly.
+
+## Troubleshooting 401 errors <a id="troubleshooting-401-errors"></a>
+A rejected credential returns `` 401 Unauthorized ``. The error message tells you what OpenRouter received:
+
+```mermaid
+block-beta
+columns 3
+  h_0["<b>Message</b>"]
+  h_1["<b>Cause</b>"]
+  h_2["<b>Fix</b>"]
+  c_0_0["`` Invalid API key: this is not an OpenRouter API key ``"]
+  c_0_1["The `Authorization` or `x-api-key` value is a key from another provider: it starts with `sk-` but not `sk-or-`. OpenA..."]
+  c_0_2["Pass your OpenRouter key explicitly, for example `` apiKey: process.env.OPENROUTER_API_KEY ``, and check that `OPENRO..."]
+  c_1_0["`` No API key in the Authorization header ``"]
+  c_1_1["The header is `Bearer` followed by nothing, `undefined`, or `null`. This usually means the environment variable holdi..."]
+  c_1_2["Set the variable, then restart the shell or app that reads it."]
+  c_2_0["`` Missing Authentication header ``"]
+  c_2_1["The `Authorization` header is malformed, for example it has extra spaces, or its value isn’t a recognized credential."]
+  c_2_2["Send exactly `` Authorization: Bearer ``, with one space and no quotes."]
+  c_3_0["`` Malformed authentication credential ``"]
+  c_3_1["The key contains characters that can’t be sent in an HTTP header, often invisible characters picked up during copy-pa..."]
+  c_3_2["Copy the key again from the API keys page."]
+  c_4_0["`` API key expired ``"]
+  c_4_1["The key passed its expiration date."]
+  c_4_2["Create a new key."]
+  c_5_0["`` Invalid API key `` (with nothing after it) or `` User not found. ``"]
+  c_5_1["The key has the OpenRouter format but was deleted, disabled, or never existed."]
+  c_5_2["Check the key on the API keys page, or create a new one."]
+```text
+
+| Message | Cause | Fix |
+|---|---|---|
+| `` Invalid API key: this is not an OpenRouter API key `` | The `Authorization` or `x-api-key` value is a key from another provider: it starts with `sk-` but not `sk-or-`. OpenAI and Anthropic SDKs fall back to `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` when you don’t pass a key explicitly. | Pass your OpenRouter key explicitly, for example `` apiKey: process.env.OPENROUTER_API_KEY ``, and check that `OPENROUTER_API_KEY` is set in the process that makes the request. |
+| `` No API key in the Authorization header `` | The header is `Bearer` followed by nothing, `undefined`, or `null`. This usually means the environment variable holding your key is unset. | Set the variable, then restart the shell or app that reads it. |
+| `` Missing Authentication header `` | The `Authorization` header is malformed, for example it has extra spaces, or its value isn’t a recognized credential. | Send exactly `` Authorization: Bearer <OPENROUTER_API_KEY> ``, with one space and no quotes. |
+| `` Malformed authentication credential `` | The key contains characters that can’t be sent in an HTTP header, often invisible characters picked up during copy-paste. | Copy the key again from the [API keys page](https://openrouter.ai/keys). |
+| `` API key expired `` | The key passed its expiration date. | Create a new key. |
+| `` Invalid API key `` (with nothing after it) or `` User not found. `` | The key has the OpenRouter format but was deleted, disabled, or never existed. | Check the key on the [API keys page](https://openrouter.ai/keys), or create a new one. |
+
+A request with no credentials at all (no `Authorization` header, no `x-api-key` header, and no session cookie) returns `` No cookie auth credentials found `` on endpoints that also accept a signed-in session, such as `/api/v1/chat/completions`. Other endpoints may return `` Missing Authentication header `` instead.
+
+## Using an API key <a id="using-an-api-key"></a>
+To use an API key, [first create your key](https://openrouter.ai/keys). Give it a name and choose a credit limit (or no limit). Once a key has used its credit limit, requests with it are rejected until you raise the limit on the key’s page, or, for a daily, weekly, or monthly limit, until the limit resets. Keys created for you during onboarding get a $100 credit limit and expire after 180 days.
+
+> [!NOTE]
+> We recommend setting a credit limit on every key. A key with no limit lets a leaked key or a runaway agent spend your entire balance, including any auto top-ups. If you need a key without a limit, keep it out of client-side code and rotate it promptly if you suspect it has been [exposed](#if-your-key-has-been-exposed).
+If you’re calling the OpenRouter API directly, set the `Authorization` header to a Bearer token with your API key.
+If you’re using the OpenAI Typescript SDK, set the `api_base` to `https://openrouter.ai/api/v1` and the `apiKey` to your API key.
+
+```text
+import { OpenRouter } from '@openrouter/sdk';
+
+const openRouter = new OpenRouter({
+  apiKey: '<OPENROUTER_API_KEY>',
+  httpReferer: '<YOUR_SITE_URL>', // Optional. Site URL for rankings on openrouter.ai.
+  appTitle: '<YOUR_SITE_NAME>', // Optional. Site title for rankings on openrouter.ai.
+});
+
+const response = await openRouter.responses.send({
+  responsesRequest: {
+    model: 'openai/gpt-5.2',
+    input: 'Say this is a test',
+    stream: false,
+  },
+});
+
+if (!('output' in response)) {
+  throw new Error('Expected a non-streaming response');
+}
+
+console.log([...response.output].reverse().find((item) => item.type === 'message'));
+```text
+
+```text
+from openai import OpenAI
+
+client = OpenAI(
+  base_url="https://openrouter.ai/api/v1",
+  api_key="<OPENROUTER_API_KEY>",
+)
+
+response = client.responses.create(
+  extra_headers={
+    "HTTP-Referer": "<YOUR_SITE_URL>",  # Optional. Site URL for rankings on openrouter.ai.
+    "X-OpenRouter-Title": "<YOUR_SITE_NAME>",     # Optional. Site title for rankings on openrouter.ai.
+  },
+  model="openai/gpt-5.2",
+  instructions="You are a helpful assistant.",
+  input="Hello!",
+)
+
+reply = response.output_text
+print(reply)
+```text
+
+```text
+import OpenAI from 'openai';
+
+const openai = new OpenAI({
+  baseURL: 'https://openrouter.ai/api/v1',
+  apiKey: '<OPENROUTER_API_KEY>',
+  defaultHeaders: {
+    'HTTP-Referer': '<YOUR_SITE_URL>', // Optional. Site URL for rankings on openrouter.ai.
+    'X-OpenRouter-Title': '<YOUR_SITE_NAME>', // Optional. Site title for rankings on openrouter.ai.
+  },
+});
+
+async function main() {
+  const response = await openai.responses.create({
+    model: 'openai/gpt-5.2',
+    input: 'Say this is a test',
+  });
+
+  console.log(response.output_text);
+}
+
+main();
+```text
+
+```text
+const response = await fetch('https://openrouter.ai/api/v1/responses', {
+  method: 'POST',
+  headers: {
+    Authorization: 'Bearer <OPENROUTER_API_KEY>',
+    'HTTP-Referer': '<YOUR_SITE_URL>', // Optional. Site URL for rankings on openrouter.ai.
+    'X-OpenRouter-Title': '<YOUR_SITE_NAME>', // Optional. Site title for rankings on openrouter.ai.
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'openai/gpt-5.2',
+    input: 'What is the meaning of life?',
+  }),
+});
+
+const data = await response.json();
+console.log(JSON.stringify(data, null, 2));
+```text
+
+```text
+curl https://openrouter.ai/api/v1/responses \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -d '{
+  "model": "openai/gpt-5.2",
+  "instructions": "You are a helpful assistant.",
+  "input": "Hello!"
+}'
+```text
+
+```text
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+)
+
+func main() {
+	body, _ := json.Marshal(map[string]any{
+		"model":  "openai/gpt-5.2",
+		"input":  "Say this is a test",
+		"stream": false,
+	})
+
+	req, _ := http.NewRequest("POST", "https://openrouter.ai/api/v1/responses", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("OPENROUTER_API_KEY"))
+	req.Header.Set("HTTP-Referer", "<YOUR_SITE_URL>") // Optional. Site URL for rankings on openrouter.ai.
+	req.Header.Set("X-Title", "<YOUR_SITE_NAME>")     // Optional. Site title for rankings on openrouter.ai.
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		log.Fatalf("request failed: %s", resp.Status)
+	}
+
+	var result struct {
+		Output []map[string]any `json:"output"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		log.Fatal(err)
+	}
+
+	for i := len(result.Output) - 1; i >= 0; i-- {
+		if result.Output[i]["type"] == "message" {
+			out, _ := json.MarshalIndent(result.Output[i], "", "  ")
+			fmt.Println(string(out))
+			break
+		}
+	}
+}
+```text
+Output
+
+```text
+{
+  content: [
+    {
+      annotations: [],
+      logprobs: [],
+      text: "This is a test.",
+      type: "output_text",
+    }
+  ],
+  id: "msg_tmp_j086jcdp5p",
+  role: "assistant",
+  status: "completed",
+  type: "message",
+}
+```text
+To stream responses, see [Streaming](/docs/api_reference/streaming).
+
+## If your key has been exposed <a id="if-your-key-has-been-exposed"></a>
+
+> [!NOTE]
+> You must protect your API keys and never commit them to public repositories.
+OpenRouter is a GitHub secret scanning partner, and has other methods to detect exposed keys. If we determine that your key has been compromised, you will receive an email notification.
+If you receive such a notification or suspect your key has been exposed, immediately visit [your key settings page](https://openrouter.ai/settings/keys) to delete the compromised key and create a new one.
+Using environment variables and keeping keys out of your codebase is strongly recommended.

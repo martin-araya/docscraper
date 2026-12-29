@@ -1,0 +1,85 @@
+---
+title: 'Usage: events & meters - Polar'
+source_url: https://polar.sh/docs/concepts/usage
+tech: polar
+version: adhoc
+scraped_at: '2026-12-14T14:36:57.011758Z'
+content_hash: c37d5954dc6d0318ed72643c19caefe04744bafc01a63a0c3c504cc52bd8b8b5
+breadcrumbs: []
+parent: null
+order: 9
+license: null
+---
+
+Core concepts
+
+# Usage: events & meters <a id="page-title"></a>
+
+How events and meters track what each customer does and costs you, whether or not you charge for it.
+Polar tracks what each customer does in your product. Usage is built from two objects:
+- **Events** are raw facts your application sends: “this customer made an API call”, “this customer used 77 tokens”.
+- **Meters** filter and aggregate events into a usage number per customer.
+Tracking usage doesn’t require charging for it. You can send events and create meters with no metered price or credits at all, to see how customers use your product and what they cost you. Billing is one thing you can build on top, now or later.
+
+## Events <a id="events"></a>
+An event has a `name`, the customer it belongs to (`external_customer_id` or `customer_id`), and a free-form `metadata` object:
+
+```json
+{
+  "name": "ai_usage",
+  "external_customer_id": "user_123",
+  "metadata": {
+    "model": "gpt-4.1-nano",
+    "total_tokens": 77
+  }
+}
+```
+Send raw facts, not totals you’ve already computed. Polar does the counting, so the same events can feed several meters, and you can add a meter later without changing your code.
+Events are immutable: once ingested, they can’t be changed or deleted.
+
+## Meters <a id="meters"></a>
+A meter defines which events count and how to add them up:
+
+- A **filter** selects events, for example `name` equals `ai_usage`.
+- An **aggregation** turns them into a number: count, sum, average, minimum or maximum of a metadata property.
+For example, a meter that filters on `ai_usage` and sums `total_tokens` gives you the tokens each customer used in a period.
+
+## Tracking without billing <a id="tracking-without-billing"></a>
+A meter on its own is a usage report. Read it per customer and per period from the dashboard, CLI or API. Common reasons to track usage you don’t charge for:
+
+- See which customers use a feature, and how much.
+- Compare what each customer costs you, such as LLM tokens or storage, with what they pay. See [Costs](#costs).
+- Collect real data before you decide on pricing. New meters backfill from events you’ve already sent, so you can explore pricing ideas against past usage.
+
+## Charging for usage <a id="charging-for-usage"></a>
+When you do charge for usage, it reaches billing in two ways, and you can combine them.
+**Metered prices** bill usage after the fact. Add a metered price to a recurring product, and Polar invoices the usage on the subscription’s next order. See [Usage-based pricing](/docs/features/usage-based-billing/billing).
+**Credits** are prepaid. A [Meter Credits benefit](/docs/features/usage-based-billing/credits) adds units to a customer’s meter balance, once for a one-time purchase or every cycle for a subscription. Usage draws the balance down first. If the product also has a metered price, anything beyond the credits is billed as overage. Without one, usage is never charged.
+The customer’s current balance for each meter is part of their [customer state](/docs/integrate/customer-state).
+
+## Costs <a id="costs"></a>
+Events can also carry what each action costs you, through a `_cost` metadata property. [Cost insights](/docs/features/cost-insights/introduction) combines those costs with your revenue to show profit per customer. This works whether or not you bill for the usage behind them.
+
+## In the dashboard, CLI or your agent <a id="in-the-dashboard-cli-or-your-agent"></a>
+Events are sent from your application with the SDK or API. You can browse them under **Analytics → Events**. Everything else works from the dashboard, the CLI or your agent:
+
+| Task | Dashboard | CLI | MCP operation |
+|---|---|---|---|
+| Create a meter | **Catalog → Meters → Create Meter** | `polar meters create` | `meters_create` |
+| Read a meter’s usage | Select the meter under **Catalog → Meters** | `polar meters quantities <id>` | `meters_quantities` |
+| Read a customer’s balance per meter | The customer’s **Usage** tab | `polar customer_meters list` | `customer_meters_list` |
+| List the event names you’ve sent | **Analytics → Events** | `polar events list_names` | `events_list_names` |
+
+## Learn more <a id="learn-more"></a>
+
+| Resource | Description |
+|---|---|
+| [Usage overview](/docs/features/usage-based-billing/introduction) | The three-step workflow: create meters, track usage and monitor usage |
+| [Meters](/docs/features/usage-based-billing/meters) | Filters, aggregations and units |
+| [Send events](/docs/features/usage-based-billing/event-ingestion) | Send events with the SDK or API |
+| [Ingestion strategies](/docs/features/usage-based-billing/ingestion-strategies/ingestion-strategy) | Ready-made ingestion for LLMs, streams, S3 and more |
+| [Monitor usage in the dashboard](/docs/features/usage-based-billing/monitor-dashboard) | Inspect meter charts, customer balances and raw events |
+| [Monitor usage in your application](/docs/features/usage-based-billing/monitor-application) | Read balances, gate access and query meter quantities in code |
+| [Credits](/docs/features/usage-based-billing/credits) | Prepaid usage and manual credit grants |
+| [Cost insights](/docs/features/cost-insights/introduction) | Costs and margins per customer |
+| [Ingest Events API](/docs/api-reference/current/events/ingest-events) | API reference |
