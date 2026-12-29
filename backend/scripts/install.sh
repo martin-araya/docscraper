@@ -29,7 +29,12 @@ echo "✅ uv detectado: $(uv --version)"
 
 # 2. Install docscraper via uv tool
 echo "📥 Instalando docscraper como herramienta global..."
-uv tool install --force "$SCRIPT_DIR"
+# Same Python and dependency versions the project is tested with.
+CONSTRAINTS="$(mktemp)"
+trap 'rm -f "${CONSTRAINTS:?}"' EXIT
+uv export --quiet --project "$SCRIPT_DIR" --frozen --no-dev --no-emit-project --no-hashes \
+    --output-file "$CONSTRAINTS"
+uv tool install --force --python 3.12 --constraints "$CONSTRAINTS" "$SCRIPT_DIR"
 
 # 3. Ensure ~/.local/bin is in PATH
 LOCAL_BIN="$HOME/.local/bin"
